@@ -10,6 +10,16 @@
     <view class="feed-tab {{feedType == 'friends' ? 'active' : ''}}" bindtap="switchTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="friends">{{lang.nearby.tabFriends}}</view>
   </view>
 
+  <!-- 搜索：只过滤已加载的动态（每页 20 条），搜索态下底部可继续加载更早的 -->
+  <view class="search-bar">
+    <text class="search-icon">🔍</text>
+    <input class="search-input" value="{{keyword}}" placeholder="{{lang.nearby.searchPlaceholder}}"
+           placeholder-class="search-ph" confirm-type="search" bindinput="onSearchInput" />
+    <view class="search-clear" wx:if="{{keyword}}" bindtap="onSearchClear"
+          hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
+  </view>
+  <view class="search-meta" wx:if="{{searching && !noMatch}}">{{searchText}}</view>
+
   <!-- 发动态入口 -->
   <view class="publish-entry" bindtap="goPublish" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
     <text class="publish-icon">✏️</text>
@@ -19,6 +29,18 @@
   <!-- 加载中 -->
   <view class="loading" wx:if="{{loading}}">
     <text>{{lang.nearby.loading}}</text>
+  </view>
+
+  <!-- 搜索无结果（与「一条动态都没有」分开，否则用户以为列表坏了） -->
+  <view class="empty" wx:elif="{{noMatch}}">
+    <view class="empty-illus">
+      <text class="empty-illus-icon">🔍</text>
+    </view>
+    <text class="empty-text">{{searchEmptyText}}</text>
+    <text class="empty-sub">{{lang.nearby.searchEmptySub}}</text>
+    <view class="empty-btn" bindtap="onSearchClear" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.searchClear}}</view>
+    <view class="empty-more" wx:if="{{hasMore}}" bindtap="onSearchLoadMore"
+          hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.searchMore}}</view>
   </view>
 
   <!-- 空状态（插画式：emoji 放入圆形渐变底） -->
@@ -33,6 +55,10 @@
   <!-- 动态列表：F-18 UI 单列精致信息流（朋友圈风） -->
   <view class="feed" wx:else>
     <template is="feedItem" wx:for="{{list}}" wx:key="_id" data="{{item}}" />
+
+    <!-- 搜索态：本轮只搜到已加载的这几页，给一个继续翻页的出口 -->
+    <view class="search-more" wx:if="{{searching && hasMore}}" bindtap="onSearchLoadMore"
+          hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.searchMore}}</view>
 
     <!-- 分页状态 -->
     <view class="feed-more" wx:if="{{loadingMore}}">{{lang.nearby.loadingMore}}</view>
@@ -57,15 +83,15 @@
           <view wx:if="{{item.isMine}}" class="feed-del" data-id="{{item._id}}" bindtap="onDeleteTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.delete}}</view>
         </view>
 
-        <!-- 文字心情：直接展示内容 -->
-        <view class="feed-text" wx:if="{{item.type == 'text'}}">{{item.content}}</view>
+        <!-- 文字心情：直接展示内容（搜索时把命中片段标成品牌色） -->
+        <view class="feed-text" wx:if="{{item.type == 'text'}}">{{item.contentBits.before}}<text wx:if="{{item.contentBits.hit}}" class="kw-hit">{{item.contentBits.hit}}</text>{{item.contentBits.after}}</view>
 
         <!-- 打卡记录：展示打卡点 + 咒语 -->
         <block wx:else>
           <view class="feed-point-tag {{item.pointId ? 'tag-go' : ''}}" wx:if="{{item.pointName}}"
                 data-point="{{item.pointId}}" bindtap="onPointGoTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
             <text class="feed-point-pin">📍</text>
-            <text class="feed-point-name">{{item.pointName}}</text>
+            <text class="feed-point-name">{{item.pointBits.before}}<text wx:if="{{item.pointBits.hit}}" class="kw-hit">{{item.pointBits.hit}}</text>{{item.pointBits.after}}</text>
             <text class="feed-point-go" wx:if="{{item.pointId}}">› {{lang.nearby.goHere}}</text>
           </view>
           <view class="feed-spell" wx:if="{{item.spell}}">

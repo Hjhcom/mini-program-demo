@@ -5,14 +5,58 @@
   padding-bottom: 40rpx;
 }
 
-/* ===== 顶部说明条：总数 + 定位状态 ===== */
+/* ===== 顶部说明条：总数 + 定位状态（搜索条也在这条里，换行独占一行） ===== */
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;   /* 让搜索条能整行落到第二行 */
   padding: 24rpx 30rpx;
   background: var(--card);
-  border-bottom: 2rpx solid #ececee;
+  border-bottom: 2rpx solid var(--line);
+}
+
+/* ===== 搜索条 ===== */
+.search-bar {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  margin-top: 18rpx;
+  padding: 0 22rpx 0 20rpx;
+  background: var(--bg);
+  border-radius: 36rpx;
+}
+
+.search-icon {
+  font-size: calc(24rpx * var(--fs));
+  margin-right: 10rpx;
+  opacity: 0.65;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: calc(27rpx * var(--fs));
+  color: var(--text);
+}
+
+.search-ph {
+  color: var(--text-3);
+}
+
+/* 清除按钮：44rpx 的圆，比输入框矮，视觉上收在右侧 */
+.search-clear {
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  text-align: center;
+  margin-left: 8rpx;
+  border-radius: 50%;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .head-total {
@@ -155,6 +199,27 @@
   margin-top: 12rpx;
 }
 
+.state-icon {
+  font-size: calc(56rpx * var(--fs));
+  opacity: 0.55;
+}
+
+/* 搜索无结果时的「清除搜索」出口 */
+.state-btn {
+  margin-top: 28rpx;
+  padding: 14rpx 44rpx;
+  border-radius: 32rpx;
+  background: var(--brand-weak);
+  color: var(--brand);
+  font-size: calc(26rpx * var(--fs));
+}
+
+/* 关键词高亮：只改颜色与字重，不改字号（否则标题行高度会跳） */
+.kw-hit {
+  color: var(--brand);
+  font-weight: bold;
+}
+
 .spinner {
   width: 44rpx;
   height: 44rpx;
@@ -240,6 +305,11 @@
 
 .page.dark .state-text {
   color: #8e8e90;
+}
+
+.page.dark .search-clear {
+  background: rgba(255, 255, 255, 0.10);
+  color: #9a9a9c;
 }
 
 .page.dark .state-sub,

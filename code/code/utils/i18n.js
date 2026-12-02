@@ -416,7 +416,12 @@ const zh = {
     typeOfficial: '官方',
     typeMine: '我建的',
     typePlayer: '玩家',
-    navigateFail: '打开地图失败'
+    navigateFail: '打开地图失败',
+    searchPlaceholder: '搜索点位名称 / 咒语',
+    searchResult: '找到 {n} 个打卡点',
+    searchEmpty: '没有找到与「{kw}」相关的打卡点',
+    searchEmptySub: '换个关键词，或到首页地图上找找',
+    searchClear: '清除搜索'
   },
   ranking: {
     navTitle: '排行榜',
@@ -668,7 +673,13 @@ const zh = {
     commentDeleteFail: '删除评论失败',
     commentLike: '点赞评论',
     viewProfile: '查看主页',
-    contentRejected: '内容未通过审核，请修改后重试'
+    contentRejected: '内容未通过审核，请修改后重试',
+    searchPlaceholder: '搜索动态、用户或打卡点',
+    searchResult: '找到 {n} 条相关动态',
+    searchEmpty: '没有找到与「{kw}」相关的动态',
+    searchEmptySub: '换个关键词试试，或往下翻翻全部动态',
+    searchClear: '清除搜索',
+    searchMore: '加载更早的动态再搜'
   },
   // ===== 发布动态（F4） =====
   feedPublish: {
@@ -1193,7 +1204,12 @@ const en = {
     typeOfficial: 'Official',
     typeMine: 'Mine',
     typePlayer: 'Player',
-    navigateFail: 'Cannot open the map'
+    navigateFail: 'Cannot open the map',
+    searchPlaceholder: 'Search spots or spells',
+    searchResult: 'Found {n} spots',
+    searchEmpty: 'No spots match “{kw}”',
+    searchEmptySub: 'Try another keyword, or look at the map on Home',
+    searchClear: 'Clear'
   },
   ranking: {
     navTitle: 'Leaderboard',
@@ -1445,7 +1461,13 @@ const en = {
     commentDeleteFail: 'Failed to delete comment',
     commentLike: 'Like comment',
     viewProfile: 'View profile',
-    contentRejected: 'Content rejected by moderation, please revise and retry'
+    contentRejected: 'Content rejected by moderation, please revise and retry',
+    searchPlaceholder: 'Search posts, people or spots',
+    searchResult: '{n} posts found',
+    searchEmpty: 'No posts match “{kw}”',
+    searchEmptySub: 'Try another keyword, or scroll the full feed',
+    searchClear: 'Clear',
+    searchMore: 'Load older posts and search again'
   },
   // ===== publish feed =====
   feedPublish: {

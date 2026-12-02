@@ -1,7 +1,7 @@
 <!-- 打卡点列表（F-09）：附近 500 米内 / 其他；点条目回首页选中该点位 -->
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
 
-  <!-- 顶部：总数 + 定位状态 -->
+  <!-- 顶部：总数 + 定位状态 + 搜索 -->
   <view class="head">
     <text class="head-total">{{totalText}}</text>
     <text class="head-hint" wx:if="{{locating}}">{{lang.pointList.locating}}</text>
@@ -9,12 +9,29 @@
       <text class="head-hint-text">{{lang.pointList.locFail}}</text>
       <text class="head-retry">{{lang.pointList.retryLoc}}</text>
     </view>
+
+    <!-- 搜索：只过滤已加载的点位（点位是全量拉的，等价于全库搜索） -->
+    <view class="search-bar" wx:if="{{!loading && (total > 0 || searching)}}">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" value="{{keyword}}" placeholder="{{lang.pointList.searchPlaceholder}}"
+             placeholder-class="search-ph" confirm-type="search" bindinput="onSearchInput" />
+      <view class="search-clear" wx:if="{{keyword}}" bindtap="onSearchClear"
+            hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
+    </view>
   </view>
 
   <!-- 加载中 -->
   <view class="state" wx:if="{{loading}}">
     <view class="spinner"></view>
     <text class="state-text">{{lang.pointList.loading}}</text>
+  </view>
+
+  <!-- 搜索无结果（与「一个点位都没有」分开，否则用户以为数据丢了） -->
+  <view class="state" wx:elif="{{noMatch}}">
+    <text class="state-icon">🔍</text>
+    <text class="state-text">{{noMatchText}}</text>
+    <text class="state-sub">{{lang.pointList.searchEmptySub}}</text>
+    <view class="state-btn" bindtap="onSearchClear" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.pointList.searchClear}}</view>
   </view>
 
   <!-- 空状态 -->
@@ -31,7 +48,7 @@
             bindtap="onPointTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-group="{{sec.key}}" data-index="{{index}}">
         <view class="card-main">
           <view class="card-title-row">
-            <text class="card-name">{{item.name}}</text>
+            <text class="card-name">{{item.nameBits.before}}<text wx:if="{{item.nameBits.hit}}" class="kw-hit">{{item.nameBits.hit}}</text>{{item.nameBits.after}}</text>
             <text class="card-tag tag-{{item.typeCls}}">{{item.typeText}}</text>
           </view>
           <text class="card-spell">{{lang.index.spellLabel}}{{item.spell}}</text>

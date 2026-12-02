@@ -8,6 +8,7 @@
 const app = getApp()
 const i18n = require('../../utils/i18n')
 const geo = require('../../utils/geo.js')
+const search = require('../../utils/search.js')
 
 Page({
   data: {
@@ -15,8 +16,12 @@ Page({
     locating: true,     // 是否正在取经纬度
     hasLocation: false, // 有没有拿到当前位置（拿不到就不显示距离、不分组）
     sections: [],       // [{ key: 'near'|'others', title, items }]
-    total: 0,           // 点位总数
-    totalText: '',      // 「共 N 个点位」（wxml 不能调函数，先拼好）
+    total: 0,           // 当前展示的点位数（搜索时是命中数）
+    totalText: '',      // 「共 N 个点位」/「找到 N 个」（wxml 不能调函数，先拼好）
+    keyword: '',        // 搜索关键词
+    searching: false,   // 是否处于搜索态（有关键词）
+    noMatch: false,     // 搜索无结果（与「一个点位都没有」区分开）
+    noMatchText: '',    // 搜索无结果的提示（含关键词，先拼好）
     dark: false,        // 深色模式（全局设置）
     fontScale: 'md',    // 字体大小（全局设置）
     lang: i18n.zh
@@ -83,32 +88,68 @@ Page({
     }).then(res => {
       const r = res.result || {}
       if (r.code !== 0) throw new Error(r.msg || 'load fail')
-      const L = this.getLang().pointList
-      const decorated = geo.attachDistance(r.points || [], loc).map(p => this.decorate(p))
-      const groups = geo.groupByDistance(decorated)
-      // 分组只保留有内容的那一段（没有附近的点位时就不显示「附近」标题）
-      const sections = []
-      if (groups.near.length > 0) sections.push({ key: 'near', title: L.nearby, items: groups.near })
-      if (groups.others.length > 0) sections.push({ key: 'others', title: L.others, items: groups.others })
-      this.setData({
-        sections: sections,
-        total: decorated.length,
-        // wxml 不能调函数，带占位符的文案在这里拼好
-        totalText: i18n.format(L.total, { n: decorated.length }),
-        loading: false
-      })
+      // 全量点位留一份原始副本，搜索时在它上面过滤，避免「搜一次就少一批」
+      this._allPoints = geo.attachDistance(r.points || [], loc).map(p => this.decorate(p))
+      this.applyFilter(this.data.keyword)
       if (done) done()
     }).catch(err => {
       console.error('加载点位失败：', err)
+      this._allPoints = []
       this.setData({
         sections: [],
         total: 0,
         totalText: i18n.format(this.getLang().pointList.total, { n: 0 }),
+        noMatch: false,
         loading: false
       })
       if (done) done()
       wx.showToast({ title: this.getLang().pointList.loadFail, icon: 'none' })
     })
+  },
+
+  // 关键词变化 → 过滤 + 重新分组
+  //
+  // 只过滤**已加载**的数据：点位本来就是一次性全量拉的（getPoints 上限 200 条），
+  // 所以这里的过滤等价于全库搜索；不需要像动态流那样担心「只搜到第一页」。
+  applyFilter: function (keyword) {
+    const L = this.getLang().pointList
+    const kw = typeof keyword === 'string' ? keyword : ''
+    const all = this._allPoints || []
+    const tokens = search.tokenize(kw)
+    const matched = search.searchPoints(all, kw)
+
+    // 名称按关键词切成「前 / 命中 / 后」三段，wxml 里把命中段标成品牌色。
+    // 无关键词时 hit 为空串，模板仍按同一套表达式渲染。
+    const hits = matched.map(p => Object.assign({}, p, {
+      nameBits: search.highlightParts(p.name, kw)
+    }))
+    const groups = geo.groupByDistance(hits)
+    const sections = []
+    if (groups.near.length > 0) sections.push({ key: 'near', title: L.nearby, items: groups.near })
+    if (groups.others.length > 0) sections.push({ key: 'others', title: L.others, items: groups.others })
+
+    this.setData({
+      sections: sections,
+      total: matched.length,
+      // wxml 不能调函数，带占位符的文案在这里拼好
+      totalText: tokens.length
+        ? i18n.format(L.searchResult, { n: matched.length })
+        : i18n.format(L.total, { n: matched.length }),
+      keyword: kw,
+      searching: tokens.length > 0,
+      noMatch: tokens.length > 0 && matched.length === 0,
+      noMatchText: tokens.length ? i18n.format(L.searchEmpty, { kw: kw.trim() }) : '',
+      loading: false
+    })
+  },
+
+  // 边输边搜：点位最多两百条，无需防抖
+  onSearchInput: function (e) {
+    this.applyFilter((e.detail && e.detail.value) || '')
+  },
+
+  onSearchClear: function () {
+    this.applyFilter('')
   },
 
   // 补展示字段：距离文案、类型标签

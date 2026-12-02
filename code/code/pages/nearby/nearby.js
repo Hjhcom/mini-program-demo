@@ -3,6 +3,7 @@
 // N2：通知跳转过来后高亮对应动态；L1：文案全部走语言包。
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const search = require('../../utils/search.js')
 
 const FEED_PAGE_SIZE = 20
 
@@ -14,6 +15,11 @@ Page({
     loadingMore: false,
     hasMore: false,
     isEmpty: false,
+    keyword: '',        // 搜索关键词
+    searching: false,   // 是否处于搜索态
+    noMatch: false,     // 搜索无结果（与「一条动态都没有」区分开）
+    searchText: '',     // 「找到 N 条」/ 空
+    searchEmptyText: '',// 「没有找到与「xx」相关的动态」/ 空
     dark: false,
     fontScale: 'md',
     lang: i18n.zh,
@@ -56,7 +62,19 @@ Page({
   switchTab(e) {
     const type = e.currentTarget.dataset.type
     if (type === this.data.feedType) return
-    this.setData({ feedType: type, list: [], isEmpty: false, hasMore: false })
+    // 换 tab 一并清掉搜索：两个 tab 的数据源不同，留着关键词容易让人以为「关注里的人搜不到」
+    this.raw = []
+    this.setData({
+      feedType: type,
+      list: [],
+      isEmpty: false,
+      hasMore: false,
+      keyword: '',
+      searching: false,
+      noMatch: false,
+      searchText: '',
+      searchEmptyText: ''
+    })
     this.fetchList(true)
   },
 
@@ -78,7 +96,9 @@ Page({
   },
 
   async fetchList(reset) {
-    const skip = reset ? 0 : this.data.list.length
+    // 分页偏移量必须按「已加载的原始条数」算：
+    // data.list 是过滤后的视图，搜索时它比 raw 短，拿它当 skip 会重复拉同一页
+    const skip = reset ? 0 : (this.raw || []).length
     this.setData(reset ? { loading: true } : { loadingMore: true })
     try {
       const res = await wx.cloud.callFunction({
@@ -111,14 +131,15 @@ Page({
           avatarText: (item.nickname || '').charAt(0) || '?',
           highlight: false
         }))
-        const list = reset ? mapped : this.data.list.concat(mapped)
+        // raw = 已加载的全部动态（分页真相源）；data.list 只是它在关键词下的投影。
+        // 分开存的原因：搜索不能破坏分页（否则翻页 skip 会错、清空搜索后数据也没了）。
+        this.raw = reset ? mapped : (this.raw || []).concat(mapped)
         this.setData({
-          list,
           loading: false,
           loadingMore: false,
-          hasMore: !!res.result.hasMore,
-          isEmpty: list.length === 0
+          hasMore: !!res.result.hasMore
         })
+        this.applySearch()
         // N2：列表就绪后再消费待高亮动态
         this.applyPendingHighlight()
       } else {
@@ -127,14 +148,79 @@ Page({
     } catch (e) {
       console.error('动态加载失败：', e)
       wx.showToast({ title: this.data.lang.nearby.loadFail, icon: 'none' })
-      this.setData({ loading: false, loadingMore: false, isEmpty: this.data.list.length === 0 })
+      this.setData({
+        loading: false,
+        loadingMore: false,
+        isEmpty: this.data.list.length === 0
+      })
     }
+  },
+
+  // 按关键词过滤已加载的动态，生成渲染用的 list
+  //
+  // ⚠️ 只搜「已加载的那几页」（每页 20 条），不是全库：
+  //    动态是分页拉的，真正的全库搜索得让 getNearby 支持 keyword 参数（要重传云函数）。
+  //    所以搜索态下 `hasMore` 时页面底部给一个「加载更早动态再搜」的按钮，
+  //    让用户自己决定要不要继续翻，而不是假装搜完了。
+  applySearch() {
+    const kw = this.data.keyword
+    const tokens = search.tokenize(kw)
+    const matched = search.searchFeed(this.raw || [], kw)
+    // 每条都新建对象：setData 走 diff 才能看到变化（同一引用改了属性不一定触发渲染）
+    //
+    // 两个高亮字段**始终赋值**（无关键词时 hit 为空串）：
+    // 模板就能用同一句三元式渲染，不必区分「有没有高亮」两个分支。
+    const list = matched.map(item => Object.assign({}, item, {
+      contentBits: item.type === 'text' ? search.highlightParts(item.content, kw) : null,
+      pointBits: item.pointName ? search.highlightParts(item.pointName, kw) : null
+    }))
+    const lang = this.data.lang.nearby
+    this.setData({
+      list: list,
+      searching: tokens.length > 0,
+      noMatch: tokens.length > 0 && list.length === 0,
+      searchText: tokens.length ? i18n.format(lang.searchResult, { n: list.length }) : '',
+      searchEmptyText: tokens.length ? i18n.format(lang.searchEmpty, { kw: kw.trim() }) : '',
+      isEmpty: list.length === 0 && tokens.length === 0
+    })
+  },
+
+  // 边输边搜。动态一页 20 条，最多几百条，过滤本身很便宜
+  onSearchInput(e) {
+    this.setData({ keyword: (e.detail && e.detail.value) || '' })
+    this.applySearch()
+  },
+
+  onSearchClear() {
+    this.setData({ keyword: '' })
+    this.applySearch()
+  },
+
+  // 搜索态下继续翻页找更多（空结果时页面撑不满，onReachBottom 不会触发，只能靠这个按钮）
+  onSearchLoadMore() {
+    if (this.data.loadingMore || this.data.loading || !this.data.hasMore) return
+    this.fetchList(false)
+  },
+
+  // 搜索视图是 raw 的投影：点赞/评论数改动后要同步回 raw，
+  // 否则换个关键词重新过滤，刚点的赞会「退回去」。
+  syncRaw(recordId, patch) {
+    const i = (this.raw || []).findIndex(it => it._id === recordId)
+    if (i >= 0) Object.assign(this.raw[i], patch)
   },
 
   // N2：消费通知带来的待高亮 recordId，高亮 2.5 秒后自动取消
   applyPendingHighlight() {
     const targetId = app.globalData.pendingHighlightRecordId
     if (!targetId) return
+    // 从通知点进来的那条动态可能正被搜索过滤掉了：先清空关键词，
+    // 否则用户「点了通知却看不到内容」，只会以为通知是坏的
+    const visible = this.data.list.some(it => it._id === targetId)
+    const loaded = (this.raw || []).some(it => it._id === targetId)
+    if (!visible && loaded) {
+      this.setData({ keyword: '' })
+      this.applySearch()
+    }
     app.globalData.pendingHighlightRecordId = ''
     const index = this.data.list.findIndex(item => item._id === targetId)
     if (index < 0) return
@@ -174,28 +260,35 @@ Page({
     if (index < 0) return
 
     const item = this.data.list[index]
-    const newLiked = !item.isLiked
-    const newCount = item.likesCount + (newLiked ? 1 : -1)
+    // 旧值先存常量：setData 会就地改掉 this.data.list[index]，
+    // 失败回滚时再读 item.isLiked 拿到的是新值（回滚等于没做）
+    const oldLiked = item.isLiked
+    const oldCount = item.likesCount
+    const newLiked = !oldLiked
+    const newCount = oldCount + (newLiked ? 1 : -1)
 
     this.setData({
       [`list[${index}].isLiked`]: newLiked,
       [`list[${index}].likesCount`]: newCount
     })
+    this.syncRaw(recordId, { isLiked: newLiked, likesCount: newCount })
 
     try {
       const res = await wx.cloud.callFunction({ name: 'likeFeed', data: { recordId } })
       if (res.result && res.result.code !== 0) {
         this.setData({
-          [`list[${index}].isLiked`]: item.isLiked,
-          [`list[${index}].likesCount`]: item.likesCount
+          [`list[${index}].isLiked`]: oldLiked,
+          [`list[${index}].likesCount`]: oldCount
         })
+        this.syncRaw(recordId, { isLiked: oldLiked, likesCount: oldCount })
         wx.showToast({ title: res.result.msg || this.data.lang.nearby.loadFail, icon: 'none' })
       }
     } catch (e) {
       this.setData({
-        [`list[${index}].isLiked`]: item.isLiked,
-        [`list[${index}].likesCount`]: item.likesCount
+        [`list[${index}].isLiked`]: oldLiked,
+        [`list[${index}].likesCount`]: oldCount
       })
+      this.syncRaw(recordId, { isLiked: oldLiked, likesCount: oldCount })
       console.error('点赞失败：', e)
     }
   },
@@ -223,8 +316,9 @@ Page({
           })
           wx.hideLoading()
           if (res.result && res.result.code === 0) {
-            const newList = this.data.list.filter((_, i) => i !== index)
-            this.setData({ list: newList, isEmpty: newList.length === 0 })
+            // 从 raw 里删，再重新投影 —— 直接改 data.list 会让「清空搜索」后这条又冒出来
+            this.raw = (this.raw || []).filter(it => it._id !== recordId)
+            this.applySearch()
             wx.showToast({ title: lang.deleted, icon: 'success' })
           } else {
             wx.showToast({ title: (res.result && res.result.msg) || lang.deleteFail, icon: 'none' })
@@ -337,9 +431,9 @@ Page({
         await this.loadComments(true)
         const index = this.data.list.findIndex(item => item._id === this.data.currentRecordId)
         if (index >= 0) {
-          this.setData({
-            [`list[${index}].commentCount`]: this.data.list[index].commentCount + 1
-          })
+          const n = this.data.list[index].commentCount + 1
+          this.setData({ [`list[${index}].commentCount`]: n })
+          this.syncRaw(this.data.currentRecordId, { commentCount: n })
         }
         wx.showToast({ title: lang.sent, icon: 'success' })
       } else {
@@ -408,9 +502,9 @@ Page({
             this.setData({ commentList: newList })
             const feedIndex = this.data.list.findIndex(item => item._id === recordId)
             if (feedIndex >= 0) {
-              this.setData({
-                [`list[${feedIndex}].commentCount`]: Math.max(0, this.data.list[feedIndex].commentCount - 1)
-              })
+              const n = Math.max(0, this.data.list[feedIndex].commentCount - 1)
+              this.setData({ [`list[${feedIndex}].commentCount`]: n })
+              this.syncRaw(recordId, { commentCount: n })
             }
             wx.showToast({ title: lang.commentDeleted, icon: 'success' })
           } else {

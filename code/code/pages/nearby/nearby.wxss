@@ -56,6 +56,87 @@
   font-weight: 500;
 }
 
+/* 搜索条：比发动态入口轻一档（更矮、无阴影），免得两个长胶囊抢焦点 */
+.search-bar {
+  display: flex;
+  align-items: center;
+  height: 64rpx;
+  padding: 0 20rpx;
+  margin-bottom: 16rpx;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10rpx);
+  border-radius: 32rpx;
+}
+.search-icon {
+  font-size: calc(24rpx * var(--fs));
+  margin-right: 10rpx;
+  opacity: 0.6;
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 64rpx;
+  font-size: calc(26rpx * var(--fs));
+  color: #4a3a28;
+}
+.search-ph {
+  color: #b09a7e;
+}
+.search-clear {
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
+  margin-left: 8rpx;
+  border-radius: 50%;
+  font-size: calc(20rpx * var(--fs));
+  color: #8a6f4a;
+  background: rgba(138, 111, 74, 0.12);
+}
+.search-meta {
+  padding: 0 10rpx 14rpx;
+  font-size: calc(24rpx * var(--fs));
+  color: #8a6f4a;
+}
+
+/* 搜索态下「继续往上加载」的出口 */
+.search-more {
+  margin: 8rpx 0 20rpx;
+  padding: 18rpx 0;
+  text-align: center;
+  font-size: calc(25rpx * var(--fs));
+  color: var(--brand);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 24rpx;
+}
+
+/* 搜索无结果的两个出口：清除搜索 / 继续加载 */
+.empty-btn {
+  margin-top: 30rpx;
+  padding: 14rpx 44rpx;
+  border-radius: 32rpx;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
+  background: rgba(255, 255, 255, 0.9);
+}
+.empty-more {
+  margin-top: 18rpx;
+  font-size: calc(24rpx * var(--fs));
+  color: #8a6f4a;
+  border-bottom: 2rpx solid rgba(138, 111, 74, 0.4);
+}
+
+/* 关键词高亮：只改颜色，不改字号（否则换行位置会跳） */
+.kw-hit {
+  color: var(--brand);
+  font-weight: bold;
+}
+/* 蓝色打卡点气泡上再叠品牌蓝就等于隐形，改成白色加下划线 */
+.tag-go .kw-hit {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
 /* 发动态入口条 */
 .publish-entry {
   display: flex;
@@ -542,6 +623,14 @@
 
 .page.dark .feed-tabs { background: rgba(44, 44, 46, 0.92); }
 .page.dark .feed-tab { color: #b0a08a; }
+.page.dark .search-bar { background: rgba(44, 44, 46, 0.92); }
+.page.dark .search-input { color: #e5e5e5; }
+.page.dark .search-ph { color: #8a8a8c; }
+.page.dark .search-clear { background: rgba(255, 255, 255, 0.10); color: #b0a08a; }
+.page.dark .search-meta { color: #b0a08a; }
+.page.dark .search-more,
+.page.dark .empty-btn { background: #2c2c2e; }
+.page.dark .empty-more { color: #b0a08a; border-bottom-color: rgba(176, 160, 138, 0.4); }
 .page.dark .publish-entry {
   background: #2c2c2e;
   color: #b0a08a;
