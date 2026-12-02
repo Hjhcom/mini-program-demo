@@ -136,7 +136,9 @@ function uniqSorted(dayList) {
 
 // 把「该用户所有成功打卡记录」汇总成判定所需的统计量
 // records: [{ pointId, similarity, createTime, dayKey }]，应只传 matched === true 的记录
-function summarize(records, today) {
+// extraDays: F-33 补签日（'YYYY-MM-DD' 数组）。只并入日期集合参与连续天数计算，
+//            **不进 successTimes / pointCount** —— 补签不该让「打卡次数」「点亮点位」虚增。
+function summarize(records, today, extraDays) {
   const recs = records || []
   const pointSet = {}
   const days = []
@@ -151,6 +153,10 @@ function summarize(records, today) {
     if (sim > maxSimilarity) maxSimilarity = sim
     const h = hourOf(r && r.createTime)
     if (h >= NIGHT_HOUR) nightOwl = true
+  })
+
+  ;(extraDays || []).forEach(d => {
+    if (d) days.push(String(d))
   })
 
   const st = streakInfo(days, today)

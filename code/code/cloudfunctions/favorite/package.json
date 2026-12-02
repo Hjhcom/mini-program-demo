@@ -1,0 +1,9 @@
+{
+  "name": "favorite",
+  "version": "1.0.0",
+  "description": "点位收藏：状态查询 / 收藏切换 / 我的收藏列表",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

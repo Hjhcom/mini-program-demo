@@ -1,0 +1,49 @@
+<!--pages/favorites/favorites.wxml —— 我的收藏（点位）-->
+<view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
+
+  <!-- 顶部：总数 + 排序说明 -->
+  <view class="head" wx:if="{{!loading && !needLogin && total > 0}}">
+    <text class="head-total">{{totalText}}</text>
+    <text class="head-hint">{{lang.favorites.headHint}}</text>
+  </view>
+
+  <!-- 未登录 / 游客 -->
+  <view class="state" wx:if="{{needLogin}}">
+    <text class="state-icon">★</text>
+    <text class="state-text">{{lang.favorites.needLoginTitle}}</text>
+    <text class="state-sub">{{lang.favorites.needLoginSub}}</text>
+    <view class="state-btn" bindtap="goLogin" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.favorites.loginBtn}}</view>
+  </view>
+
+  <!-- 首屏加载 -->
+  <view class="state" wx:elif="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-text">{{lang.favorites.loading}}</text>
+  </view>
+
+  <!-- 空态 -->
+  <view class="state" wx:elif="{{list.length == 0}}">
+    <text class="state-icon">☆</text>
+    <text class="state-text">{{lang.favorites.empty}}</text>
+    <text class="state-sub">{{lang.favorites.emptySub}}</text>
+    <view class="state-btn" bindtap="goPoints" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.favorites.goPoints}}</view>
+  </view>
+
+  <!-- 收藏列表 -->
+  <block wx:else>
+    <view class="card" wx:for="{{list}}" wx:key="pointId"
+          bindtap="onCardTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100"
+          data-id="{{item.pointId}}">
+      <view class="card-main">
+        <text class="card-name">{{item.name}}</text>
+        <text class="card-spell" wx:if="{{item.spell}}">{{lang.index.spellLabel}}{{item.spell}}</text>
+        <text class="card-date">{{lang.favorites.favAt}} {{item.dateText}}</text>
+      </view>
+      <!-- catchtap：取消收藏是卡片内的独立操作，不能连带触发跳详情 -->
+      <view class="card-star {{favBusy == item.pointId ? 'busy' : ''}}" catchtap="onRemove"
+            data-id="{{item.pointId}}" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">★</view>
+    </view>
+
+    <view class="foot-tip">{{hasMore ? lang.favorites.loadMore : lang.favorites.footTip}}</view>
+  </block>
+</view>

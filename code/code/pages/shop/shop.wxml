@@ -1,0 +1,72 @@
+<!--pages/shop/shop.wxml —— 积分商城：余额 / 兑换补签卡 / 补签-->
+<view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
+
+  <!-- 未登录 / 游客 -->
+  <view class="state" wx:if="{{needLogin}}">
+    <text class="state-icon">🎫</text>
+    <text class="state-text">{{lang.shop.loginFirst}}</text>
+    <view class="state-btn" bindtap="goLogin" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.shop.loginBtn}}</view>
+  </view>
+
+  <!-- 首屏加载 -->
+  <view class="state" wx:elif="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-text">{{lang.shop.loading}}</text>
+  </view>
+
+  <block wx:else>
+    <!-- 积分余额 -->
+    <view class="balance">
+      <text class="bal-label">{{lang.shop.balanceLabel}}</text>
+      <view class="bal-row">
+        <text class="bal-num">{{balance}}</text>
+        <text class="bal-unit">{{lang.shop.unit}}</text>
+      </view>
+      <view class="bal-meta">
+        <text>{{earnedText}}</text>
+        <text class="bal-dot">·</text>
+        <text>{{spentText}}</text>
+      </view>
+      <view class="bal-cards">
+        <text class="bc-num">{{cards}}</text>
+        <text class="bc-label">{{lang.shop.cardsLabel}}</text>
+      </view>
+    </view>
+
+    <!-- 商品 -->
+    <view class="section-title">{{lang.shop.itemsTitle}}</view>
+    <view class="item" wx:for="{{items}}" wx:key="id">
+      <view class="item-icon">🎫</view>
+      <view class="item-main">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-desc">{{item.desc}}</text>
+      </view>
+      <view class="item-side">
+        <text class="item-cost {{item.affordable ? '' : 'off'}}">{{item.cost}} {{lang.shop.unit}}</text>
+        <view class="item-btn {{item.affordable ? '' : 'off'}} {{busy ? 'busy' : ''}}"
+              catchtap="onRedeem" data-id="{{item.id}}"
+              hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+          {{item.affordable ? lang.shop.redeem : lang.shop.notEnough}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 补签 -->
+    <view class="section-title">{{lang.shop.makeupTitle}}</view>
+    <view class="hint">{{lang.shop.makeupHint}}</view>
+    <view class="day-list">
+      <view class="day" wx:for="{{days}}" wx:key="dayKey">
+        <view class="day-main">
+          <text class="day-label">{{item.label}}</text>
+          <text class="day-date">{{item.dayKey}}</text>
+        </view>
+        <text class="day-state st-{{item.stateCls}}">{{item.stateText}}</text>
+        <view class="day-btn {{busy ? 'busy' : ''}}" wx:if="{{item.canMakeup}}"
+              catchtap="onMakeup" data-day="{{item.dayKey}}"
+              hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.shop.makeupBtn}}</view>
+      </view>
+    </view>
+
+    <view class="foot-tip">{{lang.shop.footTip}}</view>
+  </block>
+</view>

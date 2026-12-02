@@ -10,8 +10,7 @@ Page({
     needProfile: false, // 微信/手机号用户资料不全 → 显示完善入口
     dark: false,        // 深色模式（全局设置）
     fontScale: 'md',    // 字体大小（全局设置）
-    lang: i18n.zh,       // 当前语言文案
-    heatmapDays: []       // 打卡热力图数据
+    lang: i18n.zh        // 当前语言文案
   },
 
   // 每次显示都同步最新的登录态（登录/退出后回到本页会刷新）
@@ -66,17 +65,6 @@ Page({
     if (user && user.source !== 'guest' && !user.inviteCode) {
       this.refreshUser()
     }
-    // 拉打卡热力图
-    if (user && user.source !== 'guest') this.loadHeatmap()
-  },
-
-  // 拉打卡热力图（最近 12 周）
-  loadHeatmap: function () {
-    wx.cloud.callFunction({ name: 'getHeatmap', data: { weeks: 12 } }).then(res => {
-      if (res.result && res.result.code === 0) {
-        this.setData({ heatmapDays: res.result.days || [] })
-      }
-    }).catch(() => {})
   },
 
   // 点击头像放大预览
@@ -141,6 +129,30 @@ Page({
         return
       }
       wx.navigateTo({ url: '/pages/records/records' })
+      return
+    }
+    // 我的收藏：收藏记录在云端，游客身份没有，先去登录
+    if (type === 'favorites') {
+      if (!this.data.user || this.data.user.source === 'guest') {
+        wx.showToast({ title: lang.mine.loginFirst, icon: 'none' })
+        setTimeout(() => {
+          wx.navigateTo({ url: '/pages/login/login' })
+        }, 800)
+        return
+      }
+      wx.navigateTo({ url: '/pages/favorites/favorites' })
+      return
+    }
+    // 积分商城：积分挂在云端账号上，游客没有，先去登录
+    if (type === 'shop') {
+      if (!this.data.user || this.data.user.source === 'guest') {
+        wx.showToast({ title: lang.mine.loginFirst, icon: 'none' })
+        setTimeout(() => {
+          wx.navigateTo({ url: '/pages/login/login' })
+        }, 800)
+        return
+      }
+      wx.navigateTo({ url: '/pages/shop/shop' })
       return
     }
     // 打卡海报：数据来自 getBadges，需登录；游客没有云端记录，先去登录

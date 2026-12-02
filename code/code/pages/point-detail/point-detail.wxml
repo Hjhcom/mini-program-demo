@@ -5,6 +5,12 @@
   <block wx:else>
     <!-- 点位信息卡 -->
     <view class="point-card" wx:if="{{point}}">
+      <!-- 收藏：右上角胶囊，catchtap 不影响卡片本身 -->
+      <view class="fav-btn {{favorited ? 'on' : ''}} {{favBusy ? 'busy' : ''}}"
+            catchtap="onToggleFav" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+        <text class="fav-star">{{favorited ? '★' : '☆'}}</text>
+        <text class="fav-label">{{favorited ? lang.pointDetail.faved : lang.pointDetail.fav}}</text>
+      </view>
       <view class="point-name">{{point.name}}</view>
       <view class="point-spell" wx:if="{{point.spell}}">{{spellText}}</view>
       <view class="point-stats">{{totalText}}</view>

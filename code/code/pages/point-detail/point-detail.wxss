@@ -14,13 +14,56 @@
 }
 
 .point-card {
+  position: relative;
   background: var(--card);
   border-radius: 24rpx;
   padding: 36rpx 30rpx;
   margin-bottom: 30rpx;
   box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
+
+/* 收藏胶囊：绝对定位在卡片右上，名称留出 170rpx 不被压住 */
+.fav-btn {
+  position: absolute;
+  top: 24rpx;
+  right: 24rpx;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--brand-weak);
+  border: 1rpx solid transparent;
+}
+.fav-btn.on {
+  background: rgba(226, 186, 101, 0.14);
+  border-color: rgba(226, 186, 101, 0.55);
+}
+.fav-btn.busy {
+  opacity: 0.5;
+}
+.fav-star {
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
+  margin-right: 6rpx;
+  line-height: 1;
+}
+.fav-btn.on .fav-star {
+  color: var(--warn);
+}
+.fav-label {
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-2);
+  line-height: 1;
+}
+.fav-btn.on .fav-label {
+  color: #a97f2b;
+}
+.page.dark .fav-btn.on .fav-label {
+  color: var(--warn);
+}
+
 .point-name {
+  padding-right: 170rpx;
   font-size: calc(36rpx * var(--fs));
   font-weight: bold;
   color: var(--text);

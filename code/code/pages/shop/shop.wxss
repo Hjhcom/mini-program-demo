@@ -1,0 +1,274 @@
+/* pages/shop/shop.wxss —— 积分商城 */
+/* 颜色走全局变量；余额卡用品牌深蓝渐变，深浅模式都成立 */
+
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+/* ---------- 余额卡 ---------- */
+.balance {
+  position: relative;
+  padding: 34rpx 32rpx 30rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #1b4670 0%, #2c6aa4 58%, #4a90d9 100%);
+  box-shadow: 0 10rpx 30rpx rgba(27, 70, 112, 0.22);
+  overflow: hidden;
+}
+/* 右上角柔光，避免大块纯色发闷 */
+.balance::after {
+  content: '';
+  position: absolute;
+  top: -80rpx;
+  right: -60rpx;
+  width: 260rpx;
+  height: 260rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.bal-label {
+  font-size: calc(24rpx * var(--fs));
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 1rpx;
+}
+.bal-row {
+  display: flex;
+  align-items: baseline;
+  margin-top: 8rpx;
+}
+.bal-num {
+  font-size: 84rpx;
+  font-weight: bold;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.bal-unit {
+  margin-left: 8rpx;
+  font-size: calc(26rpx * var(--fs));
+  color: rgba(255, 255, 255, 0.8);
+}
+.bal-meta {
+  margin-top: 10rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: rgba(255, 255, 255, 0.68);
+  position: relative;
+  z-index: 1;
+}
+.bal-dot {
+  margin: 0 8rpx;
+}
+.bal-cards {
+  position: absolute;
+  right: 32rpx;
+  bottom: 30rpx;
+  display: flex;
+  align-items: baseline;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(226, 186, 101, 0.18);
+  border: 1rpx solid rgba(226, 186, 101, 0.5);
+}
+.bc-num {
+  font-size: calc(30rpx * var(--fs));
+  font-weight: bold;
+  color: #f0d9a0;
+}
+.bc-label {
+  margin-left: 6rpx;
+  font-size: calc(20rpx * var(--fs));
+  color: #f0d9a0;
+}
+
+/* ---------- 分段标题 ---------- */
+.section-title {
+  margin: 34rpx 0 14rpx;
+  font-size: calc(28rpx * var(--fs));
+  font-weight: 600;
+  color: var(--text);
+}
+.hint {
+  margin-bottom: 14rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+/* ---------- 商品 ---------- */
+.item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 24rpx 24rpx 26rpx;
+  margin-bottom: 18rpx;
+  background: var(--card);
+  border-radius: 22rpx;
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.07);
+}
+.item-icon {
+  width: 76rpx;
+  height: 76rpx;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  border-radius: 18rpx;
+  background: var(--brand-weak);
+  margin-right: 20rpx;
+}
+.item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.item-name {
+  font-size: calc(28rpx * var(--fs));
+  font-weight: 600;
+  color: var(--text);
+}
+.item-desc {
+  margin-top: 6rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: 16rpx;
+}
+.item-cost {
+  font-size: calc(26rpx * var(--fs));
+  font-weight: 600;
+  color: var(--brand);
+}
+.item-cost.off {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.item-btn {
+  margin-top: 10rpx;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(22rpx * var(--fs));
+}
+.item-btn.off {
+  background: var(--brand-weak);
+  color: var(--text-3);
+}
+.item-btn.busy {
+  opacity: 0.5;
+}
+
+/* ---------- 补签日列表 ---------- */
+.day-list {
+  background: var(--card);
+  border-radius: 22rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.07);
+}
+.day {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 26rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+.day:last-child {
+  border-bottom: none;
+}
+.day-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.day-label {
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text);
+}
+.day-date {
+  margin-top: 4rpx;
+  font-size: calc(20rpx * var(--fs));
+  color: var(--text-3);
+}
+.day-state {
+  font-size: calc(22rpx * var(--fs));
+  margin-right: 18rpx;
+}
+/* 状态配色：已打卡/已补签是「完成」语义，走品牌色与金色；漏签用警示色提醒 */
+.st-done {
+  color: var(--brand);
+}
+.st-madeup {
+  color: var(--warn);
+}
+.st-miss {
+  color: var(--danger);
+}
+.st-today {
+  color: var(--text-3);
+}
+.day-btn {
+  flex: none;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--brand);
+  color: var(--brand);
+  font-size: calc(22rpx * var(--fs));
+}
+.day-btn.busy {
+  opacity: 0.5;
+}
+
+.foot-tip {
+  text-align: center;
+  padding: 30rpx 0 44rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
+}
+
+/* ---------- 状态页 ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 180rpx 40rpx 0;
+}
+.state-icon {
+  font-size: 88rpx;
+  line-height: 1;
+  opacity: 0.5;
+  margin-bottom: 26rpx;
+}
+.state-text {
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text);
+}
+.state-btn {
+  margin-top: 36rpx;
+  padding: 18rpx 52rpx;
+  border-radius: 999rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(26rpx * var(--fs));
+}
+.spinner {
+  width: 44rpx;
+  height: 44rpx;
+  border: 4rpx solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 24rpx;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

@@ -297,7 +297,7 @@ Page({
       ctx.fill()
     }
 
-    // ---------- 徽章图标行（只画已解锁的，未解锁用计数概括） ----------
+    // ---------- 徽章图标行（已解锁画图标，剩余数量做成同尺寸虚线占位，避免右侧留白） ----------
     const list = this.data.badgeList || []
     const got = list.filter(b => b.got)
     const size = 26
@@ -315,10 +315,22 @@ Page({
     })
     const rest = (list.length - chips.length)
     if (rest > 0) {
-      ctx.textAlign = 'right'
+      ctx.font = '7.5px sans-serif'
+      const label = t.badgeLeft.replace('{n}', rest)
+      const x = LEFT + chips.length * (size + gap)
+      const chipW = Math.min(ctx.measureText(label).width + 14, RIGHT - x)
+      this.roundRect(ctx, x, 292, chipW, size, 8)
+      ctx.fillStyle = '#fbfdff'
+      ctx.fill()
+      if (ctx.setLineDash) ctx.setLineDash([3, 2])
+      ctx.strokeStyle = '#d5e3f2'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      if (ctx.setLineDash) ctx.setLineDash([])
+      ctx.textAlign = 'center'
       ctx.fillStyle = GRAY
       ctx.font = '7.5px sans-serif'
-      ctx.fillText(t.badgeLeft.replace('{n}', rest), RIGHT, 311)
+      ctx.fillText(this.ellipsis(ctx, label, chipW - 8), x + chipW / 2, 292 + size / 2 + 2.5)
     }
 
     // ---------- 咒语块 ----------
@@ -333,11 +345,11 @@ Page({
     ctx.stroke()
     ctx.restore()
 
-    // 右上角引号
+    // 右上角装饰引号
     ctx.textAlign = 'right'
     ctx.fillStyle = '#cbdcf0'
     ctx.font = '26px Georgia, serif'
-    ctx.fillText('”', spell.x + spell.w - 10, spell.y + 24)
+    ctx.fillText('“', spell.x + spell.w - 10, spell.y + 24)
 
     ctx.textAlign = 'left'
     ctx.fillStyle = GRAY

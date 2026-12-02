@@ -23,6 +23,8 @@
     "pages/user-profile/user-profile",
     "pages/route-detail/route-detail",
     "pages/point-detail/point-detail",
+    "pages/favorites/favorites",
+    "pages/shop/shop",
     "pages/poster/poster"
   ],
   "window": {

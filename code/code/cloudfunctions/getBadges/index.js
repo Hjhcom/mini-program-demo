@@ -34,8 +34,10 @@ exports.main = async (event) => {
   try {
     const records = await fetchRecords(OPENID)
     const counts = await fetchTaskCounts(OPENID)
+    // F-33：补签日只并入连续天数（见 lib/badges.summarize 的 extraDays）
+    const makeupDays = await fetchMakeupDays(OPENID)
 
-    const stats = summarize(records, toDayKey(new Date()))
+    const stats = summarize(records, toDayKey(new Date()), makeupDays)
     stats.taskDone = counts.taskDone
     stats.taskPublished = counts.taskPublished
 
@@ -101,6 +103,18 @@ async function fetchTaskCounts(openid) {
   return {
     taskDone: (doneRes && doneRes.total) || 0,
     taskPublished: (pubRes && pubRes.total) || 0
+  }
+}
+
+// F-33 补签日：makeup_days 里该用户的 dayKey 列表
+// 集合没建 / 查询失败时返回空数组 —— 补签只是少算几天连续，不该让徽章页整个挂掉
+async function fetchMakeupDays(openid) {
+  try {
+    const res = await db.collection('makeup_days').where({ openid: openid }).limit(200).get()
+    return (res.data || []).map(r => r.dayKey).filter(Boolean)
+  } catch (e) {
+    console.warn('makeup_days 不可读（补签不计入连续天数）：', e.errMsg || e.message)
+    return []
   }
 }
 

@@ -20,7 +20,9 @@ const TESTS = [
   'test-voice-audio.js',   // F-24 讯飞音频：WAV 头剥离 / 1280B 分片 / 自适应超时
   'test-invite.js',        // F-30 分享邀请码：未登录不吞码 / 登录后补绑 / 只绑一次
   'test-poster.js',        // F-31 打卡海报：canvas 绘制点位/字号自适应/截断/低版本兼容
-  'test-search.js'         // F-32 全局搜索：归一化/分词/跨字段 AND/高亮切片/raw-list 分离/分页偏移
+  'test-search.js',        // F-32 全局搜索：归一化/分词/跨字段 AND/高亮切片/raw-list 分离/分页偏移
+  'test-favorite.js',      // F-33 点位收藏：确定性 _id/失效点位过滤/出参白名单/分页边界
+  'test-shop.js'           // F-34 积分商城：余额/补签日期边界/幂等键/两份积分规则同源
 ]
 
 let passed = 0
@@ -55,7 +57,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 581 条）')
+  console.log('  断言总数：见上方各脚本末行（共 748 条）')
   console.log('==========================================')
   process.exit(0)
 } else {

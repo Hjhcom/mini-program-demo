@@ -42,28 +42,19 @@
     <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="invite-btn share" open-type="share">{{lang.mine.inviteFriend}}</button>
   </view>
 
-  <!-- 打卡热力图 -->
-  <view class="heatmap-card" wx:if="{{user && heatmapDays.length > 0}}">
-    <view class="heatmap-title">{{lang.mine.heatmapTitle}}</view>
-    <view class="heatmap-grid">
-      <view class="heatmap-cell {{day.count >= 3 ? 'lvl-3' : day.count >= 2 ? 'lvl-2' : day.count >= 1 ? 'lvl-1' : day.future ? 'future' : ''}}"
-            wx:for="{{heatmapDays}}" wx:key="date"></view>
-    </view>
-    <view class="heatmap-legend">
-      <text>{{lang.mine.heatmapLow}}</text>
-      <view class="heatmap-cell lvl-0"></view>
-      <view class="heatmap-cell lvl-1"></view>
-      <view class="heatmap-cell lvl-2"></view>
-      <view class="heatmap-cell lvl-3"></view>
-      <text>{{lang.mine.heatmapHigh}}</text>
-    </view>
-  </view>
-
   <!-- 功能列表：按用途分三组 -->
   <view class="group-title">{{lang.mine.groupMine}}</view>
   <view class="cell-group">
     <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="records">
       <text class="cell-label">{{lang.mine.records}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="favorites">
+      <text class="cell-label">{{lang.mine.favorites}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="shop">
+      <text class="cell-label">{{lang.mine.shop}}</text>
       <text class="cell-arrow">›</text>
     </view>
     <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="poster">
