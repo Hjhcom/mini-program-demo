@@ -1,11 +1,14 @@
-// pages/splash/splash.js —— 启动封面：展示 5 秒后自动跳转首页
+// pages/splash/splash.js —— 启动封面：展示 3 秒后自动跳转首页
 // F-24：在启动页主动同步微信隐私协议同意状态，避免首次录音 / 定位时被打断。
 const app = getApp()
 const i18n = require('../../utils/i18n')
 
+// 封面停留秒数。改这里一处即可，data 初值与倒计时重置都引用它，避免两处不同步。
+const SPLASH_SECONDS = 3
+
 Page({
   data: {
-    countdown: 5, // 封面倒计时（秒）
+    countdown: SPLASH_SECONDS, // 封面倒计时（秒）
     lang: i18n.zh,
     showPrivacy: false // 微信隐私授权浮层
   },
@@ -65,11 +68,11 @@ Page({
   // 遮罩层吞掉点击，避免穿透到下面的「跳过」按钮
   noop: function () {},
 
-  // 5 秒倒计时，结束后跳转首页
+  // 倒计时，结束后跳转首页
   startCountdown: function () {
     if (this.data.showPrivacy) return
     if (this.timer) clearInterval(this.timer)
-    this.setData({ countdown: 5 })
+    this.setData({ countdown: SPLASH_SECONDS })
     this.timer = setInterval(() => {
       const left = this.data.countdown - 1
       if (left <= 0) {

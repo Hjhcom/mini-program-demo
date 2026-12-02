@@ -1,4 +1,4 @@
-<!-- pages/splash/splash.wxml —— 启动封面：展示 5 秒后自动跳转首页 -->
+<!-- pages/splash/splash.wxml —— 启动封面：展示 3 秒后自动跳转首页 -->
 <view class="splash">
   <!-- 背景装饰：1940 水印 -->
   <text class="bg-watermark">1940</text>
