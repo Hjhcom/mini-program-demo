@@ -103,7 +103,10 @@ Page({
           wx.showToast({ title: lang.published, icon: 'success' })
           setTimeout(() => wx.navigateBack(), 800)
         } else {
-          wx.showToast({ title: (res.result && res.result.msg) || lang.publishFail, icon: 'none' })
+          const rr = res.result || {}
+          // 服务端内容安全拒绝：走本地化文案，不直接展示云函数返回的中文 msg
+          const text = rr.errCode === 'content_risky' ? lang.contentRejected : (rr.msg || lang.publishFail)
+          wx.showToast({ title: text, icon: 'none' })
         }
       }).catch(err => {
         wx.hideLoading()

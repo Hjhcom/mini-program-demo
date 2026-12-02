@@ -14,6 +14,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
 const { LIMITS, validatePoint } = require('./lib/validate')
+const sec = require('./lib/sec')
 
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
@@ -27,7 +28,26 @@ exports.main = async (event) => {
   if (!v.ok) return { code: -1, msg: v.msg }
   const p = v.data
 
-  // 3. 同名查重：同一用户不允许建同名点位。
+  // 3. 服务端内容安全：点位名和咒语都会公开显示（地图图钉、列表、详情、剧本线），
+  //    是纯 UGC，必须逐条过 msgSecCheck。scene 用 forum（公开内容）而不是 profile。
+  //    前端 point-create 那层校验可以被绕过，这里才是真正的闸门。
+  for (const field of ['name', 'spell']) {
+    const gate = await sec.checkText(
+      o => cloud.openapi.security.msgSecCheck(o),
+      { content: p[field], openid: OPENID, scene: sec.SCENE.forum }
+    )
+    if (!gate.ok) {
+      return {
+        code: -1,
+        errCode: 'content_risky',
+        msg: field === 'name' ? '点位名包含违规信息，请修改' : '咒语包含违规信息，请修改'
+      }
+    }
+    if (gate.review) console.warn('[sec] createPoint 命中 review，已放行：', field)
+    if (gate.degraded) console.warn('[sec] createPoint 检测降级放行：', gate.err)
+  }
+
+  // 4. 同名查重：同一用户不允许建同名点位。
   //    主要是兜住「提交按钮连点 / 网络重试」导致的重复建点 —— 客户端已有 submitting 锁，
   //    但锁只在单次会话内有效，这里做服务端兜底。
   const dupRes = await db.collection('points')
@@ -35,11 +55,11 @@ exports.main = async (event) => {
     .count()
   if (dupRes.total > 0) return { code: -1, msg: '你已经创建过同名的打卡点了' }
 
-  // 4. 创建者昵称（冗余存一份，列表/详情展示时不用再关联查 users）
+  // 5. 创建者昵称（冗余存一份，列表/详情展示时不用再关联查 users）
   const uRes = await db.collection('users').where({ openid: OPENID }).limit(1).get()
   const creatorNickname = (uRes.data[0] && uRes.data[0].nickname) || '神秘玩家'
 
-  // 5. 写库
+  // 6. 写库
   const addRes = await db.collection('points').add({
     data: {
       name: p.name,

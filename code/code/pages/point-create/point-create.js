@@ -183,7 +183,10 @@ Page({
       if (r.code !== 0) {
         wx.showModal({
           title: lang.pointCreate.createFail,
-          content: r.msg || lang.pointCreate.retryLater,
+          // 服务端内容安全拒绝：走本地化文案，不直接展示云函数返回的中文 msg
+          content: r.errCode === 'content_risky'
+            ? lang.pointCreate.contentRejected
+            : (r.msg || lang.pointCreate.retryLater),
           showCancel: false
         })
         return

@@ -3,6 +3,7 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
+const sec = require('./lib/sec')
 
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
@@ -15,6 +16,18 @@ exports.main = async (event) => {
   const text = String(content).trim()
   if (!text) return { code: -1, msg: '评论不能为空' }
   if (text.length > 100) return { code: -1, msg: '评论不能超过100字' }
+
+  // 服务端内容安全闸门（前端 nearby 那次调用可被绕过，这里才是真正的判定）
+  const gate = await sec.checkText(
+    o => cloud.openapi.security.msgSecCheck(o),
+    { content: text, openid: OPENID, scene: sec.SCENE.comment }
+  )
+  if (!gate.ok) {
+    return { code: -1, errCode: 'content_risky', msg: '内容包含违规信息，请修改' }
+  }
+  if (gate.review) console.warn('[sec] addComment 命中 review，已放行')
+  if (gate.degraded) console.warn('[sec] addComment 检测降级放行：', gate.err)
+
 
   try {
     const recordRes = await db.collection('records').doc(recordId).get()
