@@ -973,6 +973,9 @@ if (!user || user.source === 'guest' || user.inviteCode === invite) return
 #### 未做
 - `friends` 云函数未重新部署（由用户操作）。部署前「解除好友」「好友通知」「统计口径」三项仍与仓库不一致。
 
+#### 补记（同日，文档）
+- README 的 `tools/` 目录树只列了 12 项，补上漏记的 `test-idempotency.js`、`test-voice-audio.js`、`test-invite.js`，现为 15 项，与 `ls tools` 实际文件数一致。
+
 ## 后续计划
 
 > 待补充：以下为基于当前进度的建议项，请按团队实际安排更新。
