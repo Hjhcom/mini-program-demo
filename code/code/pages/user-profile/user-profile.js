@@ -9,7 +9,8 @@ Page({
     loading: true,
     recordId: '',
     friendRecordId: '',
-    relation: 'stranger', // self / friend / stranger
+    requestId: '',
+    relation: 'stranger', // self / friend / requestSent / requestReceived / stranger
     nickname: '',
     avatarDisplay: '',
     total: 0,
@@ -24,7 +25,8 @@ Page({
   onLoad(options) {
     this.setData({
       recordId: options.recordId || '',
-      friendRecordId: options.friendRecordId || ''
+      friendRecordId: options.friendRecordId || '',
+      requestId: options.requestId || ''
     })
   },
 
@@ -56,7 +58,8 @@ Page({
         name: 'userProfile',
         data: {
           recordId: this.data.recordId,
-          friendRecordId: this.data.friendRecordId
+          friendRecordId: this.data.friendRecordId,
+          requestId: this.data.requestId
         }
       })
       if (res.result && res.result.code === 0) {
@@ -79,6 +82,7 @@ Page({
           loading: false,
           relation: res.result.relation,
           friendRecordId: res.result.friendRecordId || '',
+          requestId: res.result.requestId || '',
           nickname: p.nickname || '',
           avatarDisplay: urlMap[p.avatarUrl] || p.avatarUrl || '',
           total: p.total || 0,
@@ -139,7 +143,9 @@ Page({
     })
   },
 
-  // 加好友：弹窗输入 6 位邀请码
+  // 加好友：直接发申请。
+  // 原来这里弹窗要求输入对方 6 位邀请码 —— 但页面上从来没有显示过对方的码，
+  // 用户物理上不可能知道，那条路等于死路（F-49 改）。
   onAdd() {
     // 游客没有云端账号，加好友只会在 PK/列表里得到空数据
     const user = app.globalData.userInfo
@@ -147,45 +153,72 @@ Page({
       wx.showToast({ title: this.data.lang.mine.guestNoPk, icon: 'none' })
       return
     }
+    if (this._adding) return // 连点两次会发两条申请
     const lang = this.data.lang.userProfile
-    wx.showModal({
-      title: lang.addTitle,
-      editable: true,
-      placeholderText: lang.addPlaceholder,
-      confirmText: lang.btnAdd,
-      cancelText: this.data.lang.common.cancel,
-      success: async (r) => {
-        if (!r.confirm) return
-        const inviteCode = String(r.content || '').toUpperCase().trim()
-        if (!inviteCode) {
-          wx.showToast({ title: lang.addPlaceholder, icon: 'none' })
-          return
-        }
-        wx.showLoading({ title: lang.btnAdd })
-        try {
-          const res = await wx.cloud.callFunction({
-            name: 'friends',
-            data: { action: 'add', inviteCode }
-          })
-          wx.hideLoading()
-          const result = res.result || {}
-          // 先判 already：已是好友时云函数返回 { code: 0, already: true }，
-          // 放在 code === 0 之后会变成永远走不到的死分支。
-          if (result.already) {
-            wx.showToast({ title: lang.alreadyFriend, icon: 'none' })
-            this.loadProfile()
-          } else if (result.code === 0) {
-            wx.showToast({ title: lang.addDone, icon: 'success' })
-            this.loadProfile()
-          } else {
-            wx.showToast({ title: result.msg || lang.addFail, icon: 'none' })
-          }
-        } catch (err) {
-          wx.hideLoading()
-          console.error('添加好友失败：', err)
-          wx.showToast({ title: lang.addFail, icon: 'none' })
-        }
+    this._adding = true
+    wx.showLoading({ title: lang.btnAdd, mask: true })
+
+    wx.cloud.callFunction({
+      name: 'friends',
+      data: { action: 'request', recordId: this.data.recordId }
+    }).then(res => {
+      const r = res.result || {}
+      // already / autoAccepted 都是「已经是好友了」，只是来路不同
+      if (r.already || r.autoAccepted) {
+        wx.showToast({ title: lang.alreadyFriend, icon: 'none' })
+        this.loadProfile()
+        return
       }
+      if (r.code === 0) {
+        // 立刻切到「已申请」态：等下一次 loadProfile 才知道，中间这几百毫秒里
+        // 按钮还是「加好友」，用户会以为没点上又点一次
+        this.setData({ relation: 'requestSent', requestId: r.requestId || '' })
+        wx.showToast({ title: lang.requestSent, icon: 'none' })
+        return
+      }
+      wx.showToast({ title: r.msg || lang.addFail, icon: 'none' })
+    }).catch(err => {
+      console.error('发起好友申请失败：', err)
+      wx.showToast({ title: lang.addFail, icon: 'none' })
+    }).finally(() => {
+      this._adding = false
+      wx.hideLoading()
+    })
+  },
+
+  // 同意 / 拒绝好友申请
+  onAccept() { this.handleRequest(true) },
+  onReject() { this.handleRequest(false) },
+
+  handleRequest(accept) {
+    if (this._handling) return
+    const lang = this.data.lang.userProfile
+    this._handling = true
+    wx.showLoading({ title: lang.handleRequesting, mask: true })
+
+    wx.cloud.callFunction({
+      name: 'friends',
+      data: { action: 'handleRequest', requestId: this.data.requestId, accept: accept }
+    }).then(res => {
+      const r = res.result || {}
+      if (r.code !== 0) {
+        wx.showToast({ title: r.msg || lang.handleFail, icon: 'none' })
+        return
+      }
+      wx.showToast({ title: accept ? lang.acceptDone : lang.rejectDone, icon: 'none' })
+      if (accept) {
+        // 同意后直接刷新成好友视角：能立刻 PK，也能看出关系真的建立了
+        this.loadProfile()
+      } else {
+        // 拒绝后返回上一页（通知列表），这个主页已经没有可做的事
+        setTimeout(() => wx.navigateBack(), 600)
+      }
+    }).catch(err => {
+      console.error('处理好友申请失败：', err)
+      wx.showToast({ title: lang.handleFail, icon: 'none' })
+    }).finally(() => {
+      this._handling = false
+      wx.hideLoading()
     })
   },
 

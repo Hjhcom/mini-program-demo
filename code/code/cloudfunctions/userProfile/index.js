@@ -1,6 +1,10 @@
 // 云函数：userProfile 他人主页
-// 入参二选一：recordId（动态记录 _id，从动态流点头像进入）、friendRecordId（好友关系句柄，从好友列表进入）。
+// 入参三选一：
+//   recordId        —— 动态记录 _id（从打卡广场点头像进入）
+//   friendRecordId  —— 好友关系句柄（从好友列表进入）
+//   requestId       —— 好友申请 _id（从「请求加你为好友」的通知进入）
 // 服务端解析目标用户 openid；出参不回传 openid，只给白名单资料、打卡统计、最近动态与关系状态。
+// relation 取值：self / friend / requestSent / requestReceived / stranger
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -14,12 +18,14 @@ exports.main = async (event) => {
 
   const recordId = String(event.recordId || '')
   const friendRecordId = String(event.friendRecordId || '')
-  if (!recordId && !friendRecordId) return { code: -1, msg: '缺少用户信息' }
+  const requestId = String(event.requestId || '')
+  if (!recordId && !friendRecordId && !requestId) return { code: -1, msg: '缺少用户信息' }
 
   try {
     let targetOpenid = ''
     let relation = 'stranger'
     let myFriendRecordId = ''
+    let pendingRequestId = ''
 
     // 从好友关系句柄进入：归属校验后取对方 openid
     if (friendRecordId) {
@@ -31,12 +37,29 @@ exports.main = async (event) => {
       targetOpenid = rel.data[0].friendOpenid
       myFriendRecordId = rel.data[0]._id
       relation = 'friend'
+    } else if (requestId) {
+      // 从申请通知进入：where 带 toOpenid，拿到别人的申请 id 也查不出来
+      const req = await db.collection('friend_requests')
+        .where({ _id: requestId, toOpenid: OPENID })
+        .limit(1)
+        .get()
+      if (req.data.length === 0) return { code: -1, msg: '申请不存在' }
+      targetOpenid = req.data[0].fromOpenid
+      if (req.data[0].status === 'pending') {
+        relation = 'requestReceived'
+        pendingRequestId = req.data[0]._id
+      }
+      // status 已不是 pending：下面按是否已是好友重新判定，不会卡在「待处理」
     } else {
       // 从动态记录进入：服务端解析作者，前端始终拿不到 openid
       const rec = await db.collection('records').doc(recordId).get()
       if (!rec.data) return { code: -1, msg: '动态不存在' }
       targetOpenid = rec.data.openid
-      if (targetOpenid !== OPENID) {
+    }
+
+    if (targetOpenid !== OPENID) {
+      // 关系以 friends 表为准（申请通过后 relation 必须是 friend，不能靠申请状态推断）
+      if (relation !== 'friend') {
         const rel = await db.collection('friends')
           .where({ userOpenid: OPENID, friendOpenid: targetOpenid })
           .limit(1)
@@ -44,6 +67,30 @@ exports.main = async (event) => {
         if (rel.data.length > 0) {
           relation = 'friend'
           myFriendRecordId = rel.data[0]._id
+        }
+      }
+
+      // 还不是好友时，才去看有没有在途申请（两个方向都要看，否则会显示成陌生人可重复申请）
+      if (relation !== 'friend') {
+        if (!pendingRequestId) {
+          const incoming = await db.collection('friend_requests')
+            .where({ fromOpenid: targetOpenid, toOpenid: OPENID, status: 'pending' })
+            .limit(1)
+            .get()
+          if (incoming.data.length > 0) {
+            relation = 'requestReceived'
+            pendingRequestId = incoming.data[0]._id
+          }
+        }
+        if (relation !== 'requestReceived') {
+          const outgoing = await db.collection('friend_requests')
+            .where({ fromOpenid: OPENID, toOpenid: targetOpenid, status: 'pending' })
+            .limit(1)
+            .get()
+          if (outgoing.data.length > 0) {
+            relation = 'requestSent'
+            pendingRequestId = outgoing.data[0]._id
+          }
         }
       }
     }
@@ -84,6 +131,7 @@ exports.main = async (event) => {
       code: 0,
       relation,
       friendRecordId: myFriendRecordId,
+      requestId: pendingRequestId,
       profile: {
         nickname: user.nickname || '打卡玩家',
         avatarUrl: user.avatarUrl || '',

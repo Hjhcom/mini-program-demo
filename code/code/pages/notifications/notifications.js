@@ -121,7 +121,12 @@ Page({
     if (n.type === 'like') return lang.actionLike
     if (n.type === 'comment') return i18n.format(lang.actionComment, { text: n.text || '' })
     if (n.type === 'reply') return i18n.format(lang.actionReply, { text: n.text || '' })
-    if (n.type === 'friend') return lang.actionFriend
+    if (n.type === 'friend') {
+      // F-49：通过申请成为好友时，用另一句文案 —— 否则「通过邀请码加了你为好友」
+      // 在「我根本没给过码」的被申请人眼里就是错的
+      return n.via === 'request' ? lang.actionFriendAccepted : lang.actionFriend
+    }
+    if (n.type === 'friendRequest') return lang.actionFriendRequest
     if (n.type === 'task') return lang.actionTask
     return ''
   },
@@ -336,6 +341,19 @@ Page({
 
     // 点开就算看过了，先清这一条的红点，别等 1.2 秒的全局延时
     if (!item.read) this.markItemRead(id)
+
+    // F-49：好友申请 → 进对方主页，先看清是谁再决定同意/拒绝。
+    // 不在这里直接给同意/拒绝按钮：陌生人场景下「先看人再决定」才是正确顺序。
+    if (item.type === 'friendRequest') {
+      if (!item.requestId) {
+        wx.showToast({ title: this.data.lang.notifications.noTarget, icon: 'none' })
+        return
+      }
+      wx.navigateTo({
+        url: `/pages/user-profile/user-profile?requestId=${item.requestId}`
+      })
+      return
+    }
 
     // F-19：好友通知 → 直接进 PK 页（带好友句柄自动开战）
     if (item.type === 'friend') {

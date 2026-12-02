@@ -150,6 +150,10 @@ exports.main = async (event) => {
           // F-47：任务通知要知道是哪个点位/哪个任务（点进去能定位）
           pointId: n.pointId || '',
           taskId: n.taskId || '',
+          // F-49：好友申请通知要带申请句柄才能进去同意/拒绝；via 用于区分
+          // 「通过邀请码加了你」和「通过了你的好友申请」两种文案
+          requestId: n.requestId || '',
+          via: n.via || '',
           nickname: u.nickname,
           avatarUrl: u.avatarUrl,
           read: !!n.read,

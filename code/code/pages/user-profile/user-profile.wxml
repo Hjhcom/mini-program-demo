@@ -45,12 +45,18 @@
       </view>
     </view>
 
-    <!-- 操作区 -->
+    <!-- 操作区（F-49：加好友从「输入对方邀请码」改成「发申请」，
+         对方在任务动态里收到通知后同意/拒绝） -->
     <view class="action-bar">
       <block wx:if="{{relation == 'friend'}}">
         <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="primary-btn" bindtap="onGoPk">{{lang.userProfile.btnPk}}</button>
         <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="danger-btn" bindtap="onRemove">{{lang.userProfile.btnRemove}}</button>
       </block>
+      <block wx:elif="{{relation == 'requestReceived'}}">
+        <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="primary-btn" bindtap="onAccept">{{lang.userProfile.btnAccept}}</button>
+        <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="danger-btn" bindtap="onReject">{{lang.userProfile.btnReject}}</button>
+      </block>
+      <view wx:elif="{{relation == 'requestSent'}}" class="self-tip">{{lang.userProfile.requestPending}}</view>
       <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" wx:elif="{{relation == 'stranger'}}" class="primary-btn" bindtap="onAdd">{{lang.userProfile.btnAdd}}</button>
       <view wx:else class="self-tip">{{lang.userProfile.selfTip}}</view>
     </view>

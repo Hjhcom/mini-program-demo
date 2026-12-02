@@ -1,9 +1,11 @@
 // 云函数：friends 好友 PK
 // 作用：
-//  - action=list：返回我的好友列表（含每个好友的打卡统计）
-//  - action=pk  ：传入 friendRecordId，返回我和对方的打卡数据对比
-//  - action=add ：传入 inviteCode，通过邀请码添加好友（写入双向好友关系）
-// 依赖集合：friends（好友关系）、users（用户）、records（打卡记录）
+//  - action=list          ：返回我的好友列表（含每个好友的打卡统计）
+//  - action=pk            ：传入 friendRecordId，返回我和对方的打卡数据对比
+//  - action=add           ：传入 inviteCode，通过邀请码添加好友（写入双向好友关系）
+//  - action=request       ：传入 recordId（对方任意一条动态），发好友申请（F-49）
+//  - action=handleRequest ：传入 requestId + accept，同意/拒绝好友申请（F-49）
+// 依赖集合：friends（好友关系）、users（用户）、records（打卡记录）、friend_requests（好友申请）
 //
 // ⚠️ 出参一律不返回 openid（团队约定：云函数对外只给白名单字段）
 //   对外的好友标识统一用「好友关系记录的 _id」，下文称 recordId：
@@ -46,6 +48,49 @@ async function getUserStats(openid) {
     lastTime: lastRes.data.length ? lastRes.data[0].createTime : null
   }
 }
+
+// 建立双向好友关系（各插一条），并给对方写「成为好友」通知。
+// 两处调用（邀请码直加 / 同意申请）共用，避免两边写岔出「只有单向关系」——
+// 单向的后果是：我列表里有你，你列表里没我，PK 时一方能点另一方不能。
+// via='request' 用于把通知文案换成「通过了你的好友申请」，否则文案会对不上。
+async function makeFriends(meOpenid, targetOpenid, via) {
+  const mine = await db.collection('friends').add({
+    data: { userOpenid: meOpenid, friendOpenid: targetOpenid, createdAt: db.serverDate() }
+  })
+  const theirs = await db.collection('friends').add({
+    data: { userOpenid: targetOpenid, friendOpenid: meOpenid, createdAt: db.serverDate() }
+  })
+
+  // 通知发给对方；friendRecordId 存「对方名下那条关系」的句柄，
+  // 对方点通知时原样传给 userProfile，由云函数按归属校验解析到我的主页，全程不回 openid。
+  try {
+    const data = {
+      toOpenid: targetOpenid,
+      fromOpenid: meOpenid,
+      type: 'friend',
+      friendRecordId: theirs._id,
+      read: false,
+      createTime: db.serverDate()
+    }
+    if (via) data.via = via
+    await db.collection('notifications').add({ data })
+  } catch (e) {
+    // 通知失败不能连累好友关系已经建立的事实
+    console.error('写好友通知失败：', e)
+  }
+
+  return { mineId: mine._id, theirsId: theirs._id }
+}
+
+// 今天 0 点（服务器时区）。用于每日申请上限。
+function startOfToday() {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+// 每日最多发起的申请数。陌生人场景下没有这道闸，一个人可以把你全网点一遍。
+const DAILY_REQUEST_LIMIT = 20
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
@@ -115,31 +160,134 @@ exports.main = async (event, context) => {
       }
 
       // 插入双向好友关系（各一条），并留下「我 → 对方」那条的 _id 作为对外句柄
-      const mine = await db.collection('friends').add({
-        data: { userOpenid: OPENID, friendOpenid: friend.openid, createdAt: db.serverDate() }
-      })
-      const theirs = await db.collection('friends').add({
-        data: { userOpenid: friend.openid, friendOpenid: OPENID, createdAt: db.serverDate() }
-      })
+      const rel = await makeFriends(OPENID, friend.openid)
 
-      // 给对方写好友通知；friendRecordId 存「对方名下那条关系」的句柄，
-      // 对方点击通知时原样传给 userProfile，由云函数按归属校验解析到我主页，全程不回 openid。
+      return { code: 0, already: false, friend: { recordId: rel.mineId, nickname: friend.nickname } }
+    }
+
+    // ===== 发起好友申请（F-49）=====
+    // 入参 recordId：对方任意一条动态的 _id（从打卡广场点头像进来时页面已经持有）。
+    // 用动态做句柄而不是 openid，与 userProfile 的入参保持一致，前端全程拿不到 openid。
+    if (action === 'request') {
+      const recordId = String(event.recordId || '')
+      if (!recordId) return { code: -1, msg: '缺少用户信息' }
+
+      const rec = await db.collection('records').doc(recordId).get()
+      if (!rec.data) return { code: -1, msg: '动态不存在' }
+      const targetOpenid = rec.data.openid
+      if (targetOpenid === OPENID) return { code: -1, msg: '不能添加自己为好友' }
+
+      // 已是好友：不重复建关系，直接告诉前端结果
+      const exist = await db.collection('friends')
+        .where({ userOpenid: OPENID, friendOpenid: targetOpenid })
+        .limit(1)
+        .get()
+      if (exist.data.length > 0) {
+        return { code: 0, already: true, friendRecordId: exist.data[0]._id }
+      }
+
+      // 对方已经申请过我：这次点击等于同意，直接互加。
+      // 不做这个的话会出现「两个人都点了申请，然后各自等对方同意」的死锁。
+      const reverse = await db.collection('friend_requests')
+        .where({ fromOpenid: targetOpenid, toOpenid: OPENID, status: 'pending' })
+        .limit(1)
+        .get()
+      if (reverse.data.length > 0) {
+        const rel = await makeFriends(OPENID, targetOpenid, 'request')
+        await db.collection('friend_requests').doc(reverse.data[0]._id).update({
+          data: { status: 'accepted', handledAt: db.serverDate() }
+        })
+        return { code: 0, autoAccepted: true, friendRecordId: rel.mineId }
+      }
+
+      // 同一对用户只留一条申请记录：被拒后重新申请复用同一条，避免表被刷爆。
+      const mine = await db.collection('friend_requests')
+        .where({ fromOpenid: OPENID, toOpenid: targetOpenid })
+        .limit(1)
+        .get()
+
+      if (mine.data.length > 0 && mine.data[0].status === 'pending') {
+        return { code: 0, pending: true, requestId: mine.data[0]._id }
+      }
+
+      // 每日上限：放在复用分支之后、写入之前，失败不消耗次数
+      const cnt = await db.collection('friend_requests')
+        .where({ fromOpenid: OPENID, createdAt: db.command.gte(startOfToday()) })
+        .count()
+      if (cnt.total >= DAILY_REQUEST_LIMIT) {
+        return { code: -1, msg: '今日申请次数已达上限，明天再试' }
+      }
+
+      let requestId = ''
+      if (mine.data.length > 0) {
+        requestId = mine.data[0]._id
+        await db.collection('friend_requests').doc(requestId).update({
+          data: { status: 'pending', createdAt: db.serverDate(), handledAt: null }
+        })
+      } else {
+        const add = await db.collection('friend_requests').add({
+          data: {
+            fromOpenid: OPENID,
+            toOpenid: targetOpenid,
+            status: 'pending',
+            createdAt: db.serverDate(),
+            handledAt: null
+          }
+        })
+        requestId = add._id
+      }
+
+      // 给对方写申请通知。requestId 是随机 _id，不含 openid，可以安全给前端。
       try {
         await db.collection('notifications').add({
           data: {
-            toOpenid: friend.openid,
+            toOpenid: targetOpenid,
             fromOpenid: OPENID,
-            type: 'friend',
-            friendRecordId: theirs._id,
+            type: 'friendRequest',
+            requestId: requestId,
             read: false,
             createTime: db.serverDate()
           }
         })
       } catch (e) {
-        console.error('写好友通知失败：', e)
+        console.error('写好友申请通知失败：', e)
       }
 
-      return { code: 0, already: false, friend: { recordId: mine._id, nickname: friend.nickname } }
+      return { code: 0, pending: true, requestId: requestId }
+    }
+
+    // ===== 处理好友申请：同意 / 拒绝（F-49）=====
+    if (action === 'handleRequest') {
+      const requestId = String(event.requestId || '')
+      const accept = event.accept === true
+      if (!requestId) return { code: -1, msg: '缺少申请信息' }
+
+      // 归属校验：where 里必须带 toOpenid，否则拿到别人的 requestId 就能代收申请
+      const reqRes = await db.collection('friend_requests')
+        .where({ _id: requestId, toOpenid: OPENID })
+        .limit(1)
+        .get()
+      if (reqRes.data.length === 0) return { code: -1, msg: '申请不存在' }
+      const req = reqRes.data[0]
+
+      // 已经处理过：幂等返回，避免连点两次建出两套关系
+      if (req.status !== 'pending') {
+        return { code: 0, done: true, accepted: req.status === 'accepted' }
+      }
+
+      if (!accept) {
+        await db.collection('friend_requests').doc(requestId).update({
+          data: { status: 'rejected', handledAt: db.serverDate() }
+        })
+        return { code: 0, done: true, accepted: false }
+      }
+
+      const rel = await makeFriends(OPENID, req.fromOpenid, 'request')
+      await db.collection('friend_requests').doc(requestId).update({
+        data: { status: 'accepted', handledAt: db.serverDate() }
+      })
+
+      return { code: 0, done: true, accepted: true, friendRecordId: rel.mineId }
     }
 
     // ===== 解除好友：删除双向两条关系 =====
