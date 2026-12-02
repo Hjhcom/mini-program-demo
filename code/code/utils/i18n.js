@@ -142,7 +142,8 @@ const zh = {
     locTimeout: '定位超时，请重试',
     locServiceOffTitle: '手机定位未开启',
     locServiceOffContent: '请到手机「设置 → 隐私与安全 → 定位服务」确认已打开，并允许「微信」使用定位；安卓在「设置 → 位置信息」里打开。开启后返回重试。',
-    locPrivacy: '定位未通过隐私校验，请稍后重试'
+    locPrivacyDenied: '需要同意《用户隐私保护指引》才能使用定位',
+    locPrivacyDeclare: '小程序后台未声明「位置信息」用途，请在《用户隐私保护指引》中补充后重试'
   },
   mine: {
     navTitle: '我的',
@@ -1068,7 +1069,8 @@ const en = {
     locTimeout: 'Location timed out, please retry',
     locServiceOffTitle: 'Location services are off',
     locServiceOffContent: 'Turn on location services in your phone settings and allow WeChat to access your location, then try again.',
-    locPrivacy: 'Location blocked by privacy check, please retry later'
+    locPrivacyDenied: 'Agree to the Privacy Policy to use location',
+    locPrivacyDeclare: 'Location purpose is not declared in the Privacy Policy, please update it in the WeChat admin console'
   },
   mine: {
     navTitle: 'Mine',

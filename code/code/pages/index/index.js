@@ -428,7 +428,7 @@ Page({
       },
       fail: err => {
         console.error('重新定位失败：', err)
-        this.handleLocationFail(err, true)
+        this.handleLocationFail(err, true, () => this.onLocateTap())
       }
     })
   },
@@ -444,7 +444,7 @@ Page({
   //      —— 属于小程序后台配置问题，改手机设置同样无效
   //   ③ 小程序级授权被拒（auth deny / authorize denied）—— openSetting 有效
   //   ④ 超时 / 其他
-  handleLocationFail: function (err, useToast) {
+  handleLocationFail: function (err, useToast, retry) {
     const lang = this.data.lang
     const msg = (err && err.errMsg) || ''
     const show = text => (useToast
@@ -462,7 +462,24 @@ Page({
     }
 
     if (/privacy/i.test(msg)) {
-      show(lang.index.locPrivacy)
+      // 隐私校验没过有两种语义完全不同的原因，处理方式也不同：
+      //   a) 「privacy permission is not authorized」→ 用户还没点过同意
+      //      这类可以自愈：主动唤起官方隐私弹窗，同意后自动重试一次定位
+      //   b) 「api scope is not declared in the privacy agreement」→ 后台指引里没勾「位置信息」
+      //      这类改代码/改手机都没用，只能去公众平台补声明
+      // 只在本次页面生命周期内自动弹一次，避免用户点了拒绝后陷入弹窗死循环。
+      if (retry && !this._privacyRetried && wx.requirePrivacyAuthorize) {
+        this._privacyRetried = true
+        wx.requirePrivacyAuthorize({
+          success: () => retry(),
+          fail: e => {
+            const m = (e && e.errMsg) || ''
+            show(/cancel|deny/i.test(m) ? lang.index.locPrivacyDenied : lang.index.locPrivacyDeclare)
+          }
+        })
+        return
+      }
+      show(lang.index.locPrivacyDeclare)
       return
     }
 
@@ -688,7 +705,7 @@ Page({
       },
       fail: err => {
         console.error('定位失败：', err)
-        this.handleLocationFail(err, false)
+        this.handleLocationFail(err, false, () => this.checkIn())
       }
     })
   },
