@@ -15,7 +15,11 @@ App({
     // 首页 applyPendingPoint() 消费后立刻清空，避免下次进首页又选中一次。
     pendingPointId: '',
     // N2：通知点击带来的待高亮动态 recordId，动态流 onShow 消费后清空。
-    pendingHighlightRecordId: ''
+    pendingHighlightRecordId: '',
+    // F-41：发布/删除动态后置 true，动态流 onShow 看到它才重拉第一页。
+    // 与 pointsDirty 同一套思路：动态流原来每次 onShow 都 fetchList(true)，
+    // 从任意页面返回都会把用户翻到第 5 页的列表打回 20 条，滚动位置还停在半空。
+    feedDirty: false
   },
 
   onLaunch: function () {

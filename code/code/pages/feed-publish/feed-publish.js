@@ -100,6 +100,9 @@ Page({
         this.setData({ publishing: false })
         if (res.result && res.result.code === 0) {
           wx.removeStorageSync(DRAFT_KEY)
+          // F-41：告诉动态流「有新东西了」，让它 onShow 时重拉一次第一页。
+          // 不带这个标记的话，列表不会再无条件刷新，刚发的动态要等下次下拉才能看到。
+          app.globalData.feedDirty = true
           wx.showToast({ title: lang.published, icon: 'success' })
           setTimeout(() => wx.navigateBack(), 800)
         } else {

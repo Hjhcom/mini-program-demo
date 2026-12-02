@@ -215,14 +215,135 @@ function testTemplate() {
   ok('评论失败态有重试按钮', wxml.indexOf('bindtap="onRetryComments"') > 0)
 }
 
+// ============ 7. onShow 不再无条件重拉（F-41） ============
+function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
+
+function testOnShowNoRefetch() {
+  console.log('\n[7] onShow 不再无条件重拉')
+  let calls = 0
+  global.wx.cloud.callFunction = opts => {
+    if (opts.name === 'getNearby') calls++
+    return Promise.resolve({ result: { code: 0, hasMore: false, list: [item('a', 0)] } })
+  }
+  nb.loadedOnce = undefined
+  nb.raw = []
+  nb.data.list = []
+  APP.globalData.feedDirty = false
+  APP.globalData.pendingHighlightRecordId = ''
+
+  nb.onShow()
+  return wait(0).then(() => {
+    ok('首次进入拉一次列表', calls === 1)
+    nb.onShow()                 // 从「我的」切回来 / 从任意页面返回
+    return wait(0)
+  }).then(() => {
+    ok('再次 onShow 不重复请求（已翻的页保留）', calls === 1)
+    APP.globalData.feedDirty = true
+    nb.onShow()                 // 刚发布完动态
+    return wait(0)
+  }).then(() => {
+    ok('发布后带 feedDirty 才重拉', calls === 2)
+    ok('脏标记消费后清空', APP.globalData.feedDirty === false)
+
+    // 通知点进来、但目标动态不在已加载列表里 → 必须重拉，否则高亮无处可落
+    APP.globalData.pendingHighlightRecordId = 'zzz-not-loaded'
+    nb.onShow()
+    return wait(0)
+  }).then(() => {
+    ok('通知目标不在列表里会重拉', calls === 3)
+
+    // 上次首屏失败后切出去再回来，必须自己重试，而不是永远停在失败态
+    nb.data.loadFailed = true
+    nb.onShow()
+    return wait(0)
+  }).then(() => {
+    ok('上次失败过，回到页面会自动重试', calls === 4)
+    nb.onHide()
+  })
+}
+
+// ============ 8. 相对时间会随时间走（F-41） ============
+function testTimeRefresh() {
+  console.log('\n[8] 相对时间刷新')
+  nb.raw = [{
+    _id: 't1', type: 'text', content: 'c', nickname: 'n',
+    createTime: Date.now() - 90 * 1000,   // 1 分半前
+    timeText: '刚刚'                       // 停留在加载时算出的旧值
+  }]
+  nb.data.list = [{ _id: 't1', type: 'text', content: 'c', timeText: '刚刚', highlight: true }]
+
+  nb.refreshTimeTexts()
+  ok('1 分半前的动态不再显示「刚刚」', nb.data.list[0].timeText !== '刚刚')
+  ok('文案换成分钟口径', nb.data.list[0].timeText.indexOf('1') === 0)
+  ok('时间刷新不冲掉通知高亮', nb.data.list[0].highlight === true)
+
+  // 时间没变化时不能白白 setData（每分钟全表重渲染等于白烧性能）
+  let sets = 0
+  const orig = nb.setData
+  nb.setData = p => { sets++; orig(p) }
+  nb.refreshTimeTexts()
+  nb.setData = orig
+  ok('时间没变就不 setData', sets === 0)
+}
+
+// ============ 9. 点赞连点保护（F-41） ============
+function testLikeDebounce() {
+  console.log('\n[9] 点赞连点保护')
+  nb.raw = [{ _id: 'L1', type: 'text', content: 'c', nickname: 'n', createTime: Date.now(), likesCount: 0, isLiked: false }]
+  nb.data.list = [{ _id: 'L1', type: 'text', content: 'c', timeText: '刚刚', likesCount: 0, isLiked: false }]
+  nb.likePending = {}
+
+  let likeCalls = 0
+  let release = null
+  global.wx.cloud.callFunction = opts => {
+    if (opts.name === 'likeFeed') {
+      likeCalls++
+      return new Promise(resolve => { release = () => resolve({ result: { code: 0, liked: true } }) })
+    }
+    return Promise.resolve({ result: { code: 0, list: [], hasMore: false } })
+  }
+
+  const evt = { currentTarget: { dataset: { id: 'L1' } } }
+  const first = nb.onLikeTap(evt)
+  const second = nb.onLikeTap(evt)   // 连点，应被忽略
+  // async 函数总是返回 Promise，所以不能用 === undefined 判断「被吞掉」；
+  // 真正的证据是请求只发了一次、且锁在请求期间是 held 状态
+  ok('第二次点击不进入请求流程（锁被持有）', nb.likePending.L1 === true)
+  release()
+
+  return Promise.all([first, second]).then(() => {
+    ok('连点两次只发一次 likeFeed', likeCalls === 1)
+    ok('乐观更新只加一次（不是 +2）', nb.data.list[0].likesCount === 1)
+    ok('请求结束后解锁', nb.likePending.L1 === undefined)
+
+    // 解锁后应当可以继续点（unlock 写在 finally 里，异常也要解锁）
+    global.wx.cloud.callFunction = opts => {
+      if (opts.name === 'likeFeed') { likeCalls++; return Promise.reject(new Error('boom')) }
+      return Promise.resolve({ result: { code: 0, list: [], hasMore: false } })
+    }
+    muteErrors()
+    return nb.onLikeTap(evt).then(() => {
+      unmuteErrors()
+      ok('失败后也解锁（不会一次异常就再也点不动）', nb.likePending.L1 === undefined)
+      ok('失败回滚到点击前的状态（上一次成功后的 true）', nb.data.list[0].isLiked === true)
+      ok('失败回滚了计数', nb.data.list[0].likesCount === 1)
+      ok('失败后确实又发了一次请求', likeCalls === 2)
+    })
+  })
+}
+
 function finish() {
   console.log('\n结果： ' + pass + ' 通过 / ' + fail + ' 失败')
-  if (fail > 0) process.exit(1)
+  process.exit(fail > 0 ? 1 : 0)
 }
 
 testFirstPageFail()
   .then(testRetry)
   .then(testLoadMoreFail)
   .then(testCommentFail)
-  .then(() => { testCloudSource(); testTemplate(); finish() })
+  .then(() => { testCloudSource(); testTemplate() })
+  .then(testOnShowNoRefetch)
+  .then(testTimeRefresh)
+  .then(testLikeDebounce)
+  .then(finish)
   .catch(e => { console.error(e); process.exit(1) })

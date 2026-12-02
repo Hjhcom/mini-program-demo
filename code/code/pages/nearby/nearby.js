@@ -45,11 +45,57 @@ Page({
     })
     wx.setNavigationBarTitle({ title: lang.nearby.navTitle })
     app.refreshNotificationBadge()
-    // 发布页返回后、切换 tab 回来都重拉第一页，保证最新动态可见
-    this.fetchList(true)
+
+    // F-41：不再无条件重拉。
+    // 原来每次 onShow 都 fetchList(true)：去「我的」切回来、从任何页面返回，列表都回到
+    // 第 1 页——用户翻到第 5 页，回条消息再进来只剩 20 条，滚动位置还停在半空，
+    // 看到的是错位的内容。现在只在三种情况重拉：
+    //   ① 首次进入；② 发布/删除过动态（feedDirty）；③ 通知点进来但目标动态不在已加载列表里。
+    if (!this.loadedOnce) {
+      this.loadedOnce = true
+      this.fetchList(true)
+    } else if (app.globalData.feedDirty || this.data.loadFailed) {
+      // loadFailed 也算「该重拉」：上次首屏失败后列表是空的，
+      // 若这里不重试，用户切出去再回来还是那张失败态，只能自己下拉
+      app.globalData.feedDirty = false
+      this.fetchList(true)
+    } else if (app.globalData.pendingHighlightRecordId &&
+      !(this.raw || []).some(it => it._id === app.globalData.pendingHighlightRecordId)) {
+      // 目标动态没在已加载的这几页里 → 高亮无处可落，只能重拉第一页
+      this.fetchList(true)
+    } else {
+      // 不重拉，但相对时间会过期：页面开着十分钟，所有动态都还写着「刚刚」
+      this.applyPendingHighlight()
+      this.refreshTimeTexts()
+    }
+
+    this.startTimeTicker()
+  },
+
+  onHide() {
+    this.stopTimeTicker()
+  },
+
+  onUnload() {
+    this.stopTimeTicker()
+  },
+
+  // 每分钟校正一次「刚刚 / N 分钟前」；只在真的变了才 setData
+  startTimeTicker() {
+    this.stopTimeTicker()
+    this.timeTicker = setInterval(() => this.refreshTimeTexts(), 60000)
+  },
+
+  stopTimeTicker() {
+    if (this.timeTicker) {
+      clearInterval(this.timeTicker)
+      this.timeTicker = null
+    }
   },
 
   onPullDownRefresh() {
+    // 手动下拉是明确的「我要最新的」：清掉脏标记，重拉第一页
+    app.globalData.feedDirty = false
     this.fetchList(true).then(() => wx.stopPullDownRefresh())
   },
 
@@ -95,6 +141,31 @@ Page({
     if (diff < 3600) return i18n.format(common.timeMin, { n: Math.floor(diff / 60) })
     if (diff < 86400) return i18n.format(common.timeHour, { n: Math.floor(diff / 3600) })
     return i18n.format(common.timeDay, { m: d.getMonth() + 1, d: d.getDate() })
+  },
+
+  // F-41：就地校正相对时间。
+  // 不走 applySearch 整表重投影：那会重建所有条目对象（整列重排），
+  // 还会把「通知跳转高亮」冲掉。这里只按 _id 找到对应下标改 timeText。
+  refreshTimeTexts() {
+    const raw = this.raw || []
+    if (!raw.length) return
+    const next = {}
+    let changed = false
+    raw.forEach(it => {
+      const t = this.formatTime(it.createTime)
+      if (it.timeText !== t) changed = true
+      it.timeText = t
+      next[it._id] = t
+    })
+    if (!changed) return
+    // 一条都没变就完全不 setData —— 分钟级定时器不该每分钟都触发一次渲染
+    const patch = {}
+    this.data.list.forEach((it, i) => {
+      if (next[it._id] !== undefined && it.timeText !== next[it._id]) {
+        patch[`list[${i}].timeText`] = next[it._id]
+      }
+    })
+    if (Object.keys(patch).length) this.setData(patch)
   },
 
   async fetchList(reset) {
@@ -290,6 +361,13 @@ Page({
     const index = this.data.list.findIndex(item => item._id === recordId)
     if (index < 0) return
 
+    // F-41：连点保护。likeFeed 是 toggle，快速双击会发两次请求、服务端翻两次（等于没点），
+    // 而前端乐观更新只算了 +1 —— 刷新后数字和状态对不上。
+    // 请求在途期间直接忽略同一动态的后续点击（不同动态互不影响）。
+    this.likePending = this.likePending || {}
+    if (this.likePending[recordId]) return
+    this.likePending[recordId] = true
+
     const item = this.data.list[index]
     // 旧值先存常量：setData 会就地改掉 this.data.list[index]，
     // 失败回滚时再读 item.isLiked 拿到的是新值（回滚等于没做）
@@ -321,6 +399,9 @@ Page({
       })
       this.syncRaw(recordId, { isLiked: oldLiked, likesCount: oldCount })
       console.error('点赞失败：', e)
+    } finally {
+      // 无论成功失败都解锁，否则一次网络异常会让这条动态再也点不动
+      delete this.likePending[recordId]
     }
   },
 
@@ -494,6 +575,10 @@ Page({
     const commentId = e.currentTarget.dataset.id
     const index = this.data.commentList.findIndex(c => c._id === commentId)
     if (index < 0) return
+    // F-41：与动态点赞同一套连点保护（likeComment 也是 toggle）
+    this.commentLikePending = this.commentLikePending || {}
+    if (this.commentLikePending[commentId]) return
+    this.commentLikePending[commentId] = true
     const c = this.data.commentList[index]
     const newLiked = !c.isLiked
     const newCount = c.likesCount + (newLiked ? 1 : -1)
@@ -515,6 +600,8 @@ Page({
         [`commentList[${index}].likesCount`]: c.likesCount
       })
       console.error('评论点赞失败：', e)
+    } finally {
+      delete this.commentLikePending[commentId]
     }
   },
 

@@ -189,6 +189,12 @@
   .numline .v.good{color:var(--green)}
   .numcard .note{font-size:11.5px;color:var(--text-3);line-height:1.65;margin-top:12px}
 
+  .sec-title{
+    margin-top:56px;font-size:15px;font-weight:600;color:var(--text-2);
+    display:flex;align-items:center;gap:12px;
+  }
+  .sec-title::after{content:"";flex:1;height:1px;background:rgba(0,0,0,.08)}
+
   /* ---------- 脚注 ---------- */
   .foot{
     margin-top:44px;padding-top:20px;border-top:1px solid rgba(0,0,0,.08);
@@ -201,7 +207,7 @@
 <div class="wrap">
 
   <div class="head">
-    <div class="kicker">F-40 · 动态流</div>
+    <div class="kicker">F-40 / F-41 · 动态流</div>
     <h1>加载失败，不该长得像「还没有动态」</h1>
     <p class="lead">
       这是一份<b>静态效果预览</b>（不是小程序本身）。左边是改之前真实会出现的画面：请求失败，
@@ -309,9 +315,35 @@
     </div>
   </div>
 
+  <!-- ========== 第四组：B 档三个行为 ========== -->
+  <div class="sec-title">另外三个「用起来别扭但不会报错」的地方</div>
+  <div class="row3">
+    <div class="numcard">
+      <h3>📜 翻到第 5 页，切去别的页再回来</h3>
+      <div class="numline"><span class="label">改前（每次 onShow 重拉）</span><span class="v bad">回到第 1 页</span></div>
+      <div class="numline"><span class="label">改后（脏标记按需刷新）</span><span class="v good">还在第 5 页</span></div>
+      <div class="note">原来「我的」切回来、他人主页返回、发布页返回都会重拉第一页——列表只剩 20 条，滚动位置还停在半空。</div>
+    </div>
+
+    <div class="numcard">
+      <h3>⏱ 页面开着十分钟</h3>
+      <div class="numline"><span class="label">改前（加载时算一次）</span><span class="v bad">「刚刚」</span></div>
+      <div class="numline"><span class="label">改后（60 秒自校正）</span><span class="v good">「10 分钟前」</span></div>
+      <div class="note">只在时间真的变了才重渲染；整表重投影会重建条目对象、冲掉通知跳转的高亮，所以按 <b>_id</b> 就地改。</div>
+    </div>
+
+    <div class="numcard">
+      <h3>❤️ 快速双击点赞</h3>
+      <div class="numline"><span class="label">改前（toggle 发两次）</span><span class="v bad">服务端翻回原状，前端 +1</span></div>
+      <div class="numline"><span class="label">改后（在途锁）</span><span class="v good">只发 1 次</span></div>
+      <div class="note">锁在 <b>finally</b> 里解开——写在 try 末尾的话，一次网络异常会让这条动态再也点不动，用户只会觉得红心坏了。</div>
+    </div>
+  </div>
+
   <div class="foot">
     <b>说明</b>：右侧手机里的「重新加载」可以点——它会先走一遍骨架屏，再载入三条示例动态，演示失败态如何退场。
     真实小程序里对应的状态是 <code>loadFailed</code> / <code>commentFailed</code>，重试分别调用 <code>onRetryLoad()</code> 与 <code>onRetryComments()</code>。
+    最后一组是 F-41 的三个行为修正，属于「用起来顺不顺」，画不出画面，用数字对比代替。
   </div>
 </div>
 
