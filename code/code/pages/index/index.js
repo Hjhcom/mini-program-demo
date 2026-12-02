@@ -433,11 +433,39 @@ Page({
     })
   },
 
-  // G1：定位失败分三类处理——拒绝授权弹设置引导、超时、其他服务/系统故障。
+  // G1：定位失败分类处理。
   // useToast=true（回到我的位置按钮）用轻提示；false（打卡判定）把提示写进面板 tip。
+  //
+  // 判定顺序很重要，从「用户改不了/改手机没用」到「用户自己能改」依次收窄：
+  //   ① 设备定位关闭（system permission / ERROR_NOCELL / LOCATIONSWITCHOFF）
+  //      —— 这是手机系统级开关，wx.openSetting 只能开小程序级权限，打不开系统开关，
+  //         所以必须先拦下，否则用户会在小程序设置页里反复找不到「定位」
+  //   ② 隐私协议未声明位置信息（api scope is not declared in the privacy agreement）
+  //      —— 属于小程序后台配置问题，改手机设置同样无效
+  //   ③ 小程序级授权被拒（auth deny / authorize denied）—— openSetting 有效
+  //   ④ 超时 / 其他
   handleLocationFail: function (err, useToast) {
     const lang = this.data.lang
     const msg = (err && err.errMsg) || ''
+    const show = text => (useToast
+      ? wx.showToast({ title: text, icon: 'none' })
+      : this.setData({ tip: text }))
+
+    if (/system permission|NOCELL|LOCATIONSWITCHOFF/i.test(msg)) {
+      wx.showModal({
+        title: lang.index.locServiceOffTitle,
+        content: lang.index.locServiceOffContent,
+        showCancel: false,
+        confirmText: lang.common.confirm
+      })
+      return
+    }
+
+    if (/privacy/i.test(msg)) {
+      show(lang.index.locPrivacy)
+      return
+    }
+
     if (/auth deny|authorize|permission|denied/i.test(msg)) {
       wx.showModal({
         title: lang.index.locDeniedTitle,
@@ -450,12 +478,7 @@ Page({
       })
       return
     }
-    const text = /timeout/i.test(msg) ? lang.index.locTimeout : lang.index.locFailGeneric
-    if (useToast) {
-      wx.showToast({ title: text, icon: 'none' })
-    } else {
-      this.setData({ tip: text })
-    }
+    show(/timeout/i.test(msg) ? lang.index.locTimeout : lang.index.locFailGeneric)
   },
 
   // 唤起导航：把选中的点位交给微信内置地图，用户可直接点「导航」
