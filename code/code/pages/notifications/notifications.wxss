@@ -29,22 +29,117 @@
   box-sizing: border-box;
 }
 
-.loading {
-  text-align: center;
-  padding: 200rpx 0;
-  color: var(--text-2);
-  font-size: calc(28rpx * var(--fs));
+/* ===== 首屏骨架屏（F-45）：结构与真实卡片对齐 ===== */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
 }
 
-.empty {
+.sk-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  background: var(--card-float);
+  border-radius: 24rpx;
+}
+
+.sk-avatar {
+  flex-shrink: 0;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #e9eef4;
+  animation: skBreath 1.4s ease-in-out infinite;
+}
+
+.sk-body {
+  flex: 1;
+  min-width: 0;
+  margin-left: 20rpx;
+}
+
+.sk-line {
+  height: 22rpx;
+  border-radius: 11rpx;
+  background: #e9eef4;
+  animation: skBreath 1.4s ease-in-out infinite;
+}
+.sk-line-1 { width: 66%; height: 26rpx; margin-bottom: 18rpx; }
+.sk-line-2 { width: 38%; }
+
+/* 三条卡同步呼吸，不加 delay —— 错开反而像「它们在分别加载」 */
+@keyframes skBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ===== 空态 / 失败态（共用一套骨架，只换图标与文案） ===== */
+.state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 200rpx 0;
+  padding: 180rpx 40rpx 0;
 }
-.empty-icon { font-size: 80rpx; margin-bottom: 20rpx; }
-.empty-text { font-size: calc(30rpx * var(--fs)); color: #333; margin-bottom: 10rpx; }
-.empty-sub { font-size: calc(24rpx * var(--fs)); color: #666; }
+
+.state-illus {
+  width: 168rpx;
+  height: 168rpx;
+  border-radius: 50%;
+  background: rgba(74, 144, 217, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32rpx;
+}
+
+.state-icon {
+  width: 96rpx;
+  height: 96rpx;
+  opacity: 0.85;
+}
+
+.state-emoji { font-size: 84rpx; }
+
+.state-text {
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text);
+  margin-bottom: 12rpx;
+}
+
+.state-sub {
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.state-btn {
+  margin-top: 36rpx;
+  padding: 16rpx 48rpx;
+  border-radius: 999rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(26rpx * var(--fs));
+  box-shadow: 0 6rpx 18rpx rgba(74, 144, 217, 0.28);
+}
+
+/* F-19 顶部工具条：一键全部已读 */
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 4rpx 4rpx 16rpx;
+}
+
+.btn-mark {
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
+  background: rgba(255, 255, 255, 0.92);
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  box-shadow: 0 2rpx 8rpx rgba(44, 106, 168, 0.12);
+}
 
 .list {
   display: flex;
@@ -63,55 +158,98 @@
   box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
+/* F-45：未读与已读必须一眼可分。
+   原来两者卡片长得一样，只靠 16rpx 的红点区分 —— 扫一列 20 条时根本看不出哪条是新的。
+   这里用「左侧色条 + 更实的底色」双重标记，红点保留作兜底。 */
+.item-unread {
+  background: #ffffff;
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.14);
+}
+
+.unread-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6rpx;
+  height: 48rpx;
+  border-radius: 0 6rpx 6rpx 0;
+  background: var(--brand);
+}
+
 .avatar {
+  position: relative;
   flex-shrink: 0;
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
   background: var(--brand-weak);
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.avatar-img { width: 100%; height: 100%; }
-.avatar-ph { font-size: calc(32rpx * var(--fs)); font-weight: bold; color: #4A90D9; }
+/* 不能用 overflow:hidden 裁圆——会把右下角伸出去的徽标一起裁掉 */
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.avatar-ph { font-size: calc(32rpx * var(--fs)); font-weight: bold; color: var(--brand); }
+
+/* 类型徽标：点赞红 / 评论蓝 / 好友绿（F-45 换成白色矢量图标，去 emoji） */
+.type-badge {
+  position: absolute;
+  right: -8rpx;
+  bottom: -8rpx;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 3rpx solid #ffffff;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.badge-icon { width: 20rpx; height: 20rpx; }
+
+.type-like { background: #e64340; }
+.type-comment,
+.type-reply { background: #2f7fe0; }
+.type-friend { background: #22a06b; }
 
 .body {
   flex: 1;
   margin-left: 20rpx;
   min-width: 0;
 }
+
 .line1 {
   font-size: calc(28rpx * var(--fs));
   color: var(--text);
   line-height: 1.4;
 }
-.name { font-weight: 500; color: #1a1a1a; margin-right: 8rpx; }
-.action { color: #555; }
+.name { font-weight: 500; color: var(--text); margin-right: 8rpx; }
+.action { color: var(--text-2); }
+
+/* F-45：被点赞 / 评论的是哪条动态 */
+.quote {
+  margin-top: 8rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 10rpx;
+  background: rgba(74, 144, 217, 0.08);
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
+  line-height: 1.45;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.quote-mark { color: var(--text-3); }
+
 .time {
   margin-top: 8rpx;
   font-size: calc(24rpx * var(--fs));
   color: var(--text-3);
-}
-
-/* F-19 顶部工具条：一键全部已读 */
-.toolbar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding: 4rpx 4rpx 16rpx;
-}
-.btn-mark {
-  font-size: calc(24rpx * var(--fs));
-  color: var(--brand);
-  background: rgba(255, 255, 255, 0.92);
-  padding: 10rpx 26rpx;
-  border-radius: 999rpx;
-  box-shadow: 0 2rpx 8rpx rgba(44, 106, 168, 0.12);
-}
-.btn-mark:active {
-  opacity: 0.7;
 }
 
 .dot {
@@ -123,19 +261,36 @@
   margin-left: 16rpx;
 }
 
+/* F-45：加载更多 / 到底提示 */
+.more,
+.list-end {
+  text-align: center;
+  padding: 32rpx 0 12rpx;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
+}
+.more-text { color: var(--brand); }
+
 /* ===== 深色模式 ===== */
 .page.dark .page-bg,
 .page.dark .page-mask { display: none; }
 .page.dark .content { z-index: auto; }
-.page.dark .loading { color: #9a9a9c; }
-.page.dark .empty-text { color: #e5e5e5; }
-.page.dark .empty-sub { color: #9a9a9c; }
+
+.page.dark .sk-avatar,
+.page.dark .sk-line { background: #3a3a3c; }
+
+.page.dark .state-illus { background: rgba(91, 158, 224, 0.14); }
+.page.dark .state-text { color: #e5e5e5; }
+.page.dark .state-sub { color: #9a9a9c; }
+
 .page.dark .item { background: #2c2c2e; }
+.page.dark .item-unread { background: #33333a; }
 .page.dark .avatar { background: #3a3a3c; }
 .page.dark .avatar-ph { color: #8ab4e8; }
-.page.dark .line1 { color: #e5e5e5; }
+.page.dark .type-badge { border-color: #2c2c2e; }
 .page.dark .name { color: #f0f0f0; }
 .page.dark .action { color: #b0b0b2; }
+.page.dark .quote { background: rgba(91, 158, 224, 0.12); color: #b0b0b2; }
 .page.dark .time { color: #8a8a8c; }
 .page.dark .btn-mark {
   background: #3a3a3c;

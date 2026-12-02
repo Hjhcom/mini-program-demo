@@ -19,7 +19,10 @@ App({
     // F-41：发布/删除动态后置 true，动态流 onShow 看到它才重拉第一页。
     // 与 pointsDirty 同一套思路：动态流原来每次 onShow 都 fetchList(true)，
     // 从任意页面返回都会把用户翻到第 5 页的列表打回 20 条，滚动位置还停在半空。
-    feedDirty: false
+    feedDirty: false,
+    // F-45：最近一次刷到的未读消息数。消息页 onShow 靠它判断「有没有新消息要重拉」，
+    // 只按时间戳判断的话，刚在别的页面收完通知回到消息页会看不到。
+    notificationUnread: 0
   },
 
   onLaunch: function () {
@@ -164,8 +167,11 @@ App({
         const r = res.result || {}
         if (r.code !== 0) return
         const unread = r.unread || 0
+        // F-45：把未读数记到全局，消息页 onShow 据此判断「有没有新消息要重拉」。
+        // 只靠时间戳判断的话，刚点完赞回到消息页会因为「1 分钟内」而看不到新通知。
+        this.globalData.notificationUnread = unread
         if (unread > 0) {
-          wx.setTabBarBadge({ index: 2, text: String(unread) })
+          wx.setTabBarBadge({ index: 2, text: unread > 99 ? '99+' : String(unread) })
         } else {
           wx.removeTabBarBadge({ index: 2 })
         }

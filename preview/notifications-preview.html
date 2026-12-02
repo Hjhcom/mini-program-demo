@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>消息页 · 优化效果预览</title>
+<style>
+  :root{
+    --brand:#4a90d9;
+    --brand-weak:#eef3f8;
+    --text:#1a1a1a;
+    --text-2:#666666;
+    --text-3:#999999;
+    --red:#e64340;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9edf2;color:var(--text);
+    padding:48px 32px 72px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .head{margin-bottom:40px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;letter-spacing:.08em;color:var(--brand);
+    background:rgba(74,144,217,.1);border-radius:999px;padding:5px 12px;margin-bottom:14px;
+  }
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  h1{font-size:25px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px}
+  .lead{font-size:14px;line-height:1.75;color:var(--text-2);max-width:680px}
+  .lead b{color:var(--text);font-weight:600}
+
+  h2{
+    font-size:14px;font-weight:600;color:var(--text-2);
+    letter-spacing:.06em;margin:48px 0 20px;
+    display:flex;align-items:center;gap:10px;
+  }
+  h2::after{content:"";flex:1;height:1px;background:rgba(0,0,0,.08)}
+
+  /* ============ 手机框 ============ */
+  .row{display:flex;gap:28px;flex-wrap:wrap}
+  .phone{
+    width:330px;flex-shrink:0;
+    background:#fff;border-radius:34px;
+    padding:10px;
+    box-shadow:0 18px 48px rgba(30,50,80,.16),0 2px 6px rgba(30,50,80,.08);
+    position:relative;
+  }
+  .screen{
+    border-radius:26px;overflow:hidden;position:relative;
+    height:600px;background:#e8f0fa;
+    display:flex;flex-direction:column;
+  }
+  .screen.dark{background:#1c1c1e}
+
+  /* 背景图 + 白色蒙层（真机是 notifications-bg.jpg，这里用同款渐变模拟） */
+  .bg{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(120% 80% at 20% 0%, #cfe3f7 0%, #dbe9f8 42%, #e8f0fa 100%);
+  }
+  .bg::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.75) 30%,rgba(255,255,255,.85) 100%);
+  }
+  .screen.dark .bg{display:none}
+
+  /* 状态栏 + 标题栏 */
+  .statusbar{
+    position:relative;z-index:2;
+    height:34px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;font-size:11px;font-weight:600;color:#1a1a1a;
+  }
+  .screen.dark .statusbar{color:#e5e5e5}
+  .navbar{
+    position:relative;z-index:2;
+    height:44px;display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:600;color:#1a1a1a;
+  }
+  .screen.dark .navbar{color:#e5e5e5}
+  .navbar .back{position:absolute;left:16px;font-size:17px;color:#1a1a1a;font-weight:400}
+  .screen.dark .navbar .back{color:#e5e5e5}
+
+  .body{
+    position:relative;z-index:2;flex:1;overflow-y:auto;
+    padding:4px 10px 16px;
+  }
+  .body::-webkit-scrollbar{width:0}
+
+  /* ============ 工具条 ============ */
+  .toolbar{display:flex;justify-content:flex-end;padding:2px 2px 9px}
+  .btn-mark{
+    font-size:12px;color:var(--brand);background:rgba(255,255,255,.92);
+    padding:5px 13px;border-radius:999px;
+    box-shadow:0 1px 4px rgba(44,106,168,.12);
+  }
+  .screen.dark .btn-mark{background:#3a3a3c;color:#8ab4e8}
+
+  /* ============ 消息卡片 ============ */
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{
+    display:flex;align-items:center;position:relative;
+    background:rgba(255,255,255,.92);
+    border-radius:12px;padding:12px 14px;
+    box-shadow:0 2px 8px rgba(74,144,217,.08);
+    backdrop-filter:blur(5px);
+  }
+  /* 未读：纯白 + 左侧蓝条 + 阴影更实 */
+  .item.unread{
+    background:#fff;
+    box-shadow:0 2px 8px rgba(74,144,217,.14);
+  }
+  .unread-bar{
+    position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:3px;height:24px;border-radius:0 3px 3px 0;background:var(--brand);
+  }
+  .screen.dark .item{background:#2c2c2e}
+  .screen.dark .item.unread{background:#33333a}
+
+  .avatar{
+    position:relative;flex-shrink:0;width:42px;height:42px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:700;color:var(--brand);
+    background:#eef3f8;
+  }
+  .screen.dark .avatar{background:#3a3a3c;color:#8ab4e8}
+  .a1{background:linear-gradient(135deg,#f4d6c8,#e8b8a4);color:#8a4a32}
+  .a2{background:linear-gradient(135deg,#cfe0f5,#a9c7e8);color:#2c5a8a}
+  .a3{background:linear-gradient(135deg,#d8ecd8,#b4d8b4);color:#2f6b3a}
+  .screen.dark .a1{background:#3a2c26;color:#e8b8a4}
+  .screen.dark .a2{background:#26313d;color:#a9c7e8}
+  .screen.dark .a3{background:#26331f;color:#b4d8b4}
+
+  .badge{
+    position:absolute;right:-4px;bottom:-4px;
+    width:19px;height:19px;border-radius:50%;
+    border:1.5px solid #fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .screen.dark .badge{border-color:#2c2c2e}
+  .badge img{width:11px;height:11px;display:block}
+  .b-like{background:#e64340}
+  .b-comment{background:#2f7fe0}
+  .b-friend{background:#22a06b}
+
+  .content{flex:1;margin-left:10px;min-width:0}
+  .line1{font-size:13px;line-height:1.4;color:#1a1a1a}
+  .screen.dark .line1{color:#e5e5e5}
+  .name{font-weight:600;margin-right:4px}
+  .action{color:#666}
+  .screen.dark .action{color:#b0b0b2}
+
+  .quote{
+    margin-top:4px;padding:3px 7px;border-radius:5px;
+    background:rgba(74,144,217,.08);
+    font-size:11px;color:#666;line-height:1.45;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  }
+  .screen.dark .quote{background:rgba(91,158,224,.12);color:#b0b0b2}
+  .quote i{color:#999;font-style:normal}
+  .screen.dark .quote i{color:#8a8a8c}
+
+  .time{margin-top:4px;font-size:11px;color:#999}
+  .screen.dark .time{color:#8a8a8c}
+
+  .dot{width:8px;height:8px;border-radius:50%;background:#e64340;flex-shrink:0;margin-left:8px}
+
+  /* 旧版样式（用于对照） */
+  .legacy .badge{
+    background:#ddd;font-size:9px;line-height:1;
+  }
+  .legacy .item{background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(74,144,217,.08)}
+  .legacy .unread-bar{display:none}
+  .legacy .quote{display:none}
+
+  /* ============ 骨架屏 ============ */
+  .sk{display:flex;flex-direction:column;gap:8px}
+  .sk-item{
+    display:flex;align-items:center;padding:12px 14px;
+    background:rgba(255,255,255,.92);border-radius:12px;
+  }
+  .sk-avatar{
+    width:42px;height:42px;border-radius:50%;background:#e9eef4;flex-shrink:0;
+    animation:breath 1.4s ease-in-out infinite;
+  }
+  .sk-body{flex:1;margin-left:10px}
+  .sk-line{
+    height:11px;border-radius:6px;background:#e9eef4;
+    animation:breath 1.4s ease-in-out infinite;
+  }
+  .sk-line.one{width:66%;height:13px;margin-bottom:9px}
+  .sk-line.two{width:38%}
+  .screen.dark .sk-item{background:#2c2c2e}
+  .screen.dark .sk-avatar,.screen.dark .sk-line{background:#3a3a3c}
+  @keyframes breath{0%,100%{opacity:1}50%{opacity:.5}}
+
+  /* ============ 空态 / 失败态 ============ */
+  .state{display:flex;flex-direction:column;align-items:center;padding:78px 20px 0;text-align:center}
+  .illus{
+    width:84px;height:84px;border-radius:50%;
+    background:rgba(74,144,217,.09);
+    display:flex;align-items:center;justify-content:center;margin-bottom:16px;
+  }
+  .illus img{width:48px;height:48px;opacity:.85}
+  .illus .emoji{font-size:42px}
+  .screen.dark .illus{background:rgba(91,158,224,.14)}
+  .state-text{font-size:15px;color:#1a1a1a;margin-bottom:6px}
+  .screen.dark .state-text{color:#e5e5e5}
+  .state-sub{font-size:12px;color:#999;line-height:1.5}
+  .screen.dark .state-sub{color:#9a9a9c}
+  .state-btn{
+    margin-top:18px;padding:8px 24px;border-radius:999px;
+    background:var(--brand);color:#fff;font-size:13px;
+    box-shadow:0 3px 9px rgba(74,144,217,.28);
+  }
+
+  .more{text-align:center;padding:16px 0 6px;font-size:12px;color:var(--brand)}
+
+  /* ============ 标签 ============ */
+  .tag{
+    display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;
+    background:rgba(74,144,217,.1);color:var(--brand);margin-left:8px;
+    font-weight:500;vertical-align:2px;
+  }
+  .cap{
+    margin-top:12px;font-size:12px;color:#8a97a6;text-align:center;line-height:1.6;
+  }
+
+  /* ============ 改动清单 ============ */
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(30,50,80,.06)}
+  th,td{text-align:left;padding:14px 18px;font-size:13px;line-height:1.6;border-bottom:1px solid #f0f2f5}
+  th{background:#f7f9fc;font-weight:600;color:#3d4a57;font-size:12px;letter-spacing:.03em}
+  tr:last-child td{border-bottom:none}
+  td.k{width:110px;font-weight:600;color:var(--brand);white-space:nowrap}
+  td.o{color:#9aa5b1;text-decoration:line-through;width:38%}
+  td .em{color:#1a1a1a;font-weight:500}
+  .bad{color:#d33a31;font-weight:600}
+  .good{color:#2f9e44;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="kicker">F-45 · 消息页</div>
+    <h1>消息页优化：从「能看」到「看得懂」</h1>
+    <p class="lead">
+      消息页有 4 个不会报错的毛病：网络挂了显示「还没有消息」、<b>超过 30 条的老消息永远拿不到</b>、
+      进页面时<b>角标反而被弹回来</b>、红点在数据落屏那一刻就被抹掉（根本看不清哪几条是新的）。
+      下面左边是改前，右边是改后。
+    </p>
+  </div>
+
+  <h2>改前 / 改后</h2>
+  <div class="row">
+
+    <!-- ============ 改前 ============ -->
+    <div>
+      <div class="phone legacy">
+        <div class="screen">
+          <div class="bg"></div>
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="toolbar"><div class="btn-mark">全部已读</div></div>
+            <div class="list">
+
+              <div class="item unread">
+                <div class="avatar a1">林
+                  <div class="badge b-like">👍</div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">林小满</span><span class="action">赞了你的动态</span></div>
+                  <div class="time">3 分钟前</div>
+                </div>
+                <div class="dot"></div>
+              </div>
+
+              <div class="item">
+                <div class="avatar a2">陈
+                  <div class="badge b-comment">💬</div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">陈默</span><span class="action">评论：这也太好听了吧</span></div>
+                  <div class="time">26 分钟前</div>
+                </div>
+              </div>
+
+              <div class="item">
+                <div class="avatar a3">周
+                  <div class="badge b-friend">👥</div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">周舟</span><span class="action">通过邀请码加了你为好友</span></div>
+                  <div class="time">2 小时前</div>
+                </div>
+              </div>
+
+              <div class="item unread">
+                <div class="avatar a2">许
+                  <div class="badge b-comment">💬</div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">许星野</span><span class="action">评论：这地方怎么走</span></div>
+                  <div class="time">昨天</div>
+                </div>
+                <div class="dot"></div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">改前：卡片全一样，只有一个小红点<br>emoji 徽标；不知道评论的是哪条动态</div>
+    </div>
+
+    <!-- ============ 改后 ============ -->
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="bg"></div>
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="toolbar"><div class="btn-mark">全部已读</div></div>
+            <div class="list">
+
+              <div class="item unread">
+                <div class="unread-bar"></div>
+                <div class="avatar a1">林
+                  <div class="badge b-like"><img src="../code/code/images/icon-badge-like.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">林小满</span><span class="action">赞了你的动态</span></div>
+                  <div class="quote"><i>“</i>今天的天空很好看，来北理逛逛<i>”</i></div>
+                  <div class="time">3 分钟前</div>
+                </div>
+                <div class="dot"></div>
+              </div>
+
+              <div class="item">
+                <div class="avatar a2">陈
+                  <div class="badge b-comment"><img src="../code/code/images/icon-badge-comment.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">陈默</span><span class="action">评论：这也太好听了吧</span></div>
+                  <div class="quote"><i>“</i>在中心教学楼前念完那句咒语，风刚好吹过来<i>”</i></div>
+                  <div class="time">26 分钟前</div>
+                </div>
+              </div>
+
+              <div class="item">
+                <div class="avatar a3">周
+                  <div class="badge b-friend"><img src="../code/code/images/icon-badge-friend.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">周舟</span><span class="action">通过邀请码加了你为好友</span></div>
+                  <div class="time">2 小时前</div>
+                </div>
+              </div>
+
+              <div class="item unread">
+                <div class="unread-bar"></div>
+                <div class="avatar a2">许
+                  <div class="badge b-comment"><img src="../code/code/images/icon-badge-comment.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">许星野</span><span class="action">评论：这地方怎么走</span></div>
+                  <div class="quote"><i>“</i>图书馆西侧那个小坡，早上人很少<i>”</i></div>
+                  <div class="time">昨天</div>
+                </div>
+                <div class="dot"></div>
+              </div>
+
+              <div class="more">加载更多</div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">改后：未读有左侧蓝条 + 纯白底<br>白色矢量徽标；每条带被评论的动态摘要</div>
+    </div>
+
+  </div>
+
+  <h2>三个状态：加载中 / 空 / 加载失败</h2>
+  <div class="row">
+
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="bg"></div>
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="sk">
+              <div class="sk-item"><div class="sk-avatar"></div><div class="sk-body"><div class="sk-line one"></div><div class="sk-line two"></div></div></div>
+              <div class="sk-item"><div class="sk-avatar"></div><div class="sk-body"><div class="sk-line one"></div><div class="sk-line two"></div></div></div>
+              <div class="sk-item"><div class="sk-avatar"></div><div class="sk-body"><div class="sk-line one"></div><div class="sk-line two"></div></div></div>
+              <div class="sk-item"><div class="sk-avatar"></div><div class="sk-body"><div class="sk-line one"></div><div class="sk-line two"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">骨架屏：原来是「加载中...」一行字<span class="tag">新增</span></div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="bg"></div>
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="state">
+              <div class="illus"><img src="../code/code/images/icon-bell.png" alt=""></div>
+              <div class="state-text">还没有消息</div>
+              <div class="state-sub">点赞、评论、好友通知都会出现在这里</div>
+              <div class="state-btn">去看看大家的动态</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">真·空态：给了出口，不再是死胡同<span class="tag">改动</span></div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="bg"></div>
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="state">
+              <div class="illus"><span class="emoji">😕</span></div>
+              <div class="state-text">消息加载失败，请稍后重试</div>
+              <div class="state-sub">检查一下网络，或者稍后再来</div>
+              <div class="state-btn">重新加载</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">失败态：原来直接伪装成「还没有消息」<span class="tag">新增</span></div>
+    </div>
+
+  </div>
+
+  <h2>深色模式</h2>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="screen dark">
+          <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+          <div class="navbar"><span class="back">‹</span>消息</div>
+          <div class="body">
+            <div class="toolbar"><div class="btn-mark">全部已读</div></div>
+            <div class="list">
+              <div class="item unread">
+                <div class="unread-bar"></div>
+                <div class="avatar a1">林
+                  <div class="badge b-like"><img src="../code/code/images/icon-badge-like.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">林小满</span><span class="action">赞了你的动态</span></div>
+                  <div class="quote"><i>“</i>今天的天空很好看，来北理逛逛<i>”</i></div>
+                  <div class="time">3 分钟前</div>
+                </div>
+                <div class="dot"></div>
+              </div>
+              <div class="item">
+                <div class="avatar a2">陈
+                  <div class="badge b-comment"><img src="../code/code/images/icon-badge-comment.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">陈默</span><span class="action">评论：这也太好听了吧</span></div>
+                  <div class="quote"><i>“</i>在中心教学楼前念完那句咒语，风刚好吹过来<i>”</i></div>
+                  <div class="time">26 分钟前</div>
+                </div>
+              </div>
+              <div class="item">
+                <div class="avatar a3">周
+                  <div class="badge b-friend"><img src="../code/code/images/icon-badge-friend.png" alt=""></div>
+                </div>
+                <div class="content">
+                  <div class="line1"><span class="name">周舟</span><span class="action">通过邀请码加了你为好友</span></div>
+                  <div class="time">2 小时前</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">徽标白边跟随卡片底色，不出现「白圈套深卡」</div>
+    </div>
+  </div>
+
+  <h2>具体改了什么</h2>
+  <table>
+    <tr>
+      <th>档位</th><th>改前</th><th>改后</th>
+    </tr>
+    <tr>
+      <td class="k">A1 失败态</td>
+      <td class="o">catch 里只有 console.error，页面落到空态 → 网络挂了显示「还没有消息」，也没有重试按钮</td>
+      <td><span class="em">独立的 loadFailed 分支 + 「重新加载」按钮</span>，与「真的没消息」彻底分开</td>
+    </tr>
+    <tr>
+      <td class="k">A2 分页</td>
+      <td class="o">.limit(30)，第 31 条往后的老消息<b>永远拿不到</b>，且没有任何提示</td>
+      <td><span class="em">游标分页（keyset）</span>：触底自动加载 + 底部「加载更多」，翻页不重复不漏条</td>
+    </tr>
+    <tr>
+      <td class="k">A3 角标回弹</td>
+      <td class="o">进页面立刻 markRead，又拿服务端返回的<b>标记前</b> unread 去 setTabBarBadge → 刚清掉的角标被加回来</td>
+      <td><span class="em">先带红点渲染</span>，1.2 秒后淡出并移除角标；点某条则立即单条已读</td>
+    </tr>
+    <tr>
+      <td class="k">B1 骨架屏</td>
+      <td class="o">「加载中...」一行字，内容回来时整页塌一下再撑开</td>
+      <td><span class="em">4 条骨架卡</span>，结构与真实卡片对齐，加载完不跳位</td>
+    </tr>
+    <tr>
+      <td class="k">B2 静默刷新</td>
+      <td class="o">每次 onShow、下拉、删除后都 loading 整屏白屏</td>
+      <td>已有数据时<span class="em">静默刷新</span>；onShow 按「首次 / 有新未读 / 超 1 分钟 / 上次失败」决定是否重拉</td>
+    </tr>
+    <tr>
+      <td class="k">B3 未读识别</td>
+      <td class="o">已读未读卡片长得一样，只靠 8rpx 红点，扫一列根本看不出新的</td>
+      <td><span class="em">左侧品牌色条 + 纯白底 + 红点</span>三重标记</td>
+    </tr>
+    <tr>
+      <td class="k">B4 时间</td>
+      <td class="o">「3 分钟前」只在拉取时算一次，页面停着不动就一直是旧的</td>
+      <td><span class="em">60 秒定时重算</span>，值没变就不 setData</td>
+    </tr>
+    <tr>
+      <td class="k">B5 删除</td>
+      <td class="o">点一下直接删，无法恢复；删完整页重拉，闪一下</td>
+      <td><span class="em">二次确认 + 本地移除</span>，顺带把角标减一</td>
+    </tr>
+    <tr>
+      <td class="k">C1 信息完整</td>
+      <td class="o">「评论：xxx」但不知道是哪条动态，得点进去翻</td>
+      <td>服务端补 <span class="em">recordSummary</span>（动态摘要，40 字，按码点截断）</td>
+    </tr>
+    <tr>
+      <td class="k">C2 图标</td>
+      <td class="o">👍 💬 👥 emoji 徽标，各机型渲染不一致</td>
+      <td><span class="em">白色矢量 PNG</span>（心 / 气泡 / 双人），共 1.9 KB</td>
+    </tr>
+    <tr>
+      <td class="k">C3 长按菜单</td>
+      <td class="o">只有「删除该消息」</td>
+      <td><span class="em">标为已读 / 标为未读 / 删除</span>，带乐观更新与失败回滚</td>
+    </tr>
+  </table>
+
+  <p class="lead" style="margin-top:28px">
+    <b>需要部署的两处：</b>云函数 <code>getNotifications</code>（分页 + 摘要 + 单条已读/未读）必须重新上传，
+    否则前端拿不到 <code>hasMore</code> 与 <code>recordSummary</code>；<code>app.js</code> 的角标逻辑随之生效。
+    不需要新建集合，也不需要加索引。
+  </p>
+
+</div>
+</body>
+</html>

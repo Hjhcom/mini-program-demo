@@ -1,15 +1,37 @@
-<!-- pages/notifications/notifications.wxml -->
+<!-- pages/notifications/notifications.wxml —— 消息 -->
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
   <image class="page-bg" src="/images/notifications-bg.jpg" mode="aspectFill" />
   <view class="page-mask"></view>
 
   <view class="content">
-  <view class="loading" wx:if="{{loading}}">{{lang.notifications.loading}}</view>
+  <!-- 首屏骨架屏（F-45）：结构和真实卡片对齐，加载完内容落在同一位置，不会「塌一下再撑开」 -->
+  <view class="skeleton" wx:if="{{loading}}">
+    <view class="sk-item" wx:for="{{[1,2,3,4]}}" wx:key="*this">
+      <view class="sk-avatar"></view>
+      <view class="sk-body">
+        <view class="sk-line sk-line-1"></view>
+        <view class="sk-line sk-line-2"></view>
+      </view>
+    </view>
+  </view>
 
-  <view class="empty" wx:elif="{{list.length === 0}}">
-    <text class="empty-icon">🔔</text>
-    <text class="empty-text">{{lang.notifications.emptyTitle}}</text>
-    <text class="empty-sub">{{lang.notifications.emptySub}}</text>
+  <!-- 首屏加载失败：必须与空态分开。
+       否则网络挂了页面显示「还没有消息」，用户以为没人找过他，而且没有任何重试入口 -->
+  <view class="state" wx:elif="{{loadFailed}}">
+    <view class="state-illus"><text class="state-emoji">😕</text></view>
+    <text class="state-text">{{lang.notifications.loadFail}}</text>
+    <text class="state-sub">{{lang.notifications.loadFailSub}}</text>
+    <view class="state-btn" bindtap="onRetryLoad" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.notifications.retryLoad}}</view>
+  </view>
+
+  <!-- 真·空态：给一条明确出口，否则这个页面是个死胡同 -->
+  <view class="state" wx:elif="{{list.length === 0}}">
+    <view class="state-illus">
+      <image class="state-icon" src="/images/icon-bell.png" mode="aspectFit" />
+    </view>
+    <text class="state-text">{{lang.notifications.emptyTitle}}</text>
+    <text class="state-sub">{{lang.notifications.emptySub}}</text>
+    <view class="state-btn" bindtap="goFeed" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.notifications.emptyAction}}</view>
   </view>
 
   <view wx:else>
@@ -19,32 +41,47 @@
     </view>
 
     <view class="list">
-      <view class="item" wx:for="{{list}}" wx:key="_id" data-id="{{item._id}}"
+      <view class="item {{item.read ? '' : 'item-unread'}}" wx:for="{{list}}" wx:key="_id" data-id="{{item._id}}"
             bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" bindlongpress="onItemLongPress">
-        <!-- 头像 + 类型徽标（F-19：点赞红 / 评论蓝 / 好友绿） -->
+        <!-- 未读左侧色条：红点太弱，扫一列时几乎看不见哪几条是新的 -->
+        <view class="unread-bar" wx:if="{{!item.read}}"></view>
+
+        <!-- 头像 + 类型徽标（F-45：emoji 换成白色矢量图标，与动态页的线性图标统一） -->
         <view class="avatar">
           <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />
           <text wx:else class="avatar-ph">{{item.avatarText}}</text>
           <view class="type-badge type-{{item.type}}">
-            <text wx:if="{{item.type === 'like'}}">👍</text>
-            <text wx:elif="{{item.type === 'comment'}}">💬</text>
-            <text wx:else>👥</text>
+            <image wx:if="{{item.type === 'like'}}" class="badge-icon" src="/images/icon-badge-like.png" mode="aspectFit" />
+            <image wx:elif="{{item.type === 'friend'}}" class="badge-icon" src="/images/icon-badge-friend.png" mode="aspectFit" />
+            <image wx:else class="badge-icon" src="/images/icon-badge-comment.png" mode="aspectFit" />
           </view>
         </view>
 
-      <!-- 内容 -->
-      <view class="body">
-        <view class="line1">
-          <text class="name">{{item.nickname}}</text>
-          <text class="action">{{item.action}}</text>
+        <!-- 内容 -->
+        <view class="body">
+          <view class="line1">
+            <text class="name">{{item.nickname}}</text>
+            <text class="action">{{item.action}}</text>
+          </view>
+          <!-- F-45：被点赞/评论的是哪条动态。原来只有「评论：xxx」，
+               用户得点进去才知道说的是哪条，翻了半天找不到 -->
+          <view class="quote" wx:if="{{item.recordSummary}}">
+            <text class="quote-mark">“</text>{{item.recordSummary}}<text class="quote-mark">”</text>
+          </view>
+          <view class="time">{{item.timeText}}</view>
         </view>
-        <view class="time">{{item.timeText}}</view>
-      </view>
 
-      <!-- 未读小红点 -->
-      <view class="dot" wx:if="{{!item.read}}"></view>
+        <!-- 未读小红点 -->
+        <view class="dot" wx:if="{{!item.read}}"></view>
+      </view>
     </view>
+
+    <!-- F-45：触底加载更多。只发最近 30 条时，更早的消息永远拿不到 -->
+    <view class="more" wx:if="{{hasMore}}" bindtap="onLoadMore" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+      <text wx:if="{{loadingMore}}" class="more-text">{{lang.notifications.loadingMore}}</text>
+      <text wx:else class="more-text">{{lang.notifications.loadMore}}</text>
     </view>
+    <view class="list-end" wx:elif="{{list.length > 30}}">{{lang.notifications.noMore}}</view>
   </view>
   </view>
 </view>
