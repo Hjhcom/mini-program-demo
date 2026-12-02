@@ -22,7 +22,11 @@ App({
     feedDirty: false,
     // F-45：最近一次刷到的未读消息数。消息页 onShow 靠它判断「有没有新消息要重拉」，
     // 只按时间戳判断的话，刚在别的页面收完通知回到消息页会看不到。
-    notificationUnread: 0
+    notificationUnread: 0,
+    // F-46：消息免打扰。只关掉 tabBar 红点，不关服务端写入 ——
+    // 关掉写入的话，用户关掉免打扰会永久丢掉这段时间的通知，而红点是他自己主动关的，
+    // 消息还在，只是不打扰。这是「少打扰」而不是「不看」。
+    notificationMuted: false
   },
 
   onLaunch: function () {
@@ -83,6 +87,8 @@ App({
       if (['md', 'lg', 'xl'].indexOf(fs) > -1) this.globalData.fontScale = fs
       const lang = wx.getStorageSync('language')
       if (lang === 'zh' || lang === 'en') this.globalData.language = lang
+      const muted = wx.getStorageSync('notificationMuted')
+      if (typeof muted === 'boolean') this.globalData.notificationMuted = muted
     } catch (e) {
       console.error('恢复设置失败：', e)
     }
@@ -170,10 +176,12 @@ App({
         // F-45：把未读数记到全局，消息页 onShow 据此判断「有没有新消息要重拉」。
         // 只靠时间戳判断的话，刚点完赞回到消息页会因为「1 分钟内」而看不到新通知。
         this.globalData.notificationUnread = unread
-        if (unread > 0) {
+        // F-46：免打扰时仍然记未读数（消息页要据此判断是否重拉），只是不加红点。
+        // 注意必须显式 removeTabBarBadge —— 用户可能是在有红点时打开的免打扰。
+        if (unread > 0 && !this.globalData.notificationMuted) {
           wx.setTabBarBadge({ index: 2, text: unread > 99 ? '99+' : String(unread) })
         } else {
-          wx.removeTabBarBadge({ index: 2 })
+          wx.removeTabBarBadge({ index: 2, fail: () => {} })
         }
       })
       .catch(err => console.error('刷新通知角标失败：', err))

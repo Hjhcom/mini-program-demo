@@ -4,6 +4,23 @@
   <view class="page-mask"></view>
 
   <view class="content">
+  <!-- 常驻工具条：左侧未读提示，右侧「+」下拉菜单。
+       原来这里只有「全部已读」，且没有未读时整条工具条消失 —— 页面上一个常驻操作入口都没有。 -->
+  <view class="toolbar" wx:if="{{!loading}}">
+    <view class="unread-chip" wx:if="{{hasUnread}}">{{unreadText}}</view>
+    <view class="toolbar-gap"></view>
+    <view class="btn-mark" wx:if="{{hasUnread}}" bindtap="onMarkAllRead" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.notifications.markAllRead}}</view>
+    <view class="btn-plus {{plusOpen ? 'open' : ''}}" id="plusBtn" bindtap="onPlusTap"
+          hover-class="plus-hover" hover-start-time="80" hover-stay-time="100">
+      <view class="plus-icon"></view>
+    </view>
+  </view>
+
+  <!-- 微信首页同款下拉菜单，坐标按「+」实测位置传入 -->
+  <plus-menu visible="{{plusOpen}}" items="{{plusItems}}" top="{{plusTop}}" right="{{plusRight}}"
+             onText="{{lang.notifications.menuOn}}" offText="{{lang.notifications.menuOff}}"
+             bind:close="onPlusClose" bind:select="onPlusSelect" />
+
   <!-- 首屏骨架屏（F-45）：结构和真实卡片对齐，加载完内容落在同一位置，不会「塌一下再撑开」 -->
   <view class="skeleton" wx:if="{{loading}}">
     <view class="sk-item" wx:for="{{[1,2,3,4]}}" wx:key="*this">
@@ -35,11 +52,6 @@
   </view>
 
   <view wx:else>
-    <!-- F-19：顶部工具条：一键全部已读 -->
-    <view class="toolbar">
-      <view class="btn-mark" wx:if="{{hasUnread}}" bindtap="onMarkAllRead" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.notifications.markAllRead}}</view>
-    </view>
-
     <view class="list">
       <view class="item {{item.read ? '' : 'item-unread'}}" wx:for="{{list}}" wx:key="_id" data-id="{{item._id}}"
             bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" bindlongpress="onItemLongPress">

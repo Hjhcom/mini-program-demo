@@ -1,0 +1,16 @@
+<!-- components/plus-menu/plus-menu.wxml —— 微信首页同款「+」下拉菜单 -->
+<view wx:if="{{visible}}">
+  <!-- 遮罩：点空白关闭；catchtouchmove 防止穿透滚动 -->
+  <view class="pm-mask" bindtap="onClose" catchtouchmove="noop"></view>
+
+  <!-- 菜单体：fixed 定位，坐标由页面按「+」按钮实测位置传进来 -->
+  <view class="pm-menu" style="top:{{top}}px; right:{{right}}px">
+    <view class="pm-arrow"></view>
+    <view class="pm-item" wx:for="{{items}}" wx:key="key" data-key="{{item.key}}"
+          bindtap="onItemTap" hover-class="pm-item-hover" hover-stay-time="70">
+      <image class="pm-icon" wx:if="{{item.icon}}" src="{{item.icon}}" mode="aspectFit" />
+      <text class="pm-label">{{item.label}}</text>
+      <text class="pm-state {{item.on ? 'on' : ''}}" wx:if="{{item.toggle}}">{{item.on ? onText : offText}}</text>
+    </view>
+  </view>
+</view>

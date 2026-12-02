@@ -1,0 +1,84 @@
+/* components/plus-menu/plus-menu.wxss —— 微信首页同款「+」下拉菜单 */
+.pm-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 900;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.pm-menu {
+  position: fixed;
+  z-index: 901;
+  min-width: 300rpx;
+  padding: 8rpx 0;
+  border-radius: 14rpx;
+  background: rgba(45, 45, 48, 0.96);
+  box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.28);
+  /* 从右上角（+ 的位置）展开，跟微信一样 */
+  transform-origin: top right;
+  animation: pmIn 160ms ease-out;
+}
+
+@keyframes pmIn {
+  from { opacity: 0; transform: scale(0.86) translateY(-6rpx); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 指向 + 的小三角 */
+.pm-arrow {
+  position: absolute;
+  top: -10rpx;
+  right: 26rpx;
+  width: 0;
+  height: 0;
+  border-left: 12rpx solid transparent;
+  border-right: 12rpx solid transparent;
+  border-bottom: 12rpx solid rgba(45, 45, 48, 0.96);
+}
+
+.pm-item {
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  padding: 0 28rpx;
+  position: relative;
+}
+
+/* 分割线只在项之间画，首尾不留毛边 */
+.pm-item + .pm-item::before {
+  content: "";
+  position: absolute;
+  left: 28rpx;
+  right: 28rpx;
+  top: 0;
+  height: 1rpx;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.pm-item-hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pm-icon {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+  margin-right: 20rpx;
+}
+
+.pm-label {
+  flex: 1;
+  font-size: calc(28rpx * var(--fs));
+  color: #f2f2f4;
+  white-space: nowrap;
+}
+
+.pm-state {
+  margin-left: 24rpx;
+  font-size: calc(24rpx * var(--fs));
+  color: #9a9a9c;
+}
+
+.pm-state.on {
+  color: #7fb4ea;
+}

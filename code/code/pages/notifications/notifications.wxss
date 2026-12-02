@@ -124,12 +124,22 @@
   box-shadow: 0 6rpx 18rpx rgba(74, 144, 217, 0.28);
 }
 
-/* F-19 顶部工具条：一键全部已读 */
+/* 工具条：左侧未读提示 / 右侧「全部已读」+ 「+」。
+   原来是 justify-content: flex-end，且没有未读时整条消失，
+   页面上一个常驻入口都没有。 */
 .toolbar {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
+  gap: 14rpx;
   padding: 4rpx 4rpx 16rpx;
+}
+
+.toolbar-gap { flex: 1; }
+
+.unread-chip {
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
+  padding-left: 8rpx;
 }
 
 .btn-mark {
@@ -140,6 +150,46 @@
   border-radius: 999rpx;
   box-shadow: 0 2rpx 8rpx rgba(44, 106, 168, 0.12);
 }
+
+/* 「+」：用两条伪元素画十字，比文字渲染对得齐（文字基线会让 + 偏下） */
+.btn-plus {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2rpx 8rpx rgba(44, 106, 168, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.plus-icon {
+  position: relative;
+  width: 26rpx;
+  height: 26rpx;
+}
+.plus-icon::before,
+.plus-icon::after {
+  content: "";
+  position: absolute;
+  background: var(--brand);
+  border-radius: 2rpx;
+  transition: background 180ms ease;
+}
+.plus-icon::before { left: 0; top: 11rpx; width: 26rpx; height: 4rpx; }
+.plus-icon::after { left: 11rpx; top: 0; width: 4rpx; height: 26rpx; }
+
+/* 打开时转成 ×：告诉用户「再点一下收起」 */
+.btn-plus.open {
+  transform: rotate(45deg);
+  background: var(--brand);
+}
+.btn-plus.open .plus-icon::before,
+.btn-plus.open .plus-icon::after { background: #ffffff; }
+
+.plus-hover { opacity: 0.75; }
 
 .list {
   display: flex;

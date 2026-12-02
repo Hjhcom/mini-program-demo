@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "消息",
   "enablePullDownRefresh": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "plus-menu": "/components/plus-menu/plus-menu"
+  }
 }

@@ -612,6 +612,7 @@ const zh = {
     retryLoad: '重新加载',
     markAllRead: '全部已读',
     markAllDone: '已全部标为已读',
+    unreadCount: '{n} 条未读',
     markRead: '标为已读',
     markUnread: '标为未读',
     readDone: '已标为已读',
@@ -623,7 +624,17 @@ const zh = {
     loadMore: '加载更多',
     loadingMore: '加载中...',
     noMore: '没有更多消息了',
-    noTarget: '这条消息没有关联的内容'
+    noTarget: '这条消息没有关联的内容',
+    menuPost: '发布动态',
+    menuTeam: '组队一起念',
+    menuInvite: '复制邀请码',
+    menuMute: '消息免打扰',
+    menuOn: '开',
+    menuOff: '关',
+    inviteCopied: '邀请码已复制',
+    noInviteYet: '邀请码还没生成，稍后再试',
+    muteOnDone: '已开启免打扰，不再显示红点',
+    muteOffDone: '已关闭免打扰'
   },
   // ===== 点位详情（F-20 清硬编码） =====
   pointDetail: {
@@ -1572,6 +1583,7 @@ const en = {
     retryLoad: 'Reload',
     markAllRead: 'Mark All Read',
     markAllDone: 'All messages marked as read',
+    unreadCount: '{n} unread',
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
     readDone: 'Marked as read',
@@ -1583,7 +1595,17 @@ const en = {
     loadMore: 'Load more',
     loadingMore: 'Loading...',
     noMore: 'No more messages',
-    noTarget: 'This message has no linked content'
+    noTarget: 'This message has no linked content',
+    menuPost: 'New Post',
+    menuTeam: 'Team Chant',
+    menuInvite: 'Copy Invite Code',
+    menuMute: 'Mute Badge',
+    menuOn: 'ON',
+    menuOff: 'OFF',
+    inviteCopied: 'Invite code copied',
+    noInviteYet: 'Invite code not ready yet',
+    muteOnDone: 'Muted, badge hidden',
+    muteOffDone: 'Badge enabled again'
   },
   // ===== point detail =====
   pointDetail: {

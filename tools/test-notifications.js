@@ -62,8 +62,28 @@ global.wx = {
   }
 }
 
+// 「+」菜单要实测按钮位置，这里给一个固定矩形：右边缘 360、底边 52
+const storage = {}
+let queryRect = { left: 328, top: 20, right: 360, bottom: 52, width: 32, height: 32 }
+global.wx.createSelectorQuery = () => ({
+  select() { return this },
+  boundingClientRect(cb) { this._cb = cb; return this },
+  exec() { const cb = this._cb; setTimeout(() => cb && cb(queryRect), 0) }
+})
+global.wx.getWindowInfo = () => ({ windowWidth: 375 })
+global.wx.setStorageSync = (k, v) => { storage[k] = v }
+global.wx.getStorageSync = k => storage[k]
+global.wx.setClipboardData = o => {
+  storage.__clipboard = o.data
+  if (o.success) o.success({})
+}
+
 const APP = {
-  globalData: { language: 'zh', darkMode: false, fontScale: 'md', notificationUnread: 0, pendingHighlightRecordId: '' },
+  globalData: {
+    language: 'zh', darkMode: false, fontScale: 'md',
+    notificationUnread: 0, pendingHighlightRecordId: '',
+    notificationMuted: false, userInfo: null
+  },
   applyNavBar() {}
 }
 global.getApp = () => APP
@@ -125,8 +145,13 @@ function resetPage() {
   pg.data.loadFailed = false
   pg.data.hasMore = false
   pg.data.hasUnread = false
+  pg.data.plusOpen = false
+  pg.data.plusItems = []
+  pg.data.plusTop = 100
+  pg.data.plusRight = 16
   pg._loadedAt = 0
   APP.globalData.notificationUnread = 0
+  APP.globalData.notificationMuted = false
   pg.stopTimers()
 }
 
@@ -376,6 +401,160 @@ function testServerContract() {
   ok('前端请求带 cursor', /data:\s*\{\s*markRead:\s*!!reset,\s*cursor\s*\}/.test(fe))
 }
 
+// ============ 11. 「+」下拉菜单 ============
+async function testPlusMenu() {
+  console.log('\n[11] 右上角「+」菜单')
+  resetPage()
+
+  // 11.1 打开：必须立刻可见
+  queryRect = { left: 328, top: 20, right: 360, bottom: 52, width: 32, height: 32 }
+  pg.onPlusTap()
+  ok('点击后菜单立即打开（不等异步测量回来）', pg.data.plusOpen === true)
+  ok('菜单项四项齐全且顺序固定',
+    pg.data.plusItems.length === 4 &&
+    pg.data.plusItems.map(i => i.key).join(',') === 'post,team,invite,mute')
+  ok('文案取自语言包，不是写死的',
+    pg.data.plusItems[0].label === i18n.zh.notifications.menuPost)
+  ok('免打扰项标记为开关', pg.data.plusItems[3].toggle === true)
+
+  await sleep(30)
+  ok('实测位置校正 top（按钮底边下方 8px）', pg.data.plusTop === 60)
+  ok('right 让菜单右边缘对齐按钮右边缘', pg.data.plusRight === 15)
+
+  // 11.2 再点收起
+  pg.onPlusTap()
+  ok('再点一次收起（图标同步转成 ×）', pg.data.plusOpen === false)
+
+  // 11.3 切语言后文案跟着变
+  pg.data.lang = i18n.en
+  pg.onPlusTap()
+  ok('切英文后菜单项跟着变', pg.data.plusItems[0].label === i18n.en.notifications.menuPost)
+  pg.data.lang = i18n.zh
+  pg.onPlusClose()
+  ok('点遮罩关闭', pg.data.plusOpen === false)
+
+  // 11.4 导航项：先收起再跳，否则返回时菜单还悬着
+  let nav = null
+  global.wx.navigateTo = o => { nav = o.url }
+
+  pg.data.plusOpen = true
+  pg.onPlusSelect({ detail: { key: 'post' } })
+  ok('发布动态 → 先收起菜单', pg.data.plusOpen === false)
+  ok('发布动态 → 跳 feed-publish', nav === '/pages/feed-publish/feed-publish')
+
+  nav = null
+  pg.data.plusOpen = true
+  pg.onPlusSelect({ detail: { key: 'team' } })
+  ok('组队 → 跳 team 页', nav === '/pages/team/team')
+
+  // 11.5 开关项不收起：用户可能连点两下确认状态
+  pg.data.plusOpen = true
+  pg.onPlusSelect({ detail: { key: 'mute' } })
+  ok('免打扰是开关，点完菜单仍开着', pg.data.plusOpen === true)
+  pg.onPlusClose()
+}
+
+// ============ 12. 消息免打扰 ============
+// 回归重点：只改 app.js 不够。消息页 onShow 会自己调 syncBadge，
+// 那里不判断免打扰的话，用户开完免打扰一进消息页红点就被加回来了。
+async function testMute() {
+  console.log('\n[12] 消息免打扰')
+  resetPage()
+  pg.data.plusItems = pg.buildPlusItems()
+
+  pg.toggleMute()
+  ok('全局标记置为免打扰', APP.globalData.notificationMuted === true)
+  ok('写入本地缓存（重开小程序仍是免打扰）', storage.notificationMuted === true)
+  ok('开启时立刻移除现有红点', badges.some(b => b.type === 'remove' && b.index === 2))
+  ok('菜单里的开关状态同步为「开」', pg.data.plusItems[3].on === true)
+
+  resetUi()
+  pg.syncBadge(5)
+  ok('免打扰期间 syncBadge 不加红点', !badges.some(b => b.type === 'set'))
+  ok('但未读数照常记录（消息页靠它判断是否重拉）', APP.globalData.notificationUnread === 5)
+
+  resetUi()
+  pg.toggleMute()
+  ok('关闭免打扰', APP.globalData.notificationMuted === false)
+  ok('关闭后按当前未读数恢复红点', badges.some(b => b.type === 'set' && b.text === '5'))
+  ok('缓存同步为 false', storage.notificationMuted === false)
+}
+
+// ============ 13. 复制邀请码 ============
+function testInvite() {
+  console.log('\n[13] 复制邀请码')
+  resetPage()
+  storage.__clipboard = ''
+  APP.globalData.userInfo = { inviteCode: 'B7K2QX' }
+
+  pg.copyInvite()
+  ok('邀请码写进剪贴板', storage.__clipboard === 'B7K2QX')
+  ok('提示「已复制」', toasts.indexOf(i18n.zh.notifications.inviteCopied) >= 0)
+
+  resetUi()
+  storage.__clipboard = ''
+  APP.globalData.userInfo = { source: 'guest' }
+  pg.copyInvite()
+  ok('游客没有邀请码时不复制空串', storage.__clipboard === '')
+  ok('明确提示还没生成，不是静默失败', toasts.indexOf(i18n.zh.notifications.noInviteYet) >= 0)
+  APP.globalData.userInfo = null
+}
+
+// ============ 14. 页面隐藏时收起菜单 ============
+function testMenuOnHide() {
+  console.log('\n[14] 页面隐藏')
+  resetPage()
+  pg.data.plusOpen = true
+  pg.onHide()
+  ok('切走/退后台时收起菜单，回来不会看到悬空浮层', pg.data.plusOpen === false)
+}
+
+// ============ 15. 组件与页面的渲染契约 ============
+function testMenuMarkup() {
+  console.log('\n[15] 菜单渲染契约')
+  const root = path.join(__dirname, '..', 'code', 'code')
+  const wxml = fs.readFileSync(path.join(root, 'components', 'plus-menu', 'plus-menu.wxml'), 'utf8')
+  const pageWxml = fs.readFileSync(path.join(root, 'pages', 'notifications', 'notifications.wxml'), 'utf8')
+  const pageJson = JSON.parse(fs.readFileSync(path.join(root, 'pages', 'notifications', 'notifications.json'), 'utf8'))
+
+  ok('遮罩带 catchtouchmove（否则滑动会穿透到底下列表）',
+    /class="pm-mask"[^>]*catchtouchmove/.test(wxml))
+  ok('菜单体用页面传入的 top/right 定位',
+    /class="pm-menu" style="top:\{\{top\}\}px; right:\{\{right\}\}px"/.test(wxml))
+  ok('「+」有 id，selectorQuery 才量得到', /id="plusBtn"/.test(pageWxml))
+  ok('页面注册了 plus-menu 组件',
+    !!(pageJson.usingComponents && pageJson.usingComponents['plus-menu'] === '/components/plus-menu/plus-menu'))
+  ok('四个图标文件都在（缺一个就是一行空白）',
+    ['post', 'team', 'invite', 'mute'].every(k => fs.existsSync(path.join(root, 'images', 'icon-menu-' + k + '.png'))))
+}
+
+// ============ 16. 工具条未读文案 ============
+// 模板里写的是 {{unreadText}}，JS 忘了定义的话会渲染成一条空白 chip：
+// 不报错、不白屏，只是工具条左边空一块，肉眼很容易忽略。
+function testUnreadChip() {
+  console.log('\n[16] 未读文案')
+  resetPage()
+  pg.data.lang = i18n.zh
+
+  const two = pg.decorate([item('a', 1), item('b', 2), item('c', 3, { read: true })])
+  const p1 = pg.unreadPatch(two)
+  ok('两条未读 → 「2 条未读」', p1.unreadText === '2 条未读' && p1.hasUnread === true)
+
+  const one = pg.decorate([item('a', 1), item('c', 3, { read: true })])
+  ok('一条未读 → 「1 条未读」', pg.unreadPatch(one).unreadText === '1 条未读')
+
+  const none = pg.decorate([item('c', 3, { read: true })])
+  const p3 = pg.unreadPatch(none)
+  ok('全已读 → 文案清空，不留「0 条未读」', p3.unreadText === '' && p3.hasUnread === false)
+
+  pg.data.lang = i18n.en
+  ok('切英文后文案跟着变', pg.unreadPatch(two).unreadText === '2 unread')
+  pg.data.lang = i18n.zh
+
+  const wxml = fs.readFileSync(path.join(__dirname, '..', 'code', 'code', 'pages', 'notifications', 'notifications.wxml'), 'utf8')
+  ok('模板确实渲染 unreadText（否则 chip 是个空白块）', /\{\{unreadText\}\}/.test(wxml))
+}
+
 async function main() {
   await testFirstPageFail()
   await testRetry()
@@ -388,6 +567,12 @@ async function main() {
   await testSilentRefresh()
   await testTimeRefresh()
   testServerContract()
+  await testPlusMenu()
+  await testMute()
+  testInvite()
+  testMenuOnHide()
+  testMenuMarkup()
+  testUnreadChip()
 
   console.log('\n========================================')
   console.log('消息页：通过 ' + pass + ' 条，失败 ' + fail + ' 条' + (fail === 0 ? ' ✅' : ' ❌'))

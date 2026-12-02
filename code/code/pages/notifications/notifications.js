@@ -32,6 +32,12 @@ Page({
     loadFailed: false,
     hasMore: false,
     hasUnread: false,
+    // F-46：右上角「+」下拉菜单。top/right 是由页面实测「+」位置后传进组件的 px 值 ——
+    // 组件内部拿不到兄弟节点的位置，只能页面算。
+    plusOpen: false,
+    plusItems: [],
+    plusTop: 100,
+    plusRight: 16,
     dark: false,
     fontScale: 'md',
     lang: i18n.zh
@@ -61,6 +67,8 @@ Page({
   },
 
   onHide() {
+    // 菜单是 fixed 浮层，页面被盖住时若还开着，回来会看到一个悬空的菜单
+    if (this.data.plusOpen) this.setData({ plusOpen: false })
     this.stopTimers()
   },
 
@@ -82,6 +90,17 @@ Page({
   onLoadMore() {
     if (this.data.loading || this.data.loadingMore || !this.data.hasMore) return
     return this.fetchList(false, false)
+  },
+
+  // 未读的两个投影必须一起算：hasUnread 控制「全部已读」按钮显不显示，
+  // unreadText 是工具条左侧的「N 条未读」。只改其中一个，
+  // 就会出现「按钮没了但 chip 还写着 3 条未读」这种自相矛盾的画面。
+  unreadPatch(list) {
+    const n = (list || []).filter(x => !x.read).length
+    return {
+      hasUnread: n > 0,
+      unreadText: n > 0 ? i18n.format(this.data.lang.notifications.unreadCount, { n }) : ''
+    }
   },
 
   formatTime(t) {
@@ -181,7 +200,7 @@ Page({
         loadingMore: false,
         loadFailed: false,
         hasMore: !!res.result.hasMore,
-        hasUnread: list.some(n => !n.read)
+        ...this.unreadPatch(list)
       })
       this._loadedAt = Date.now()
 
@@ -220,6 +239,7 @@ Page({
       })
       if (changed) {
         patch.hasUnread = false
+        patch.unreadText = ''
         this.setData(patch)
         ;(this.raw || []).forEach(n => { n.read = true })
       }
@@ -242,8 +262,13 @@ Page({
   syncBadge(unread) {
     app.globalData.notificationUnread = unread
     try {
-      if (unread > 0) wx.setTabBarBadge({ index: TAB_INDEX, text: this.badgeText(unread) })
-      else wx.removeTabBarBadge({ index: TAB_INDEX, fail: () => {} })
+      // F-46：免打扰期间不加红点。这里必须一起判断 —— 只改 app.js 的话，
+      // 用户开了免打扰进消息页，本页自己又把红点加回来了。
+      if (unread > 0 && !app.globalData.notificationMuted) {
+        wx.setTabBarBadge({ index: TAB_INDEX, text: this.badgeText(unread) })
+      } else {
+        wx.removeTabBarBadge({ index: TAB_INDEX, fail: () => {} })
+      }
     } catch (e) {}
   },
 
@@ -290,7 +315,7 @@ Page({
     if (idx < 0 || this.data.list[idx].read) return
     const patch = { [`list[${idx}].read`]: true }
     const rest = this.data.list.filter((n, i) => i !== idx && !n.read)
-    patch.hasUnread = rest.length > 0
+    Object.assign(patch, this.unreadPatch(rest))
     this.setData(patch)
     const rawItem = (this.raw || []).find(n => n._id === id)
     if (rawItem) rawItem.read = true
@@ -342,7 +367,7 @@ Page({
         if (!(res.result && res.result.code === 0)) throw new Error((res.result && res.result.msg) || lang.loadFail)
         const list = this.data.list.map(n => ({ ...n, read: true }))
         ;(this.raw || []).forEach(n => { n.read = true })
-        this.setData({ list, hasUnread: false })
+        this.setData(Object.assign({ list }, this.unreadPatch(list)))
         this.clearBadge()
         wx.showToast({ title: lang.markAllDone, icon: 'none' })
       })
@@ -374,8 +399,12 @@ Page({
     const idx = this.data.list.findIndex(n => n._id === id)
     if (idx < 0) return
     const lang = this.data.lang.notifications
-    if (toUnread) this.setData({ [`list[${idx}].read`]: false, hasUnread: true })
-    else this.markItemRead(id)
+    if (toUnread) {
+      const next = this.data.list.map((n, i) => (i === idx ? Object.assign({}, n, { read: false }) : n))
+      this.setData(Object.assign({ [`list[${idx}].read`]: false }, this.unreadPatch(next)))
+    } else {
+      this.markItemRead(id)
+    }
 
     wx.cloud.callFunction({ name: 'getNotifications', data: { action: toUnread ? 'markUnread' : 'markRead', id } })
       .then(res => {
@@ -415,7 +444,7 @@ Page({
         // 本地移除即可：重拉会闪一下，还会把「刚标已读」的视觉状态冲掉
         this.raw = (this.raw || []).filter(n => n._id !== id)
         const list = this.data.list.filter(n => n._id !== id)
-        this.setData({ list, hasUnread: list.some(n => !n.read) })
+        this.setData(Object.assign({ list }, this.unreadPatch(list)))
         // 删掉的若是未读消息，角标要跟着减
         if (r.result.unread !== undefined) this.syncBadge(r.result.unread)
         wx.showToast({ title: lang.deleteDone, icon: 'none' })
@@ -428,6 +457,106 @@ Page({
 
   onRetryLoad() {
     return this.fetchList(true, false)
+  },
+
+  // ============ F-46：右上角「+」下拉菜单 ============
+  // 为什么不是原生导航栏右上角：小程序导航栏右侧是微信自己的胶囊（··· / ○），
+  // 第三方放不了东西。所以把「+」放在列表上方工具条的右端，菜单本身做成
+  // 微信首页同款的深色下拉 + 小三角 + 点遮罩关闭，视觉上几乎一致。
+
+  buildPlusItems() {
+    const lang = this.data.lang.notifications
+    const muted = !!app.globalData.notificationMuted
+    return [
+      { key: 'post', label: lang.menuPost, icon: '/images/icon-menu-post.png' },
+      { key: 'team', label: lang.menuTeam, icon: '/images/icon-menu-team.png' },
+      { key: 'invite', label: lang.menuInvite, icon: '/images/icon-menu-invite.png' },
+      { key: 'mute', label: lang.menuMute, icon: '/images/icon-menu-mute.png', toggle: true, on: muted }
+    ]
+  },
+
+  onPlusTap() {
+    // 再点一次收起（图标同时从 + 转成 ×），和微信一致
+    if (this.data.plusOpen) return this.onPlusClose()
+
+    const win = (wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync && wx.getSystemInfoSync())) || {}
+    const winWidth = win.windowWidth || 375
+
+    // 先按「+」的大概位置打开，再用实测值校正 —— 查询是异步的，
+    // 等它回来才显示的话，手指抬起的瞬间会觉得「点了没反应」
+    this.setData({
+      plusOpen: true,
+      plusItems: this.buildPlusItems(),
+      plusTop: 100,
+      plusRight: 16
+    })
+
+    wx.createSelectorQuery()
+      .select('#plusBtn')
+      .boundingClientRect(rect => {
+        if (!rect || !rect.width) return
+        this.setData({
+          plusTop: Math.round(rect.bottom + 8),
+          // 菜单右边缘对齐「+」右边缘；小三角固定右偏 26rpx，正好指向按钮中心
+          plusRight: Math.max(8, Math.round(winWidth - rect.right))
+        })
+      })
+      .exec()
+  },
+
+  onPlusClose() {
+    this.setData({ plusOpen: false })
+  },
+
+  onPlusSelect(e) {
+    const key = e.detail && e.detail.key
+    // 开关项不收起菜单：用户可能想连点两下确认状态
+    if (key === 'mute') return this.toggleMute()
+
+    // 其余项先收起再执行。navigateTo 不会销毁本页，菜单若还开着，
+    // 返回时就是一个悬空的黑色浮层盖在列表上
+    this.setData({ plusOpen: false })
+
+    if (key === 'post') {
+      wx.navigateTo({ url: '/pages/feed-publish/feed-publish' })
+      return
+    }
+    if (key === 'team') {
+      wx.navigateTo({ url: '/pages/team/team' })
+      return
+    }
+    if (key === 'invite') return this.copyInvite()
+  },
+
+  copyInvite() {
+    const lang = this.data.lang.notifications
+    const user = (app.globalData && app.globalData.userInfo) || {}
+    // 游客 / 还没登录：邀请码要等登录后由云函数生成，直接说清楚，别复制个空串
+    if (!user.inviteCode) {
+      wx.showToast({ title: lang.noInviteYet, icon: 'none' })
+      return
+    }
+    wx.setClipboardData({
+      data: user.inviteCode,
+      success: () => wx.showToast({ title: lang.inviteCopied, icon: 'none' })
+    })
+  },
+
+  // 免打扰只关角标，不关服务端写入：关掉写入的话，用户一关免打扰就永久丢了
+  // 这段时间的通知，而红点是他主动关的 —— 消息该在，只是别打扰。
+  toggleMute() {
+    const lang = this.data.lang.notifications
+    const next = !app.globalData.notificationMuted
+    app.globalData.notificationMuted = next
+    try { wx.setStorageSync('notificationMuted', next) } catch (e) {}
+
+    // 菜单还开着，开关文字要立刻变
+    this.setData({ plusItems: this.buildPlusItems() })
+
+    if (next) this.clearBadge()
+    else this.syncBadge(app.globalData.notificationUnread || 0)
+
+    wx.showToast({ title: next ? lang.muteOnDone : lang.muteOffDone, icon: 'none' })
   },
 
   // 空态引导：新用户没有任何通知时，只写「点赞评论会出现在这里」太干，
