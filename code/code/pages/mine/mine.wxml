@@ -66,6 +66,10 @@
       <text class="cell-label">{{lang.mine.records}}</text>
       <text class="cell-arrow">›</text>
     </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="poster">
+      <text class="cell-label">{{lang.mine.poster}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
     <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="badges">
       <text class="cell-label">{{lang.mine.badges}}</text>
       <text class="cell-arrow">›</text>

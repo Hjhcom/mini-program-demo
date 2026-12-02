@@ -6,7 +6,7 @@
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
 - TabBar：**首页 · 动态 · 消息 · 我的**
-- 23 个页面 · 32 个云函数 · 12 张云数据库集合 · 中英双语 672 条文案
+- 24 个页面 · 32 个云函数 · 12 张云数据库集合 · 中英双语 697 条文案
 
 ---
 
@@ -25,7 +25,7 @@
 | **消息** | 点赞/评论/好友/回复四类通知、未读角标、一键全部已读、长按单条删除 |
 | **排行 & 徽章 & PK** | 积分榜 TOP10（连击奖励 min(n,5)×5 封顶）、成就徽章、好友 PK |
 | **数据大屏** | 小程序内置 `pages/dashboard`：今日/累计打卡、活跃玩家、点亮进度、点位热度、实时打卡流、排行榜、剧本完成率环形；30s 自动刷新。另附网页版 `dashboard/index.html`（GitHub Pages，投影/答辩备用） |
-| **体验层** | 中英双语（672 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
+| **体验层** | 中英双语（697 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
 
 ---
 
@@ -57,7 +57,7 @@ flowchart TB
     P4["pages/mine / ranking / badges / pk · 个人中心"]
     P5["pages/dashboard · 数据大屏"]
     P6["pages/route-detail / task / task-create · 剧本与任务"]
-    U["utils/ · i18n（672 键中英）· geo（距离/附近）· spell（咒语归一化）"]
+    U["utils/ · i18n（697 键中英）· geo（距离/附近）· spell（咒语归一化）"]
   end
 
   subgraph CLOUD["微信云开发 · cloud1-d2gled32od1bdcb02"]
@@ -136,7 +136,7 @@ sequenceDiagram
 mini-program-demo/
 ├── code/code/                  # 小程序工程（用微信开发者工具导入这一层）
 │   ├── app.js / app.json / app.wxss
-│   ├── pages/                  # 23 个页面
+│   ├── pages/                  # 24 个页面
 │   │   ├── splash/             # 校徽启动页
 │   │   ├── index/              # 首页：地图 / 录音打卡 / 点亮进度 / 探索迷雾 / 新手引导
 │   │   ├── nearby/             # 动态（tabBar）
@@ -165,6 +165,7 @@ mini-program-demo/
 │   ├── test-idempotency.js     # 打卡幂等键 ck_openid_point_dayKey
 │   ├── test-voice-audio.js     # 讯飞 WAV 剥头 / 1280B 分片 / 自适应超时
 │   ├── test-invite.js          # 邀请码时序（未登录不吞码 / 登录后补绑）
+│   ├── test-poster.js          # 海报 canvas 绘制点位 / 字号自适应 / 低版本兼容
 │   ├── check-i18n.js           # 中英键一致性 + 页面硬编码扫描
 │   ├── check-json.js           # 全部 json 合法性
 │   ├── check-require.js        # 云函数 require 路径可达性
@@ -235,8 +236,8 @@ mini-program-demo/
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 10 个测试脚本、449 条断言
-node tools/check-i18n.js      # 中英 672 键一致性 + 硬编码扫描
+node tools/test-all.js        # 11 个测试脚本、479 条断言
+node tools/check-i18n.js      # 中英 697 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -246,7 +247,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 449 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 479 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性，四条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）

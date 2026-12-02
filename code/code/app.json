@@ -22,7 +22,8 @@
     "pages/notifications/notifications",
     "pages/user-profile/user-profile",
     "pages/route-detail/route-detail",
-    "pages/point-detail/point-detail"
+    "pages/point-detail/point-detail",
+    "pages/poster/poster"
   ],
   "window": {
     "navigationBarBackgroundColor": "#4A90D9",

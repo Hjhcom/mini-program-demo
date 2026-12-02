@@ -358,9 +358,6 @@
               </view>
             </view>
           </view>
-
-          <!-- 底部手动关闭 -->
-          <view class="route-close-btn" bindtap="closeRouteMask" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.routes.close}}</view>
         </scroll-view>
       </block>
     </view>

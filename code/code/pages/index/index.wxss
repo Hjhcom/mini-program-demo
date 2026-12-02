@@ -1582,7 +1582,7 @@
   font-weight: bold;
 }
 
-/* 底部关闭按钮 */
+/* 关闭按钮（仅空态/加载失败时使用；正常内容态改用右上角 ✕） */
 .route-close-btn {
   margin: 8rpx 0 12rpx;
   background: var(--card);
@@ -1591,7 +1591,7 @@
   padding: 20rpx 0;
   border-radius: 32rpx;
   font-size: calc(28rpx * var(--fs));
-  border: 1rpx solid #ddd;
+  border: 1rpx solid var(--line);
 }
 
 /* ===== F-22 新手实操引导 ===== */

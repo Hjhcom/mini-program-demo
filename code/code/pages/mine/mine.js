@@ -143,6 +143,18 @@ Page({
       wx.navigateTo({ url: '/pages/records/records' })
       return
     }
+    // 打卡海报：数据来自 getBadges，需登录；游客没有云端记录，先去登录
+    if (type === 'poster') {
+      if (!this.data.user || this.data.user.source === 'guest') {
+        wx.showToast({ title: lang.poster.loginFirst, icon: 'none' })
+        setTimeout(() => {
+          wx.navigateTo({ url: '/pages/login/login' })
+        }, 800)
+        return
+      }
+      wx.navigateTo({ url: '/pages/poster/poster' })
+      return
+    }
     // 打卡任务：未登录先登录，已登录跳转任务页
     if (type === 'task') {
       if (!this.data.user) {

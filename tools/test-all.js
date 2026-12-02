@@ -18,7 +18,8 @@ const TESTS = [
   'test-guard.js',         // F-23 防作弊：定位 300m 边界 / UTC+8 dayKey / 任务豁免
   'test-idempotency.js',   // F-24 打卡并发幂等：确定性 _id / 失败记录不占键 / 冲突识别
   'test-voice-audio.js',   // F-24 讯飞音频：WAV 头剥离 / 1280B 分片 / 自适应超时
-  'test-invite.js'         // F-30 分享邀请码：未登录不吞码 / 登录后补绑 / 只绑一次
+  'test-invite.js',        // F-30 分享邀请码：未登录不吞码 / 登录后补绑 / 只绑一次
+  'test-poster.js'         // F-31 打卡海报：canvas 绘制点位/字号自适应/截断/低版本兼容
 ]
 
 let passed = 0
@@ -53,7 +54,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 449 条）')
+  console.log('  断言总数：见上方各脚本末行（共 479 条）')
   console.log('==========================================')
   process.exit(0)
 } else {

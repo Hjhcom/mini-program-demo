@@ -1,0 +1,32 @@
+<!-- pages/poster/poster.wxml —— 打卡海报：canvas 长图 + 保存相册 -->
+<view class="page {{dark ? 'dark' : ''}}">
+  <view class="poster-wrap">
+    <view class="canvas-box">
+      <!-- canvas 必须常驻（wx:if 隐藏会导致导出空白），状态用覆盖层表达 -->
+      <canvas type="2d" id="posterCanvas" class="poster-canvas"></canvas>
+
+      <view class="state-mask" wx:if="{{loading}}">
+        <text class="state-text">{{lang.poster.generating}}</text>
+      </view>
+
+      <view class="state-mask" wx:elif="{{fail}}">
+        <text class="state-icon">⚠️</text>
+        <text class="state-text">{{lang.poster.loadFail}}</text>
+        <view class="state-btn" bindtap="onRetry" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.poster.retry}}</view>
+      </view>
+
+      <view class="state-mask" wx:elif="{{needLogin}}">
+        <text class="state-icon">🔒</text>
+        <text class="state-text">{{lang.poster.loginFirst}}</text>
+        <view class="state-btn" bindtap="goLogin" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.poster.goLogin}}</view>
+      </view>
+    </view>
+
+    <view class="tip">{{lang.poster.sub}}</view>
+
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100"
+            class="save-btn {{(loading || fail || needLogin) ? 'save-btn-off' : ''}}"
+            disabled="{{loading || fail || needLogin || saving}}"
+            bindtap="onSave">{{saving ? lang.poster.saving : lang.poster.save}}</button>
+  </view>
+</view>
