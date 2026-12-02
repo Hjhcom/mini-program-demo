@@ -68,7 +68,11 @@
   border-radius: 32rpx;
 }
 .search-icon {
-  font-size: calc(24rpx * var(--fs));
+  /* F-44：本地 PNG 替代 🔍。尺寸必须跟着 --fs 走，否则开了大字号后图标不放大，
+     会和旁边的输入框文字大小脱节 */
+  width: calc(24rpx * var(--fs));
+  height: calc(24rpx * var(--fs));
+  flex-shrink: 0;
   margin-right: 10rpx;
   opacity: 0.6;
 }
@@ -149,7 +153,9 @@
   box-shadow: 0 4rpx 16rpx rgba(180,120,60,0.08);
 }
 .publish-icon {
-  font-size: calc(32rpx * var(--fs));
+  width: calc(32rpx * var(--fs));
+  height: calc(32rpx * var(--fs));
+  flex-shrink: 0;
   margin-right: 16rpx;
 }
 .publish-text {
@@ -164,6 +170,87 @@
   color: #8a6f4a;
   font-size: calc(28rpx * var(--fs));
 }
+
+/* F-43：首屏骨架屏。
+   原来这里只有一行「加载中」，下面一片空白 —— 页面进来先塌一下再撑开。
+   三条占位卡的结构与真实卡片完全对齐（80rpx 圆头像 + 右侧两行正文 + 底部操作条），
+   数据回来时内容落在同一个位置，视觉上不会跳。
+
+   动画只做 opacity 呼吸，不做扫光（background-position 动画在长列表里会持续触发重绘，
+   低端安卓上能直接看出掉帧）。三条卡同步呼吸，不加 delay —— 错开反而像「它们在分别加载」。 */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.sk-item {
+  display: flex;
+  padding: 26rpx;
+  background: var(--card);
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(120, 90, 50, 0.06);
+}
+
+.sk-avatar {
+  flex-shrink: 0;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: var(--sk, #efe9e1);
+  animation: skBreath 1.4s ease-in-out infinite;
+}
+
+.sk-body {
+  flex: 1;
+  min-width: 0;
+  margin-left: 20rpx;
+}
+
+.sk-line {
+  height: 22rpx;
+  border-radius: 11rpx;
+  background: var(--sk, #efe9e1);
+  animation: skBreath 1.4s ease-in-out infinite;
+}
+
+.sk-line-name {
+  width: 34%;
+  height: 26rpx;
+  margin-bottom: 22rpx;
+}
+
+.sk-line-1 {
+  width: 88%;
+  margin-bottom: 14rpx;
+}
+
+.sk-line-2 {
+  width: 62%;
+  margin-bottom: 22rpx;
+}
+
+.sk-actions {
+  display: flex;
+  gap: 40rpx;
+}
+
+.sk-chip {
+  width: 76rpx;
+  height: 32rpx;
+  border-radius: 16rpx;
+  background: var(--sk, #efe9e1);
+  animation: skBreath 1.4s ease-in-out infinite;
+}
+
+@keyframes skBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.page.dark .sk-avatar,
+.page.dark .sk-line,
+.page.dark .sk-chip { background: #3a3a3c; }
 
 /* 空状态 */
 .empty {
@@ -303,6 +390,26 @@
   background: #fff0f0;
 }
 
+/* F-42：更多（举报入口）。
+   三个点用 CSS 画而不是用 emoji ⋯ —— emoji 在各机型字号/基线差异很大，
+   而且这个点一旦画歪，整行头部的高度都会跟着变。
+   触控区靠 padding 撑到 44rpx 高，视觉上仍然只是三个小点。 */
+.feed-more-btn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 10rpx 8rpx 10rpx 20rpx;
+  border-radius: 24rpx;
+}
+
+.feed-more-dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #b0a08a;
+}
+
 .feed-text {
   font-size: calc(28rpx * var(--fs));
   color: var(--text);
@@ -326,7 +433,9 @@
 }
 
 .feed-point-pin {
-  font-size: calc(24rpx * var(--fs));
+  width: calc(24rpx * var(--fs));
+  height: calc(24rpx * var(--fs));
+  flex-shrink: 0;
   margin-right: 6rpx;
 }
 .feed-point-name {
@@ -376,7 +485,9 @@
 }
 
 .like-icon, .comment-icon {
-  font-size: calc(32rpx * var(--fs));
+  width: calc(32rpx * var(--fs));
+  height: calc(32rpx * var(--fs));
+  flex-shrink: 0;
   margin-right: 8rpx;
 }
 
@@ -589,7 +700,9 @@
 }
 
 .comment-like-icon {
-  font-size: calc(26rpx * var(--fs));
+  width: calc(26rpx * var(--fs));
+  height: calc(26rpx * var(--fs));
+  flex-shrink: 0;
   margin-right: 6rpx;
 }
 
@@ -665,6 +778,7 @@
 .page.dark .feed-point-tag { background: #23303c; }
 .page.dark .feed-point-name { color: #8ab4e8; }
 .page.dark .feed-del { background: #3a2224; }
+.page.dark .feed-more-dot { background: #8a8a8c; }
 .page.dark .like-count,
 .page.dark .comment-count { color: #9a8a8c; }
 

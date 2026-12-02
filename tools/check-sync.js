@@ -170,5 +170,45 @@ ok(/type: 'text'/.test(publishSrc), 'publishFeed 写入 type=\'text\' 心情动�
 ok(/type: 'checkin'/.test(voiceSrc), 'voiceCheckin 写入 type=\'checkin\' 打卡记录')
 
 // ----------------------------------------------------------------------------
+section('6. 举报原因白名单：前端 ActionSheet vs reportFeed 云函数')
+// ----------------------------------------------------------------------------
+// 前端按下标取 key（`REPORT_REASONS[res.tapIndex]`），后端按 key 查白名单。
+// 两边一旦错位，用户选「辱骂」会被记成「广告」—— 不报错、不崩，只是后台的举报分类
+// 永久失真，等真去人工复核时才发现统计全是错的。所以这里连**顺序**一起比对。
+const reportLib = require(P('code/code/cloudfunctions/reportFeed/lib/report.js'))
+const nearbyPageSrc = read('code/code/pages/nearby/nearby.js')
+const mReasons = /const REPORT_REASONS = \[([^\]]*)\]/.exec(nearbyPageSrc)
+ok(!!mReasons, 'pages/nearby/nearby.js 里找到 const REPORT_REASONS')
+if (mReasons) {
+  const front = mReasons[1].split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean)
+  ok(front.length === reportLib.REASONS.length,
+    `两侧原因条数一致：前端 ${front.length} / 云函数 ${reportLib.REASONS.length}`)
+  ok(front.join(',') === reportLib.REASONS.join(','),
+    '原因 key 与**顺序**完全一致：' + front.join(' / ')
+    + (front.join(',') === reportLib.REASONS.join(',') ? '' : `（云函数为 ${reportLib.REASONS.join(' / ')}）`))
+}
+
+// 每个 key 都必须有中英文案。漏一个 → ActionSheet 里出现空行或 undefined，
+// 用户点到一个「没有名字的原因」，举报记录的 reasonLabel 也是空的。
+const missingI18n = []
+reportLib.REASONS.forEach(k => {
+  ;['zh', 'en'].forEach(lang => {
+    const sec = i18n[lang].nearby
+    if (!sec || typeof sec['report_' + k] !== 'string' || !sec['report_' + k]) {
+      missingI18n.push(lang + '.nearby.report_' + k)
+    }
+  })
+})
+ok(missingI18n.length === 0,
+  `${reportLib.REASONS.length} 个原因在中英文案里都有对应键`
+  + (missingI18n.length ? '（缺：' + missingI18n.join(', ') + '）' : ''))
+
+// 中文标签表也必须覆盖全部 key：reasonLabel 写进库，缺了人工复核时看不出为什么被举报
+const missingLabel = reportLib.REASONS.filter(k => !reportLib.REASON_LABELS[k])
+ok(missingLabel.length === 0,
+  'REASON_LABELS 覆盖全部原因'
+  + (missingLabel.length ? '（缺：' + missingLabel.join(', ') + '）' : ''))
+
+// ----------------------------------------------------------------------------
 console.log(fail === 0 ? '\n全部一致 ✅' : '\n发现 ' + fail + ' 处不一致 ❌')
 process.exit(fail === 0 ? 0 : 1)

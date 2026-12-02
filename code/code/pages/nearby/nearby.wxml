@@ -4,7 +4,7 @@
   <view class="page-mask"></view>
 
   <view class="content">
-  <!-- 顶部 tab：附近 / 关注 -->
+  <!-- 顶部 tab：全部 / 关注（F-44：getNearby 没有地理条件，叫「附近」是撒谎） -->
   <view class="feed-tabs">
     <view class="feed-tab {{feedType == 'nearby' ? 'active' : ''}}" bindtap="switchTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="nearby">{{lang.nearby.tabNearby}}</view>
     <view class="feed-tab {{feedType == 'friends' ? 'active' : ''}}" bindtap="switchTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="friends">{{lang.nearby.tabFriends}}</view>
@@ -12,7 +12,7 @@
 
   <!-- 搜索：只过滤已加载的动态（每页 20 条），搜索态下底部可继续加载更早的 -->
   <view class="search-bar">
-    <text class="search-icon">🔍</text>
+    <image class="search-icon" src="/images/icon-search.png" mode="aspectFit" />
     <input class="search-input" value="{{keyword}}" placeholder="{{lang.nearby.searchPlaceholder}}"
            placeholder-class="search-ph" confirm-type="search" bindinput="onSearchInput" />
     <view class="search-clear" wx:if="{{keyword}}" bindtap="onSearchClear"
@@ -22,13 +22,24 @@
 
   <!-- 发动态入口 -->
   <view class="publish-entry" bindtap="goPublish" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-    <text class="publish-icon">✏️</text>
+    <image class="publish-icon" src="/images/icon-edit.png" mode="aspectFit" />
     <text class="publish-text">{{lang.nearby.publishEntry}}</text>
   </view>
 
-  <!-- 加载中 -->
-  <view class="loading" wx:if="{{loading}}">
-    <text>{{lang.nearby.loading}}</text>
+  <!-- 首屏骨架屏（F-43）：结构与真实卡片对齐，加载完内容落在同一位置，不会「塌一下再撑开」 -->
+  <view class="skeleton" wx:if="{{loading}}">
+    <view class="sk-item" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="sk-avatar"></view>
+      <view class="sk-body">
+        <view class="sk-line sk-line-name"></view>
+        <view class="sk-line sk-line-1"></view>
+        <view class="sk-line sk-line-2"></view>
+        <view class="sk-actions">
+          <view class="sk-chip"></view>
+          <view class="sk-chip"></view>
+        </view>
+      </view>
+    </view>
   </view>
 
   <!-- 首屏加载失败：单独一态，不能和「还没有动态」共用，否则网络挂了也显示「成为第一个打卡的人」 -->
@@ -91,6 +102,12 @@
           <text class="feed-time">{{item.timeText}}</text>
           <!-- 自己的动态：删除按钮 -->
           <view wx:if="{{item.isMine}}" class="feed-del" data-id="{{item._id}}" bindtap="onDeleteTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.delete}}</view>
+          <!-- 别人的动态：更多（举报入口）。三个点是 CSS 画的，不用 emoji -->
+          <view wx:else class="feed-more-btn" data-id="{{item._id}}" bindtap="onMoreTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+            <view class="feed-more-dot"></view>
+            <view class="feed-more-dot"></view>
+            <view class="feed-more-dot"></view>
+          </view>
         </view>
 
         <!-- 文字心情：直接展示内容（搜索时把命中片段标成品牌色） -->
@@ -100,7 +117,7 @@
         <block wx:else>
           <view class="feed-point-tag {{item.pointId ? 'tag-go' : ''}}" wx:if="{{item.pointName}}"
                 data-point="{{item.pointId}}" bindtap="onPointGoTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-            <text class="feed-point-pin">📍</text>
+            <image class="feed-point-pin" src="/images/icon-pin.png" mode="aspectFit" />
             <text class="feed-point-name">{{item.pointBits.before}}<text wx:if="{{item.pointBits.hit}}" class="kw-hit">{{item.pointBits.hit}}</text>{{item.pointBits.after}}</text>
             <text class="feed-point-go" wx:if="{{item.pointId}}">› {{lang.nearby.goHere}}</text>
           </view>
@@ -117,11 +134,15 @@
         <!-- 操作按钮 -->
         <view class="feed-actions">
           <view class="like-btn {{item.isLiked ? 'liked' : ''}}" data-id="{{item._id}}" bindtap="onLikeTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-            <text class="like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+            <!-- F-44：❤️/🤍 换成两个本地 PNG。emoji 是「已赞/未赞」唯一的视觉信号，
+                 而各安卓机型的 ❤️ 有立体/平面/黑白好几种画法，🤍 有的渲染成细灰框，
+                 两种状态在小屏上分不出来。两个 image 用 wx:if 切换，不再靠字符串三元式。 -->
+            <image wx:if="{{item.isLiked}}" class="like-icon" src="/images/icon-heart.png" mode="aspectFit" />
+            <image wx:else class="like-icon" src="/images/icon-heart-o.png" mode="aspectFit" />
             <text class="like-count">{{item.likesCount || 0}}</text>
           </view>
           <view class="comment-btn" data-id="{{item._id}}" bindtap="onCommentTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-            <text class="comment-icon">💬</text>
+            <image class="comment-icon" src="/images/icon-comment.png" mode="aspectFit" />
             <text class="comment-count">{{item.commentCount || 0}}</text>
           </view>
         </view>
@@ -161,7 +182,8 @@
             <text wx:if="{{item.replyToNickname}}" class="comment-reply-to">@{{item.replyToNickname}} </text>{{item.content}}
           </text>
           <view class="comment-like" data-id="{{item._id}}" bindtap="onLikeComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-            <text class="comment-like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+            <image wx:if="{{item.isLiked}}" class="comment-like-icon" src="/images/icon-heart.png" mode="aspectFit" />
+            <image wx:else class="comment-like-icon" src="/images/icon-heart-o.png" mode="aspectFit" />
             <text class="comment-like-count">{{item.likesCount || 0}}</text>
           </view>
           <view class="comment-reply" data-id="{{item._id}}" data-name="{{item.nickname}}" bindtap="onReplyComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.records.reply}}</view>

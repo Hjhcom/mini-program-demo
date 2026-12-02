@@ -21,7 +21,7 @@ const zh = {
   index: {
     brandTitle: '北京理工大学 · 依声游理',
     brandSlogan: '德以明理，学以精工',
-    nearby: '附近动态',
+    nearby: '全部动态',
     checkIn: '定位打卡',
     records: '📋 记录',
     spell: '🎤 说咒语',
@@ -780,7 +780,7 @@ const zh = {
   },
   nearby: {
     navTitle: '动态',
-    tabNearby: '附近',
+    tabNearby: '全部',
     tabFriends: '关注',
     publishEntry: '分享此刻的心情...',
     loading: '加载中...',
@@ -822,7 +822,21 @@ const zh = {
     searchEmpty: '没有找到与「{kw}」相关的动态',
     searchEmptySub: '换个关键词试试，或往下翻翻全部动态',
     searchClear: '清除搜索',
-    searchMore: '加载更早的动态再搜'
+    searchMore: '加载更早的动态再搜',
+    // F-42 举报：原因 key 必须与 cloudfunctions/reportFeed/lib/report.js 的 REASONS 完全一致，
+    // 顺序也一致（前端按顺序拼 ActionSheet，下标即 key）。check-sync 有断言守着。
+    report_spam: '广告或刷屏',
+    report_abuse: '辱骂或人身攻击',
+    report_porn: '色情低俗',
+    report_illegal: '违法违规',
+    report_other: '其他',
+    reporting: '提交中...',
+    reportDone: '举报已提交，我们会尽快处理',
+    reportAlready: '你已经举报过这条动态了',
+    reportFail: '举报失败，请稍后重试',
+    reportNotFound: '这条动态已经不存在了',
+    reportUnavailable: '举报功能暂时不可用，请稍后重试',
+    reportHidden: '该动态被多人举报，已隐藏'
   },
   // ===== 发布动态（F4） =====
   feedPublish: {
@@ -955,7 +969,7 @@ const en = {
   index: {
     brandTitle: 'BIT · Voice Check-in',
     brandSlogan: 'Integrity in mind, excellence in practice',
-    nearby: 'Nearby',
+    nearby: 'All Feeds',
     checkIn: 'Check in',
     records: '📋 Records',
     spell: '🎤 Say the spell',
@@ -1707,7 +1721,7 @@ const en = {
   },
   nearby: {
     navTitle: 'Feed',
-    tabNearby: 'Nearby',
+    tabNearby: 'All',
     tabFriends: 'Following',
     publishEntry: 'Share a moment...',
     loading: 'Loading...',
@@ -1749,7 +1763,19 @@ const en = {
     searchEmpty: 'No posts match “{kw}”',
     searchEmptySub: 'Try another keyword, or scroll the full feed',
     searchClear: 'Clear',
-    searchMore: 'Load older posts and search again'
+    searchMore: 'Load older posts and search again',
+    report_spam: 'Spam or flooding',
+    report_abuse: 'Abuse or personal attack',
+    report_porn: 'Pornographic or vulgar',
+    report_illegal: 'Illegal content',
+    report_other: 'Other',
+    reporting: 'Submitting...',
+    reportDone: 'Report submitted, we will review it soon',
+    reportAlready: 'You have already reported this post',
+    reportFail: 'Failed to report, please retry later',
+    reportNotFound: 'This post no longer exists',
+    reportUnavailable: 'Reporting is unavailable right now, please retry later',
+    reportHidden: 'This post was hidden after multiple reports'
   },
   // ===== publish feed =====
   feedPublish: {

@@ -1,4 +1,4 @@
-// pages/nearby/nearby.js —— 动态（附近 / 关注 双 tab）
+// pages/nearby/nearby.js —— 动态（全部 / 关注 双 tab）
 // F1：上拉分页加载；F3：评论时间 / 本人删除 / 评论点赞；
 // N2：通知跳转过来后高亮对应动态；L1：文案全部走语言包。
 const app = getApp()
@@ -7,9 +7,23 @@ const search = require('../../utils/search.js')
 
 const FEED_PAGE_SIZE = 20
 
+// F-42 举报原因。**顺序与 key 必须与 cloudfunctions/reportFeed/lib/report.js 的 REASONS 一致**：
+// 前端按下标取 key，后端按 key 查白名单，两边顺序一旦错位，用户选「辱骂」会被记成「广告」。
+// 这种错位不会报错，只会让后台的举报分类静默失真 —— check-sync.js 有断言盯着。
+const REPORT_REASONS = ['spam', 'abuse', 'porn', 'illegal', 'other']
+
+// 按语言取举报原因文案。
+// 单独抽函数而不是内联写 lang.nearby['report_' + k]：本文件里还有
+// `const lang = this.data.lang.nearby` 这种单分区别名（submitReport / onDeleteTap），
+// 静态检查器无法区分作用域，会把整包上的动态取值误判成「键不在分区内」。
+// 参数改叫 pack，语义也更准确：这里要的是整个语言包，不是某个分区。
+function reasonTexts(pack) {
+  return REPORT_REASONS.map(k => pack.nearby['report_' + k])
+}
+
 Page({
   data: {
-    feedType: 'nearby', // nearby=附近所有人, friends=关注的人+自己
+    feedType: 'nearby', // nearby=全站所有人（F-44 前叫「附近」，但没有地理筛选）, friends=关注的人+自己
     list: [],
     loading: true,
     loadingMore: false,
@@ -24,6 +38,7 @@ Page({
     dark: false,
     fontScale: 'md',
     lang: i18n.zh,
+    reportReasons: [],  // F-42：举报原因文案，onShow 里按语言填充，顺序同 REPORT_REASONS
     // 评论面板
     showCommentPanel: false,
     currentRecordId: '',
@@ -41,7 +56,9 @@ Page({
     this.setData({
       dark: app.globalData.darkMode,
       fontScale: app.globalData.fontScale,
-      lang: lang
+      lang: lang,
+      // 举报原因按当前语言重排：切英文后不能还弹中文原因
+      reportReasons: reasonTexts(lang)
     })
     wx.setNavigationBarTitle({ title: lang.nearby.navTitle })
     app.refreshNotificationBadge()
@@ -403,6 +420,68 @@ Page({
       // 无论成功失败都解锁，否则一次网络异常会让这条动态再也点不动
       delete this.likePending[recordId]
     }
+  },
+
+  // F-42：别人的动态 → 「更多」→ 举报
+  //
+  // 为什么不在卡片上直接写「举报」两个字：每条动态都挂着一个举报按钮，整个信息流看起来
+  // 像个举报频道，正常浏览的用户会被持续暗示「这里有问题内容」。用 ⋯ 收起，需要时才出现。
+  // 自己的动态这个位置是「删除」，两者互斥（wx:if / wx:else）。
+  //
+  // 只弹一级 ActionSheet（直接列原因），不套「举报 → 原因」两层：
+  // 云端的 wx.showActionSheet 没有标题参数，套两层时第一级只有孤立的一项「举报」很怪；
+  // 而且 iOS 上连续弹两个 ActionSheet 要等前一个完全收起，得靠 setTimeout 猜时序。
+  onMoreTap(e) {
+    const recordId = e.currentTarget.dataset.id
+    if (!recordId) return
+    wx.showActionSheet({
+      itemList: this.data.reportReasons,
+      success: (res) => {
+        const reason = REPORT_REASONS[res.tapIndex]
+        if (reason) this.submitReport(recordId, reason)
+      },
+      fail: () => {} // 用户取消，不处理
+    })
+  },
+
+  // 提交举报。返回 Promise 便于测试断言真的发了请求
+  submitReport(recordId, reason) {
+    const lang = this.data.lang.nearby
+    // 服务端只回 errCode，中文 msg 不直接展示 —— 英文界面露出中文比报错本身更糟
+    const errMap = {
+      not_found: lang.reportNotFound,
+      self: lang.reportFail,
+      bad_param: lang.reportFail,
+      not_login: lang.reportFail,
+      no_collection: lang.reportUnavailable
+    }
+    wx.showLoading({ title: lang.reporting })
+    return wx.cloud.callFunction({
+      name: 'reportFeed',
+      data: { recordId, reason }
+    }).then(res => {
+      wx.hideLoading()
+      const r = (res && res.result) || {}
+      if (r.code !== 0) {
+        wx.showToast({ title: errMap[r.errCode] || lang.reportFail, icon: 'none' })
+        return
+      }
+      // already = 同一个人重复举报（确定性 _id 撞主键挡下的），不算失败
+      wx.showToast({
+        title: r.already ? lang.reportAlready : lang.reportDone,
+        icon: r.already ? 'none' : 'success'
+      })
+      // 这一票正好凑够阈值 → 后端已把动态隐藏，本地同步移除。
+      // 从 raw 里删再重投影（不是直接改 data.list）：否则清空搜索后这条会「复活」
+      if (r.hidden) {
+        this.raw = (this.raw || []).filter(it => it._id !== recordId)
+        this.applySearch()
+      }
+    }).catch(e => {
+      wx.hideLoading()
+      console.error('举报失败：', e)
+      wx.showToast({ title: lang.reportFail, icon: 'none' })
+    })
   },
 
   // 删除自己的动态

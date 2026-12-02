@@ -196,7 +196,13 @@ function testCloudSource() {
   ok('不再把评论全量拉回内存（旧的 .field({ recordId: true }) 已删除）',
     commentsSrc.indexOf('.field({ recordId: true })') === -1)
   ok('聚合用 .end() 取结果', commentsSrc.indexOf('.end()') >= 0)
-  ok('条件拼在一个对象里（避免连续 where 语义不确定）', /const cond = \{ matched: true \}/.test(src))
+  // 原来断言的是单行字面量 `const cond = { matched: true }`，
+  // F-42 往里加了 hidden 过滤后变成多行对象，断言跟着改成「抠出对象体再查字段」
+  const condBlock = /const cond = \{([\s\S]*?)\n\s{2,6}\}/.exec(src)
+  ok('条件拼在一个对象里（避免连续 where 语义不确定）',
+    !!condBlock && /matched: true/.test(condBlock[1]))
+  ok('F-42：hidden 过滤与 matched 在同一个条件对象里',
+    !!condBlock && /hidden: _\.neq\(true\)/.test(condBlock[1]))
   ok('聚合失败时不影响主流程（有兜底）', /统计评论数失败/.test(src))
 }
 

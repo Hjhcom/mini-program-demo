@@ -27,7 +27,13 @@ exports.main = async (event) => {
   try {
     // 条件一次性拼好再 where：
     // 连续 .where() 是否合并条件依赖 SDK 实现，拼成一个对象没有歧义
-    const cond = { matched: true }
+    const cond = {
+      matched: true,
+      // F-42：被举报达到阈值的动态不再出现（reportFeed 写入 hidden:true）。
+      // 用 neq(true) 而不是 eq(false)：存量记录根本没有 hidden 字段，
+      // $ne 对「字段不存在」判为真，eq(false) 会把它们全部漏掉 —— 那样一上线信息流就空了。
+      hidden: _.neq(true)
+    }
 
     // 关注 tab：只看好友 + 自己
     if (feedType === 'friends') {
