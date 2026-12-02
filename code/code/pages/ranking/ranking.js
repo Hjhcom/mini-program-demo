@@ -11,6 +11,15 @@ function medalOf(rank) {
   return ['🥇', '🥈', '🥉'][rank - 1] || ''
 }
 
+// 称号 id → 显示名。服务端只存 id，名字在中英文案里，
+// 这样切换语言不需要重拉榜单；id 查不到（商品下架）时不渲染空标签。
+function titleNameOf(id, lang) {
+  if (!id) return ''
+  const items = (lang && lang.shop && lang.shop.items) || {}
+  const t = items[id]
+  return (t && t.name) || ''
+}
+
 Page({
   data: {
     tab: 'user',        // 当前 Tab：user 玩家榜 / point 点位榜
@@ -140,6 +149,7 @@ Page({
       rankClass: RANK_CLASS[i.rank] || '',
       rankMedal: i.rank <= 3 ? medalOf(i.rank) : '',
       nickname: nickname,
+      titleName: titleNameOf(i.title, lang), // 已装备称号，未装备为空串
       initial: nickname.charAt(0), // 无头像时的占位字（wxml 里不便做字符串下标）
       avatarUrl: i.avatarUrl || '',
       points: i.points,

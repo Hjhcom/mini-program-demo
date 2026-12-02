@@ -137,6 +137,7 @@ function buildTeamView(team, members, stats, opts) {
       memberId: m._id || m.memberId || '',
       nickname: s.nickname || m.nickname || '',
       avatarUrl: s.avatarUrl || m.avatarUrl || '',
+      title: s.title || '',            // 已装备称号 id，前端查 i18n 拿名字
       isMe: !!meOpenid && m.openid === meOpenid,
       isLeader: !!leader && m.openid === leader,
       todayDone: !!today && days.indexOf(today) >= 0,

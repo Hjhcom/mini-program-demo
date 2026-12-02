@@ -75,6 +75,7 @@
         <view class="member-info">
           <view class="member-name">
             <text class="member-name-text">{{item.nickname}}</text>
+            <text class="tag tag-title" wx:if="{{item.titleName}}">{{item.titleName}}</text>
             <text class="tag tag-me" wx:if="{{item.isMe}}">{{lang.team.meTag}}</text>
             <text class="tag tag-leader" wx:if="{{item.isLeader}}">{{lang.team.leaderTag}}</text>
           </view>

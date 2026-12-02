@@ -199,6 +199,36 @@
   text-overflow: ellipsis;
 }
 
+/* 昵称 + 称号标签同一行：昵称可省略，称号不被压缩 */
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+
+.name-row .rank-name,
+.name-row .me-name {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.rank-title {
+  flex-shrink: 0;
+  padding: 0 10rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid var(--warn);
+  font-size: calc(20rpx * var(--fs));
+  line-height: 1.7;
+  color: var(--warn);
+}
+
+/* 我的卡片是品牌色底，金色描边在蓝底上不清晰，改用白描边 */
+.me-card .rank-title {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: var(--on-brand);
+}
+
 .rank-sub {
   font-size: calc(24rpx * var(--fs));
   color: var(--text-3);

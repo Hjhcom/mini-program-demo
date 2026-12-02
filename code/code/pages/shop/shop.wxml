@@ -33,9 +33,9 @@
       </view>
     </view>
 
-    <!-- 商品 -->
-    <view class="section-title">{{lang.shop.itemsTitle}}</view>
-    <view class="item" wx:for="{{items}}" wx:key="id">
+    <!-- 补签卡 -->
+    <view class="section-title">{{lang.shop.makeupItemsTitle}}</view>
+    <view class="item" wx:for="{{makeupItems}}" wx:key="id">
       <view class="item-icon">🎫</view>
       <view class="item-main">
         <text class="item-name">{{item.name}}</text>
@@ -43,11 +43,36 @@
       </view>
       <view class="item-side">
         <text class="item-cost {{item.affordable ? '' : 'off'}}">{{item.cost}} {{lang.shop.unit}}</text>
-        <view class="item-btn {{item.affordable ? '' : 'off'}} {{busy ? 'busy' : ''}}"
+        <view class="item-btn {{item.affordable ? 'buy' : 'off'}} {{busy ? 'busy' : ''}}"
               catchtap="onRedeem" data-id="{{item.id}}"
               hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
           {{item.affordable ? lang.shop.redeem : lang.shop.notEnough}}
         </view>
+      </view>
+    </view>
+
+    <!-- 称号 -->
+    <view class="section-title">{{lang.shop.titlesTitle}}</view>
+    <view class="hint">{{lang.shop.titleHint}}</view>
+    <view class="item {{item.equipped ? 'item-on' : ''}}" wx:for="{{titleItems}}" wx:key="id">
+      <view class="item-icon">{{item.icon}}</view>
+      <view class="item-main">
+        <view class="title-name-row">
+          <text class="item-name">{{item.name}}</text>
+          <text class="title-on-tag" wx:if="{{item.equipped}}">{{lang.shop.equipped}}</text>
+        </view>
+        <text class="item-desc">{{item.desc}}</text>
+      </view>
+      <view class="item-side">
+        <text class="item-cost {{item.owned || item.affordable ? '' : 'off'}}" wx:if="{{!item.owned}}">{{item.cost}} {{lang.shop.unit}}</text>
+        <view class="item-btn {{item.btnKind}} {{busy ? 'busy' : ''}}"
+              wx:if="{{item.owned}}"
+              catchtap="onEquip" data-id="{{item.id}}"
+              hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{item.btnText}}</view>
+        <view class="item-btn {{item.btnKind}} {{busy ? 'busy' : ''}}"
+              wx:else
+              catchtap="onRedeem" data-id="{{item.id}}"
+              hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{item.btnText}}</view>
       </view>
     </view>
 

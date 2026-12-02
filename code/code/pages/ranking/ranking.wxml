@@ -20,7 +20,10 @@
     <view class="me-card" wx:if="{{me}}" bindtap="onMeTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <view class="me-rank {{me.rankClass}}">{{me.rank}}</view>
       <view class="me-main">
-        <text class="me-name">{{me.nickname}}{{lang.ranking.meTag}}</text>
+        <view class="name-row">
+          <text class="me-name">{{me.nickname}}{{lang.ranking.meTag}}</text>
+          <text class="rank-title" wx:if="{{me.titleName}}">{{me.titleName}}</text>
+        </view>
         <text class="me-sub">{{meSub}}</text>
       </view>
       <view class="me-right">
@@ -42,7 +45,10 @@
         <image class="rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}" />
         <view class="rank-avatar rank-ph" wx:else>{{item.initial}}</view>
         <view class="rank-main">
-          <text class="rank-name">{{item.nickname}}{{item.isMe ? lang.ranking.meTag : ''}}</text>
+          <view class="name-row">
+            <text class="rank-name">{{item.nickname}}{{item.isMe ? lang.ranking.meTag : ''}}</text>
+            <text class="rank-title" wx:if="{{item.titleName}}">{{item.titleName}}</text>
+          </view>
           <text class="rank-sub">{{item.subText}}</text>
         </view>
         <view class="rank-right">

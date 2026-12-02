@@ -1,6 +1,6 @@
 <!-- pages/notifications/notifications.wxml -->
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
-  <image class="page-bg" src="/images/notifications-bg.jpg" mode="aspectFill" />
+  <image class="page-bg" src="/images/notifications-bg.webp" mode="aspectFill" />
   <view class="page-mask"></view>
 
   <view class="content">

@@ -6,7 +6,7 @@
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
 - TabBar：**首页 · 动态 · 消息 · 我的**
-- 27 个页面 · 35 个云函数 · 17 张云数据库集合 · 中英双语 824 条文案
+- 27 个页面 · 35 个云函数 · 18 张云数据库集合 · 中英双语 839 条文案
 
 ---
 
@@ -77,7 +77,7 @@ flowchart TB
     MAP["腾讯地图底图"]
   end
 
-  DB[("云数据库 17 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / favorites / redemptions / makeup_days<br/>teams / team_members<br/>user_badges / reports / sms_codes")]
+  DB[("云数据库 18 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / favorites / redemptions / makeup_days<br/>teams / team_members / user_items<br/>user_badges / reports / sms_codes")]
   CS[("云存储<br/>录音文件 · 打卡照片 · 头像")]
 
   P1 -->|"cloud.callFunction<br/>fileID + 经纬度"| F1
@@ -202,7 +202,7 @@ mini-program-demo/
 | | `getNotifications` | 消息列表 / 全部已读 / 单条删除（共用 `action`） |
 | | `friends` | 邀请码绑定、好友列表 |
 | **收藏/商城** | `favorite` | 点位收藏：状态查询 / 收藏切换 / 我的收藏列表（固定 `_id` 幂等） |
-| | `shop` | 积分商城：余额实时算 / 兑换补签卡 / 补签扣卡（`requestId` 幂等） |
+| | `shop` | 积分商城：余额实时算 / 兑换补签卡 / 补签扣卡 / 称号购买与装备（`requestId` 幂等） |
 | **组队** | `team` | 组队打卡：建队 / 邀请码加入 / 队伍详情 / 退出与队长转移 |
 | **聚合** | `getDashboardData` | 数据大屏一次性聚合（逐段容错，单段失败不影响其它指标） |
 | | `getHeatmap` | 点位热度（当前前端无调用入口，保留备用） |
@@ -214,7 +214,7 @@ mini-program-demo/
 
 ---
 
-## 六、云数据库集合（17 张）
+## 六、云数据库集合（18 张）
 
 | 集合 | 内容 |
 |---|---|
@@ -230,13 +230,14 @@ mini-program-demo/
 | `favorites` | 点位收藏（openid + pointId + 收藏时间，`_id` 为确定性拼接） |
 | `redemptions` | 兑换流水（`_id` = 前端 `requestId`，撞车即视为重复提交） |
 | `makeup_days` | 补签日（openid + dayKey，一天一条，参与连续天数计算） |
+| `user_items` | 称号拥有关系（`_id` = `ui_<openid>_<itemId>`，一人一称号一条）；<br/>装备状态存 `users.title`，排行榜与组队榜直接读 |
 | `teams` | 队伍（队名 + 6 位邀请码 + 队长 openid） |
 | `team_members` | 队员关系（`_id` = `tmem_<teamId>_<openid>`，一人一队） |
 | `user_badges` | 已获得的徽章 |
 | `reports` | 点位举报 |
 | `sms_codes` | 短信验证码 |
 
-> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days`、`teams`、`team_members` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（相关页面会提示「集合未创建」）。
+> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days`、`teams`、`team_members`、`user_items` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（相关页面会提示「集合未创建」）。
 
 ---
 
@@ -245,7 +246,7 @@ mini-program-demo/
 1. **导入工程**：微信开发者工具 → 导入项目 → 目录选 `code/code`（不是仓库根）
 2. **填 AppID**：`project.config.json` 换成自己的小程序 AppID
 3. **选云环境**：`app.js` 中 `cloud.init({ env: 'cloud1-d2gled32od1bdcb02' })` 换成自己的环境 ID
-4. **建集合**：控制台按上表创建 17 个集合（初始可用空集合）
+4. **建集合**：控制台按上表创建 18 个集合（初始可用空集合）
 5. **部署云函数**：`cloudfunctions/` 下每个目录右键「上传并部署：云端安装依赖」
 6. **配置讯飞凭证（必做，只走环境变量）**：云开发控制台 → 云函数 → `voiceCheckin` → 配置 → 环境变量，新增三个键：
 
@@ -260,8 +261,8 @@ mini-program-demo/
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 16 个测试脚本、945 条断言
-node tools/check-i18n.js      # 中英 824 键一致性 + 硬编码扫描
+node tools/test-all.js        # 16 个测试脚本、1005 条断言
+node tools/check-i18n.js      # 中英 839 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -271,7 +272,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 945 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 1005 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、称号 `_id` 幂等与装备校验、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性、明文密钥扫描，五条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）

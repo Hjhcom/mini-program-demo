@@ -277,7 +277,7 @@
 
   <!-- 开启打卡之旅欢迎屏（校园插画背景） -->
   <view class="welcome-mask" wx:if="{{showWelcome}}">
-    <image class="welcome-bg" src="/images/welcome-bg.jpg" mode="aspectFill" />
+    <image class="welcome-bg" src="/images/welcome-bg.webp" mode="aspectFill" />
     <view class="welcome-shade"></view>
 
     <view class="welcome-inner">

@@ -78,7 +78,7 @@ async function fetchMemberStats(openids) {
 
   const uRes = await db.collection('users').where({ openid: _.in(ids) }).limit(100).get()
   uRes.data.forEach(u => {
-    out[u.openid] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '' }
+    out[u.openid] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '', title: u.title || '' }
   })
 
   const agg = await db.collection('records').aggregate()

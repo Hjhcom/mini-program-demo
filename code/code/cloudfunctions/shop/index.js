@@ -1,8 +1,9 @@
-// 云函数：shop —— 积分商城 + 补签
-//  - action=list（默认）：我的积分余额（已获得/已消费）、补签卡数量、商品清单、最近 7 天打卡状态
+// 云函数：shop —— 积分商城 + 补签 + 称号
+//  - action=list（默认）：我的积分余额（已获得/已消费）、补签卡数量、商品清单、最近 7 天打卡状态、已拥有/已装备称号
 //  - action=redeem      ：兑换商品，用 requestId 做幂等键，扣积分并发货
+//  - action=equip       ：装备/卸下称号（itemId 传空串表示卸下）
 //  - action=useMakeup   ：消耗 1 张补签卡补某一天
-// 依赖集合：redemptions（兑换流水）、makeup_days（补签日）、users（makeupCards 字段）、records
+// 依赖集合：redemptions（兑换流水）、makeup_days（补签日）、user_items（称号拥有关系）、users（makeupCards / title）、records
 //
 // ⚠️ 积分不落库：项目里积分是 getRanking 实时算的（避免累加字段写错一次就永久失真），
 //    所以商城的「余额」也必须是算出来的：余额 = 实时获得的积分 - 兑换流水总计。
@@ -43,12 +44,13 @@ exports.main = async (event) => {
   try {
     if (action === 'list') return await listAll(OPENID, todayKey)
     if (action === 'redeem') return await redeem(OPENID, event)
+    if (action === 'equip') return await equip(OPENID, event)
     if (action === 'useMakeup') return await useMakeup(OPENID, event, todayKey)
     return { code: -1, msg: '未知操作' }
   } catch (e) {
     console.error('shop 云函数失败：', e)
     if (isMissingCollection(e)) {
-      return { code: -2, msg: '商城集合未创建，请在云开发控制台新建 redemptions 与 makeup_days 集合' }
+      return { code: -2, msg: '商城集合未创建，请在云开发控制台新建 redemptions、makeup_days 与 user_items 集合' }
     }
     return { code: -1, msg: '操作失败：' + (e.errMsg || e.message) }
   }
@@ -56,14 +58,14 @@ exports.main = async (event) => {
 
 // ============ 列表 ============
 async function listAll(openid, todayKey) {
-  const earned = await earnedPoints(openid)
-  const spent = await spentPoints(openid)
-  const cards = await myCards(openid)
-
   const sinceKey = shop.addDays(todayKey, -(shop.RECENT_DAYS - 1))
-  const [doneSet, madeupSet] = await Promise.all([
+  const [earned, spent, cards, doneSet, madeupSet, titleState] = await Promise.all([
+    earnedPoints(openid),
+    spentPoints(openid),
+    myCards(openid),
     doneDays(openid, sinceKey),
-    madeupDays(openid, sinceKey)
+    madeupDays(openid, sinceKey),
+    myTitleState(openid)
   ])
 
   return {
@@ -74,7 +76,43 @@ async function listAll(openid, todayKey) {
     balance: shop.balanceOf(earned, spent),
     cards,
     items: shop.ITEMS,
+    titles: shop.TITLES,
+    myTitles: titleState.owned,
+    equippedTitle: titleState.title,
     days: shop.recentDays(todayKey, doneSet, madeupSet)
+  }
+}
+
+// 我拥有的称号 + 当前装备的称号
+// user_items 集合没建时不报错：称号只是增值功能，不该连累补签卡和补签列表。
+async function myTitleState(openid) {
+  let owned = []
+  try {
+    const res = await db.collection('user_items')
+      .where({ openid: openid })
+      .field({ itemId: true })
+      .limit(50)
+      .get()
+    owned = shop.ownedTitleIds(res.data)
+  } catch (e) {
+    if (!isMissingCollection(e)) throw e
+    console.warn('user_items 集合未创建，称号功能暂不可用')
+  }
+  return { owned: owned, title: await myEquippedTitle(openid) }
+}
+
+async function myEquippedTitle(openid) {
+  try {
+    const res = await db.collection('users')
+      .where({ openid: openid })
+      .field({ title: true })
+      .limit(1)
+      .get()
+    const id = String((res.data && res.data[0] && res.data[0].title) || '')
+    // 商品下架 / id 被改过时按「未装备」处理，避免前端渲染一个查不到名字的空标签
+    return shop.itemById(id) ? id : ''
+  } catch (e) {
+    return ''
   }
 }
 
@@ -85,6 +123,17 @@ async function redeem(openid, event) {
 
   const requestId = shop.normalizeRequestId(event.requestId)
   if (!requestId) return { code: -1, msg: '请求标识无效，请重试' }
+
+  // 称号是一次性商品：已拥有时直接返回，绝不进入扣分流程。
+  // 前端重复点「购买」很常见，靠 requestId 只能挡同一秒的连点，挡不住「明天再点一次」。
+  if (item.type === 'title') {
+    const owned = await db.collection('user_items').doc(shop.itemDocId(openid, item.id))
+      .get().catch(() => null)
+    if (owned && owned.data) {
+      const [e, s] = await Promise.all([earnedPoints(openid), spentPoints(openid)])
+      return { code: 0, alreadyOwned: true, balance: shop.balanceOf(e, s), cards: await myCards(openid) }
+    }
+  }
 
   const earned = await earnedPoints(openid)
   const spent = await spentPoints(openid)
@@ -126,12 +175,84 @@ async function redeem(openid, event) {
     }
   }
 
+  // 发货：称号写 user_items（_id 确定，天然一人一条）
+  if (item.type === 'title') {
+    try {
+      await db.collection('user_items').add({
+        data: {
+          _id: shop.itemDocId(openid, item.id),
+          openid: openid,
+          itemId: item.id,
+          type: 'title',
+          createTime: db.serverDate()
+        }
+      })
+    } catch (e) {
+      if (isDuplicateId(e)) {
+        // 并发下两个请求都过了前置检查：后到的撞主键 → 删掉刚占的流水，积分自动退回
+        try {
+          await db.collection('redemptions').doc(requestId).remove()
+        } catch (e2) {
+          console.error('回滚称号流水失败，需人工核查：', requestId, e2)
+        }
+        const [e1, s1] = await Promise.all([earnedPoints(openid), spentPoints(openid)])
+        return { code: 0, alreadyOwned: true, balance: shop.balanceOf(e1, s1), cards: await myCards(openid) }
+      }
+      throw e
+    }
+  }
+
   return {
     code: 0,
     duplicate: false,
     balance: shop.balanceOf(balance, item.cost),
     cards: await myCards(openid)
   }
+}
+
+// ============ 装备称号 ============
+// 装备状态存在 users.title（排行榜 / 组队榜本来就查 users，顺带就有，不用二次查询）；
+// 拥有关系存在 user_items。两处不一致时以「拥有」为准，没拥有的一律不许装备。
+async function equip(openid, event) {
+  const itemId = String(event.itemId == null ? '' : event.itemId).trim()
+
+  // 卸下不需要查拥有关系
+  if (itemId === '') {
+    await db.collection('users').where({ openid: openid }).update({ data: { title: '' } })
+    return { code: 0, equippedTitle: '' }
+  }
+
+  let owned = []
+  try {
+    const res = await db.collection('user_items')
+      .where({ openid: openid })
+      .field({ itemId: true })
+      .limit(50)
+      .get()
+    owned = shop.ownedTitleIds(res.data)
+  } catch (e) {
+    if (isMissingCollection(e)) {
+      return { code: -2, msg: '称号功能还没启用，请在云开发控制台新建 user_items 集合' }
+    }
+    throw e
+  }
+
+  const chk = shop.equipable(itemId, owned)
+  if (!chk.ok) {
+    return {
+      code: -1,
+      reason: chk.reason,
+      msg: chk.reason === 'NOT_OWNED' ? '还没有这个称号' : '称号不存在'
+    }
+  }
+
+  const upd = await db.collection('users').where({ openid: openid }).update({
+    data: { title: chk.itemId }
+  })
+  if (!upd.stats || upd.stats.updated === 0) {
+    return { code: -1, msg: '账号信息异常，请重新登录后再试' }
+  }
+  return { code: 0, equippedTitle: chk.itemId }
 }
 
 // ============ 补签 ============

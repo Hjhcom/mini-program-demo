@@ -161,6 +161,7 @@ async function userBoard(OPENID, period) {
       rank: rank,
       nickname: u.nickname || '神秘玩家',
       avatarUrl: u.avatarUrl || '', // 空串 → 前端显示昵称首字占位
+      title: u.title || '',         // 已装备称号 id（前端查 i18n 拿名字），未装备为空串
       points: e.points,
       successTimes: e.s.successTimes,
       pointCount: e.s.pointCount,
@@ -223,7 +224,7 @@ async function fetchUsers(openids) {
 
   const uRes = await db.collection('users')
     .where({ openid: db.command.in(uniq) })
-    .field({ openid: true, nickname: true, avatarUrl: true }) // openid 仅服务端映射用，出参剥掉
+    .field({ openid: true, nickname: true, avatarUrl: true, title: true }) // openid 仅服务端映射用，出参剥掉
     .get()
 
   // users.avatarUrl 存的是云存储 fileID（cloud://…），<image> 不能直接渲染 → 换临时链接
@@ -244,7 +245,7 @@ async function fetchUsers(openids) {
   }
 
   uRes.data.forEach(u => {
-    map[u.openid] = { nickname: u.nickname || '', avatarUrl: urlMap[u.avatarUrl] || '' }
+    map[u.openid] = { nickname: u.nickname || '', avatarUrl: urlMap[u.avatarUrl] || '', title: u.title || '' }
   })
   return map
 }

@@ -78,12 +78,20 @@ Page({
       })
   },
 
+  // 称号 id → 显示名（与排行榜同一套：服务端只存 id，名字在中英文案里）
+  titleNameOf(id) {
+    if (!id) return ''
+    const items = (this.data.lang && this.data.lang.shop && this.data.lang.shop.items) || {}
+    return (items[id] && items[id].name) || ''
+  },
+
   // 云端只给结构化数据，文案拼装放这里：切语言时能就地重算，不用重新请求
   decorate(team) {
     const t = this.data.lang.team
     const members = (team.members || []).map(m => ({
       ...m,
       avatarText: (m.nickname || '').charAt(0) || '?',
+      titleName: this.titleNameOf(m.title),
       totalText: i18n.format(t.memberTotal, { n: m.total })
     }))
     const pct = team.memberCount > 0

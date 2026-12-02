@@ -281,6 +281,11 @@
   background: rgba(212, 160, 23, 0.16);
   color: var(--warn);
 }
+/* 称号：可购买的身份标识，用中性底跟「我」「队长」两个状态标签区分开 */
+.tag-title {
+  background: var(--brand-weak);
+  color: var(--text-2);
+}
 .member-meta {
   margin-top: 8rpx;
   font-size: calc(22rpx * var(--fs));
