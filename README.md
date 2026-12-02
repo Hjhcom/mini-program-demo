@@ -162,6 +162,9 @@ mini-program-demo/
 │   ├── test-clean-voice.js     # 录音过期清理与分片
 │   ├── test-geo.js             # 前端距离/附近筛选
 │   ├── test-guard.js           # 防作弊 300m 边界 / UTC+8 dayKey / 任务豁免
+│   ├── test-idempotency.js     # 打卡幂等键 ck_openid_point_dayKey
+│   ├── test-voice-audio.js     # 讯飞 WAV 剥头 / 1280B 分片 / 自适应超时
+│   ├── test-invite.js          # 邀请码时序（未登录不吞码 / 登录后补绑）
 │   ├── check-i18n.js           # 中英键一致性 + 页面硬编码扫描
 │   ├── check-json.js           # 全部 json 合法性
 │   ├── check-require.js        # 云函数 require 路径可达性
