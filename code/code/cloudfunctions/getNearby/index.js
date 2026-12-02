@@ -3,20 +3,31 @@
 //  - feedType=nearby（默认）：所有人最近的成功打卡记录，按时间倒序
 //  - feedType=friends：只看好友 + 自己的动态
 // 出参白名单：不回传 openid，只给前端展示需要的字段；isMine 标识是否为本人动态
+//
+// F-40 两处分页/统计修正：
+//  1. 分页从 skip 改成游标（keyset）。skip 的偏移量是「从最新往下数第 N 条」，
+//     翻页途中只要有人发新动态，整体位置就后移，会翻出重复条目；有人删则漏条。
+//     游标只依赖「上一页最后一条的 createTime」，插入删除都不影响已翻过的范围。
+//  2. 评论数改用聚合分组统计。原来是把这页所有评论 .get() 回来在内存里数，
+//     但云函数端 .get() 默认只回 100 条，一页 20 条动态的评论加起来超过 100 条就静默少算。
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
+const _ = db.command
+const $ = db.command.aggregate
 
 const PAGE_SIZE = 20
 
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
   const feedType = event.feedType === 'friends' ? 'friends' : 'nearby'
-  // F1：分页偏移量，前端上拉加载更多时传已加载条数
-  const skip = Math.max(0, Number(event.skip) || 0)
+  // 游标：上一页最后一条的 createTime（毫秒时间戳），0/缺省表示第一页
+  const cursor = Number(event.cursor) || 0
 
   try {
-    let query = db.collection('records').where({ matched: true })
+    // 条件一次性拼好再 where：
+    // 连续 .where() 是否合并条件依赖 SDK 实现，拼成一个对象没有歧义
+    const cond = { matched: true }
 
     // 关注 tab：只看好友 + 自己
     if (feedType === 'friends') {
@@ -27,13 +38,16 @@ exports.main = async (event) => {
         .get()
       const openids = friendRes.data.map(f => f.friendOpenid)
       openids.push(OPENID) // 自己也看得到自己的动态
-      query = query.where({ openid: db.command.in(openids) })
+      cond.openid = _.in(openids)
     }
 
-    // 1. 查记录
-    const res = await query
+    // 游标条件：严格小于上一页最后一条的时间（倒序往前取）
+    if (cursor > 0) cond.createTime = _.lt(new Date(cursor))
+
+    // 1. 查记录（不再用 skip）
+    const res = await db.collection('records')
+      .where(cond)
       .orderBy('createTime', 'desc')
-      .skip(skip)
       .limit(PAGE_SIZE)
       .get()
 
@@ -45,7 +59,7 @@ exports.main = async (event) => {
     // 2. 批量查用户昵称头像
     const openids = [...new Set(res.data.map(r => r.openid))]
     const userRes = await db.collection('users')
-      .where({ openid: db.command.in(openids) })
+      .where({ openid: _.in(openids) })
       .field({ openid: true, nickname: true, avatarUrl: true })
       .get()
 
@@ -57,19 +71,21 @@ exports.main = async (event) => {
       }
     })
 
-    // 3. 批量查评论数
+    // 3. 批量查评论数：聚合分组，不受 .get() 的 100 条上限影响
     const recordIds = res.data.map(r => r._id)
     let commentMap = {}
     try {
-      const commentRes = await db.collection('comments')
-        .where({ recordId: db.command.in(recordIds) })
-        .field({ recordId: true })
-        .get()
-      commentRes.data.forEach(c => {
-        commentMap[c.recordId] = (commentMap[c.recordId] || 0) + 1
+      const aggRes = await db.collection('comments')
+        .aggregate()
+        .match({ recordId: _.in(recordIds) })
+        .group({ _id: '$recordId', n: $.sum(1) })
+        .end()
+      ;(aggRes.list || []).forEach(g => {
+        commentMap[g._id] = g.n
       })
     } catch (e) {
       // comments 集合不存在时评论数都是 0
+      console.error('统计评论数失败：', e)
     }
 
     // 4. 组装出参

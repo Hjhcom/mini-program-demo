@@ -25,7 +25,8 @@ const TESTS = [
   'test-shop.js',          // F-34/F-37 积分商城：余额/补签边界/幂等键/积分同源/称号三态与装备
   'test-team.js',          // F-35 组队打卡：邀请码字符集/成员 _id 幂等/队长继任/今日判定/出参白名单
   'test-secret-guard.js',  // F-36 凭证安全：环境变量读取/签名格式/全仓（含文档）密钥扫描
-  'test-sec.js'            // F-38 内容安全：服务端闸门降级策略/超长不截断/三份拷贝一致/写库顺序
+  'test-sec.js',           // F-38 内容安全：服务端闸门降级策略/超长不截断/三份拷贝一致/写库顺序
+  'test-feed.js'           // F-40 动态流：失败态不伪装空态/重试真发请求/游标分页去重/评论数走聚合
 ]
 
 let passed = 0
@@ -60,7 +61,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 1053 条）')
+  console.log('  断言总数：见上方各脚本末行（新增用例后不再写死数字，避免每次都要改这里）')
   console.log('==========================================')
   process.exit(0)
 } else {

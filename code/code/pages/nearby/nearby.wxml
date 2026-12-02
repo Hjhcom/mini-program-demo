@@ -31,6 +31,16 @@
     <text>{{lang.nearby.loading}}</text>
   </view>
 
+  <!-- 首屏加载失败：单独一态，不能和「还没有动态」共用，否则网络挂了也显示「成为第一个打卡的人」 -->
+  <view class="empty" wx:elif="{{loadFailed}}">
+    <view class="empty-illus">
+      <text class="empty-illus-icon">😕</text>
+    </view>
+    <text class="empty-text">{{lang.nearby.loadFail}}</text>
+    <text class="empty-sub">{{lang.nearby.loadFailSub}}</text>
+    <view class="empty-btn" bindtap="onRetryLoad" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.retryLoad}}</view>
+  </view>
+
   <!-- 搜索无结果（与「一条动态都没有」分开，否则用户以为列表坏了） -->
   <view class="empty" wx:elif="{{noMatch}}">
     <view class="empty-illus">
@@ -128,7 +138,12 @@
       <view class="comment-panel-close" bindtap="closeCommentPanel" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
     </view>
     <scroll-view class="comment-list" scroll-y bindscrolltolower="loadMoreComments">
-      <view class="comment-empty" wx:if="{{commentList.length === 0}}">
+      <!-- 评论加载失败：不能显示成「还没有评论」 -->
+      <view class="comment-empty" wx:if="{{commentFailed}}">
+        <text class="comment-empty-text">{{lang.nearby.commentFail}}</text>
+        <view class="comment-retry" bindtap="onRetryComments" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.commentRetry}}</view>
+      </view>
+      <view class="comment-empty" wx:elif="{{commentList.length === 0}}">
         {{lang.nearby.commentEmpty}}
       </view>
       <view class="comment-item" wx:for="{{commentList}}" wx:key="_id">

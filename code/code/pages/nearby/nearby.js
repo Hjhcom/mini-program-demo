@@ -15,6 +15,7 @@ Page({
     loadingMore: false,
     hasMore: false,
     isEmpty: false,
+    loadFailed: false,  // F-40：首屏加载失败（与「一条都没有」必须分开）
     keyword: '',        // 搜索关键词
     searching: false,   // 是否处于搜索态
     noMatch: false,     // 搜索无结果（与「一条动态都没有」区分开）
@@ -29,7 +30,8 @@ Page({
     commentList: [],
     commentText: '',
     commentHasMore: false,
-    commentLoadingMore: false
+    commentLoadingMore: false,
+    commentFailed: false // F-40：评论加载失败（同样不能伪装成「还没有评论」）
   },
 
   onShow() {
@@ -96,14 +98,18 @@ Page({
   },
 
   async fetchList(reset) {
-    // 分页偏移量必须按「已加载的原始条数」算：
-    // data.list 是过滤后的视图，搜索时它比 raw 短，拿它当 skip 会重复拉同一页
-    const skip = reset ? 0 : (this.raw || []).length
-    this.setData(reset ? { loading: true } : { loadingMore: true })
+    // F-40：分页从 skip 改为游标。传「上一页最后一条的 createTime」，服务端取严格早于它的 20 条。
+    // 原来的 skip 是「从最新往下数第 N 条」：翻页途中有人发动态，整体位置后移 → 翻出重复条目；
+    // 有人删动态 → 漏条。游标只认时间，插入与删除都不影响已翻过的范围。
+    const prev = this.raw || []
+    const cursor = (reset || !prev.length)
+      ? 0
+      : (new Date(prev[prev.length - 1].createTime).getTime() || 0)
+    this.setData(reset ? { loading: true, loadFailed: false } : { loadingMore: true })
     try {
       const res = await wx.cloud.callFunction({
         name: 'getNearby',
-        data: { feedType: this.data.feedType, skip }
+        data: { feedType: this.data.feedType, cursor }
       })
       if (res.result && res.result.code === 0) {
         const rawList = res.result.list || []
@@ -132,11 +138,23 @@ Page({
           highlight: false
         }))
         // raw = 已加载的全部动态（分页真相源）；data.list 只是它在关键词下的投影。
-        // 分开存的原因：搜索不能破坏分页（否则翻页 skip 会错、清空搜索后数据也没了）。
-        this.raw = reset ? mapped : (this.raw || []).concat(mapped)
+        // 分开存的原因：搜索不能破坏分页（否则游标会错、清空搜索后数据也没了）。
+        //
+        // 游标分页的兜底去重：同一毫秒内的两条动态正好落在页边界时，可能被两页都取到，
+        // 也防止云端抖动重复返回。按 _id 剔除，宁可少一条重排也不让用户看到重复卡片。
+        const base = reset ? [] : prev
+        const seen = {}
+        base.forEach(it => { seen[it._id] = true })
+        const fresh = mapped.filter(it => {
+          if (seen[it._id]) return false
+          seen[it._id] = true
+          return true
+        })
+        this.raw = base.concat(fresh)
         this.setData({
           loading: false,
           loadingMore: false,
+          loadFailed: false,
           hasMore: !!res.result.hasMore
         })
         this.applySearch()
@@ -147,13 +165,26 @@ Page({
       }
     } catch (e) {
       console.error('动态加载失败：', e)
-      wx.showToast({ title: this.data.lang.nearby.loadFail, icon: 'none' })
+      // 首屏失败必须走独立的失败态：原来这里只把 isEmpty 置 true，页面会显示
+      // 「还没有打卡动态，成为第一个打卡的人吧」——把「网络挂了」伪装成「没人发」，
+      // 而且没有任何重试入口，用户只能退出去再进来。
+      const firstPageFailed = reset && (this.raw || []).length === 0
       this.setData({
         loading: false,
         loadingMore: false,
-        isEmpty: this.data.list.length === 0
+        loadFailed: firstPageFailed,
+        isEmpty: firstPageFailed ? false : this.data.list.length === 0
       })
+      // 首屏已有整屏失败态，不再叠一个 toast；上拉失败保留现有列表，用轻提示告知
+      if (!firstPageFailed) {
+        wx.showToast({ title: this.data.lang.nearby.loadMoreFail, icon: 'none' })
+      }
     }
+  },
+
+  // F-40：失败态的重试按钮（返回 Promise，便于测试断言真的发出了请求）
+  onRetryLoad() {
+    return this.fetchList(true)
   },
 
   // 按关键词过滤已加载的动态，生成渲染用的 list
@@ -342,6 +373,7 @@ Page({
       commentText: '',
       commentHasMore: false,
       commentLoadingMore: false,
+      commentFailed: false,
       replyTarget: null
     })
     await this.loadComments(true)
@@ -370,15 +402,23 @@ Page({
         this.setData({
           commentList: reset ? mapped : this.data.commentList.concat(mapped),
           commentHasMore: !!res.result.hasMore,
-          commentLoadingMore: false
+          commentLoadingMore: false,
+          commentFailed: false
         })
       } else {
-        this.setData({ commentLoadingMore: false })
+        this.setData({ commentLoadingMore: false, commentFailed: reset })
       }
     } catch (e) {
       console.error('加载评论失败：', e)
-      this.setData({ commentLoadingMore: false })
+      // 原来这里只打日志，面板照旧显示「还没有评论，来抢沙发」——
+      // 用户以为这动态没人评论，实际是请求失败了
+      this.setData({ commentLoadingMore: false, commentFailed: reset })
     }
+  },
+
+  // F-40：评论加载失败后的重试
+  onRetryComments() {
+    return this.loadComments(true)
   },
 
   // 评论面板内上拉加载更多

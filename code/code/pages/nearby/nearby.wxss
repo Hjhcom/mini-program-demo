@@ -408,6 +408,16 @@
   color: var(--text-3);
 }
 
+/* 评论加载失败时的重试按钮：描边式，比主按钮弱，避免在面板里过分抢眼 */
+.comment-retry {
+  margin-top: 24rpx;
+  padding: 12rpx 40rpx;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
+  border: 2rpx solid var(--brand);
+  border-radius: 999rpx;
+}
+
 /* 评论弹层 */
 .comment-mask {
   position: fixed;

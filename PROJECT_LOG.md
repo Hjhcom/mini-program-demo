@@ -1,7 +1,7 @@
 # 项目日志（Project Log）
 
 > 本文件是项目**唯一的日志**：原先散在 `PROJECT-LOG/2026-10-26.md` 与工作记录里的内容已全部并入，按时间重排。
-> 记录范围 2026-09-27 ~ 2026-12-02，共 32 条；功能编号 F-01~F-39 对应 README「后续计划」。
+> 记录范围 2026-09-27 ~ 2026-12-02，共 33 条；功能编号 F-01~F-40 对应 README「后续计划」。
 
 ## 目录
 
@@ -33,7 +33,7 @@
 - 11-10 · 全项目代码审查（P0~P3 风险清单）
 - 11-10 · F-24 打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权
 
-**2026-12**（15 条）
+**2026-12**（16 条）
 
 - 12-02 · F-25 UI 一致性修补 A 包
 - 12-02 · F-26 设计系统 B 包：主题变量化与原生配色跟随
@@ -50,6 +50,7 @@
 - 12-02 · F-37 商城称号（购买/装备/榜单展示）+ 四张背景图转 WebP
 - 12-02 · F-38 内容安全下沉到服务端（msgSecCheck 闸门 + 降级放行策略）
 - 12-02 · F-39 上线前兜底加固（404 兜底 / 列表图懒加载 / 每日提醒触发器）
+- 12-02 · F-40 动态流三处静默错误（失败伪装空态 / 评论数 100 条截断 / 偏移分页重复）
 
 ---
 
@@ -1401,6 +1402,87 @@ onPageNotFound: function (res) {
 - `sendDailyReminder` 除了「上传并部署」，还要**单独点「上传触发器」**。只传代码不会带触发器，config.json 改了也一样。
 - 触发器生效后可以用「云开发控制台 → 云函数 → sendDailyReminder → 测试」手动跑一次验证，返回里看 `needRemind` 和 `sent` 两个数。
 
+### 2026-12-02 · F-40 动态流的三处静默错误
+
+动态功能本身是完整的（双 tab、搜索、点赞、评论、回复、举报缺失另算），但有三个地方**不报错、
+不崩溃、只是数字和状态是错的**。这类问题开发期永远看不到：数据不够多，网络也一直好。
+
+#### 1. 加载失败被渲染成「还没有动态」
+
+`nearby.js` 的 catch 里原本是：
+
+```js
+this.setData({ loading: false, loadingMore: false, isEmpty: this.data.list.length === 0 })
+```
+
+首屏请求失败时 list 是空的，于是 `isEmpty = true`，页面渲染「还没有打卡动态，成为第一个打卡的人吧」。
+**服务器挂了，用户以为全站没人发动态**，而且没有任何重试入口，只能退出去重进。评论区是同一个毛病：
+`loadComments` 失败只 `console.error`，面板照旧显示「还没有评论，来抢沙发」。
+
+改法是把「空」和「错」拆成两个状态：
+
+- 新增 `loadFailed`，模板里**排在 `isEmpty` 之前**（顺序错了等于没改）
+- 失败态给一个「重新加载」按钮，走 `onRetryLoad()` → `fetchList(true)`
+- **首屏失败不叠 toast**：整屏已经有失败态了，再弹一条只是噪音；上拉失败才用 toast，
+  因为那时列表还在，需要轻提示。原来不分场景一律弹 `loadFail`，上拉失败时说「动态加载失败」也不准确
+- 评论面板同理，加 `commentFailed` + `onRetryComments()`
+
+两个重试方法都 `return` 了 Promise，测试才能断言「真的又发了请求」，而不是只改了个布尔值。
+
+#### 2. 评论数超过 100 条就静默封顶
+
+`getNearby` 原来把这一页所有评论 `.get()` 回来，在内存里数：
+
+```js
+const commentRes = await db.collection('comments')
+  .where({ recordId: _.in(recordIds) }).field({ recordId: true }).get()
+```
+
+**云函数端 `.get()` 默认只返回 100 条、最大 1000 条**，这里没有 `limit`。一页 20 条动态的评论加起来
+超过 100 条，多出来的就不再计入；单条热门动态超过 100 条评论，数字永远停在 100。
+
+改成聚合分组，聚合不受这个上限约束：
+
+```js
+const aggRes = await db.collection('comments')
+  .aggregate()
+  .match({ recordId: _.in(recordIds) })
+  .group({ _id: '$recordId', n: $.sum(1) })
+  .end()
+```
+
+**为什么不在 `records` 上维护 `commentCount` 字段？** 那样每次读只拿一个数字，确实更省。但存量记录
+没有这个字段，得写一次性刷数据的脚本，而且 `addComment` / `deleteComment` / 删动态三处都要同步增减，
+少一处就永久偏移。聚合是一次查询、无状态、对存量数据天然正确，先上这个。
+
+#### 3. 偏移分页会翻出重复卡片
+
+原来用 `skip + limit`。`skip` 的含义是「从最新往下数第 N 条」——翻页途中只要有人发新动态，
+整个列表往后挪一位，第 2 页会重复返回第 1 页的最后一条；有人删动态则反过来漏条。
+数据少、发布频率低时看不出来，热闹起来就会有人问「这条我怎么看了两遍」。
+
+改成游标（keyset）：前端传**上一页最后一条的 `createTime` 毫秒数**，服务端查 `createTime < cursor`。
+
+- 传**毫秒数字**而不是 Date 对象：Date 过 `callFunction` 序列化后各端拿到的形态不完全一致，
+  数字没有歧义
+- 条件**拼成一个对象再 `where`**：连续 `.where()` 是否合并条件依赖 SDK 实现，拼对象不依赖
+- 前端仍按 `_id` 去重兜底：同一毫秒的两条正好落在页边界时可能两页都取到。宁可前端多几行，
+  也不让用户看到两张一模一样的卡片
+
+#### 验证
+
+- 新增 `tools/test-feed.js` **30 条**：首屏失败态（`loadFailed` 真、`isEmpty` 假、不叠 toast）、
+  重试真的重发请求、上拉失败保留列表且提示用的是 `loadMoreFail`、评论失败态与重试、
+  `getNearby` 源码断言（不再有 `.skip(`、游标用 `_.lt(new Date(cursor))`、评论统计走 `aggregate + group`、
+  旧的 `.field({ recordId: true })` 已删除）、模板断言（`loadFailed` 必须排在 `isEmpty` 之前）
+- `test-search.js` 的 7.2 从「skip = 40」改写为「游标 = 第 40 条的时间」，另加 7.3 去重用例
+- 全量 **18 脚本 / 1089 断言**；`check-i18n` **848 键**、`check-json`、`check-require`、`check-sync` 全绿
+
+#### 部署
+
+`getNearby` 必须重传——分页入参从 `skip` 变成 `cursor`，**前后端要同时生效**。只传前端会一直传 `cursor`、
+老云函数只认 `skip`，症状是「上拉永远返回第一页」。
+
 ## 后续计划
 > 待补充：以下为基于当前进度的建议项，请按团队实际安排更新。
 
@@ -1434,6 +1516,7 @@ onPageNotFound: function (res) {
 - [x] 全局搜索（F-32：点位列表按名称/咒语过滤并高亮，动态流按昵称/正文/打卡点/咒语过滤；纯前端过滤，不新增集合、不部署云函数）
 - [x] 积分商城 + 补签卡（F-34：`shop` 云函数 `list`/`redeem`/`useMakeup`，余额 = 实时积分 − 兑换流水，`requestId` 幂等；补签只写 `makeup_days` 不污染 records）
 - [x] 商城称号（F-37：`shop` 加 `equip` action 与 `title` 商品，`user_items` 存拥有关系、`users.title` 存装备态；排行榜/组队榜展示，买完自动装备）
+- [x] 动态流静默错误修正（F-40：失败态与空态分离 + 重试入口、评论数改聚合分组（原 `.get()` 100 条截断）、分页改游标避免翻页重复）
 - [x] 上线前兜底加固（F-39：`onPageNotFound`/`onError` 全局兜底、11 处列表图 `lazy-load`、`sendDailyReminder` 补 nightly 触发器；`check-json` 扩展为校验全部云函数 config.json 与触发器结构）
 - [x] 内容安全下沉服务端（F-38：`publishFeed`/`addComment`/`createPoint` 写库前过 `msgSecCheck`，`lib/sec.js` 三份字节一致；异常降级放行、超长拒绝不截断）
 - [x] 组队打卡（F-35：`team` 云函数 `create`/`join`/`preview`/`mine`/`leave`/`rename`，`teams` + `team_members` 两集合，成员 `_id` 确定性拼接保证一人一队；今日进度用聚合 `addToSet(dayKey)` 实时算，不落字段）

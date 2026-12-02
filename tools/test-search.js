@@ -4,7 +4,7 @@
 // 为什么必须测：
 //   1. 搜索是「自己改自己视图」的逻辑，过滤错了不会抛异常，只会静默少几条/多几条；
 //   2. 动态流把「已加载的全部动态（raw）」与「过滤后的视图（list）」分开了，
-//      分页 skip 必须按 raw 算 —— 写成 data.list.length 会重复拉同一页，肉眼很难发现；
+//      分页游标必须按 raw 的最后一条算 —— 写成 data.list 的最后一条会拿错时间点；
 //   3. 「搜索无结果」与「一条动态都没有」是两个状态，混用一个 isEmpty 就会出现
 //      「搜了个错词，页面提示你还没发过动态」这种明显不对的文案。
 const path = require('path')
@@ -239,21 +239,63 @@ nb.data.keyword = ''
 nb.applySearch()
 ok('清空搜索后点赞状态不丢', nb.data.list.filter(x => x._id === 'f1')[0].likesCount === 5)
 
-// 7.2 分页 skip 必须按 raw 条数算（不受过滤影响）
-console.log('\n[7.2] 分页偏移')
+// 7.2 分页游标必须取自「已加载的原始列表最后一条」（F-40：skip → 游标）
+console.log('\n[7.2] 分页游标')
 {
-  nb.raw = new Array(40).fill(0).map((_, i) => ({ _id: 'x' + i, type: 'text', content: 'c' + i, nickname: 'n' }))
+  const t0 = Date.UTC(2026, 11, 1, 10, 0, 0)
+  nb.raw = new Array(40).fill(0).map((_, i) => ({
+    _id: 'x' + i, type: 'text', content: 'c' + i, nickname: 'n',
+    createTime: t0 - i * 60000   // 倒序：x0 最新
+  }))
   nb.data.list = []
   nb.data.keyword = '文萃'
   nb.data.feedType = 'nearby'
   nb.data.loading = false
-  let skip = null
+  let payload = null
   global.wx.cloud.callFunction = opts => {
-    skip = opts.data.skip
+    if (opts.name === 'getNearby') payload = opts.data
     return Promise.resolve({ result: { code: 0, list: [], hasMore: false } })
   }
   nb.fetchList(false).then(() => {
-    ok('已加载 40 条时 skip = 40（不是过滤后的 0）', skip === 40)
+    ok('翻页不再传 skip', payload && payload.skip === undefined)
+    ok('翻页传游标 cursor', payload && typeof payload.cursor === 'number')
+    ok('游标 = 已加载 40 条中最后一条的时间', payload.cursor === t0 - 39 * 60000)
+    return nb.fetchList(true)
+  }).then(() => {
+    ok('第一页游标为 0（不带时间条件）', payload.cursor === 0)
+    checkDedupe()
+  })
+}
+
+// 7.3 同一毫秒落在页边界时会两页都取到，前端要按 _id 去重
+function checkDedupe() {
+  console.log('\n[7.3] 游标翻页去重')
+  const t0 = Date.UTC(2026, 11, 1, 10, 0, 0)
+  nb.raw = [
+    { _id: 'a', type: 'text', content: 'A', nickname: 'n', createTime: t0 },
+    { _id: 'b', type: 'text', content: 'B', nickname: 'n', createTime: t0 - 1000 }
+  ]
+  nb.data.list = []
+  nb.data.keyword = ''
+  global.wx.cloud.callFunction = opts => {
+    if (opts.name === 'getNearby') {
+      // 服务端把上一页最后一条 b 又返回了一次，再加一条新的 c
+      return Promise.resolve({
+        result: {
+          code: 0, hasMore: false,
+          list: [
+            { _id: 'b', type: 'text', content: 'B', nickname: 'n', createTime: t0 - 1000 },
+            { _id: 'c', type: 'text', content: 'C', nickname: 'n', createTime: t0 - 2000 }
+          ]
+        }
+      })
+    }
+    return Promise.resolve({ result: { code: 0, list: [], hasMore: false } })
+  }
+  nb.fetchList(false).then(() => {
+    ok('重复返回的条目被剔除（不出现两张一样的卡片）', nb.raw.length === 3)
+    ok('raw 里没有重复 _id', new Set(nb.raw.map(x => x._id)).size === 3)
+    ok('新条目照常追加', nb.raw[2]._id === 'c')
     checkPendingHighlight()
   })
 }
