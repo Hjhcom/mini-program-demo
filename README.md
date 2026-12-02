@@ -6,7 +6,7 @@
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
 - TabBar：**首页 · 动态 · 消息 · 我的**
-- 26 个页面 · 34 个云函数 · 15 张云数据库集合 · 中英双语 770 条文案
+- 27 个页面 · 35 个云函数 · 17 张云数据库集合 · 中英双语 823 条文案
 
 ---
 
@@ -39,7 +39,7 @@
 | 地图 | 微信 `<map>` 组件（gcj02）+ 腾讯地图底图 |
 | 工具链 | Node.js 本地测试（纯 node 脚本，零依赖）、`tools/*.js` 自研校验器 |
 
-后端 **34 个云函数**按功能内聚拆分，公共判定逻辑抽成 `lib/` 纯函数（不依赖 `wx-server-sdk`），因此可在本地直接单测。
+后端 **35 个云函数**按功能内聚拆分，公共判定逻辑抽成 `lib/` 纯函数（不依赖 `wx-server-sdk`），因此可在本地直接单测。
 
 **视觉层用一套设计变量管主题**：`app.wxss` 在 `page` 上定义 `--brand` / `--bg` / `--card` / `--text` / `--text-2` / `--text-3` / `--line` / `--danger` / `--warn` 等 11 个变量，`.page.dark` 只重定义同一组值，页面样式全部通过 `var(--x)` 取色（共 456 处），不写死色值。字号统一为 `calc(Nrpx * var(--fs))`，`.font-lg` / `.font-xl` 只调 `--fs` 系数（1.12 / 1.25），全站正文一起放大。导航栏与 tabBar 是原生组件、不吃 WXSS，由 `app.js` 的 `applyNavBar()` / `applyTabBar()` 在切换主题与各页 `onShow` 时同步，深色下不会出现「蓝导航—黑页面—白 tabBar」的断层。新增页面只要用变量取色，深色模式自动生效。**交互反馈也统一走一个类**：134 个可点元素（75 个 view + 59 个 button）挂 `hover-class="tap-active"`，样式用透明度而非背景色（渐变按钮改底色看不见），浅色 0.7、深色 0.55；`hover-start-time` 放到 80ms，避免滑动列表时整列闪高亮。
 
@@ -77,7 +77,7 @@ flowchart TB
     MAP["腾讯地图底图"]
   end
 
-  DB[("云数据库 15 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / favorites / redemptions / makeup_days<br/>user_badges / reports / sms_codes")]
+  DB[("云数据库 17 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / favorites / redemptions / makeup_days<br/>teams / team_members<br/>user_badges / reports / sms_codes")]
   CS[("云存储<br/>录音文件 · 打卡照片 · 头像")]
 
   P1 -->|"cloud.callFunction<br/>fileID + 经纬度"| F1
@@ -136,7 +136,7 @@ sequenceDiagram
 mini-program-demo/
 ├── code/code/                  # 小程序工程（用微信开发者工具导入这一层）
 │   ├── app.js / app.json / app.wxss
-│   ├── pages/                  # 26 个页面
+│   ├── pages/                  # 27 个页面
 │   │   ├── splash/             # 校徽启动页
 │   │   ├── index/              # 首页：地图 / 录音打卡 / 点亮进度 / 探索迷雾 / 新手引导
 │   │   ├── nearby/             # 动态（tabBar）
@@ -150,7 +150,7 @@ mini-program-demo/
 │   │   └── login/ settings/ about/ agreement/
 │   ├── utils/                  # i18n.js / geo.js / spell.js
 │   ├── images/                 # 校徽、背景、tabBar 图标
-│   └── cloudfunctions/         # 34 个云函数（每个含 package.json + index.js）
+│   └── cloudfunctions/         # 35 个云函数（每个含 package.json + index.js）
 │       └── */lib/              # 公共纯函数（可本地单测）
 ├── dashboard/index.html        # 网页版数据大屏（GitHub Pages 备用）
 ├── tools/                      # 本地质量保障脚本（零依赖）
@@ -167,6 +167,9 @@ mini-program-demo/
 │   ├── test-invite.js          # 邀请码时序（未登录不吞码 / 登录后补绑）
 │   ├── test-poster.js          # 海报 canvas 绘制点位 / 字号自适应 / 低版本兼容
 │   ├── test-search.js          # 搜索归一化 / 分词 / 跨字段 AND / 高亮切片 / 分页偏移
+│   ├── test-favorite.js        # 收藏 _id 幂等 / 失效点位过滤 / 出参白名单 / 分页边界
+│   ├── test-shop.js            # 商城余额口径 / 补签日期边界 / 兑换幂等 / 两份积分规则同源
+│   ├── test-team.js            # 组队邀请码字符集 / 成员 _id 幂等 / 队长继任 / 今日判定
 │   ├── preview-poster.js       # 把海报绘制录成 SVG，电脑上即可看真机效果
 │   ├── check-i18n.js           # 中英键一致性 + 页面硬编码扫描
 │   ├── check-json.js           # 全部 json 合法性
@@ -199,6 +202,7 @@ mini-program-demo/
 | | `friends` | 邀请码绑定、好友列表 |
 | **收藏/商城** | `favorite` | 点位收藏：状态查询 / 收藏切换 / 我的收藏列表（固定 `_id` 幂等） |
 | | `shop` | 积分商城：余额实时算 / 兑换补签卡 / 补签扣卡（`requestId` 幂等） |
+| **组队** | `team` | 组队打卡：建队 / 邀请码加入 / 队伍详情 / 退出与队长转移 |
 | **聚合** | `getDashboardData` | 数据大屏一次性聚合（逐段容错，单段失败不影响其它指标） |
 | | `getHeatmap` | 点位热度（当前前端无调用入口，保留备用） |
 | **支撑** | `login` / `sendCode` | 登录与会话、短信验证码 |
@@ -225,11 +229,13 @@ mini-program-demo/
 | `favorites` | 点位收藏（openid + pointId + 收藏时间，`_id` 为确定性拼接） |
 | `redemptions` | 兑换流水（`_id` = 前端 `requestId`，撞车即视为重复提交） |
 | `makeup_days` | 补签日（openid + dayKey，一天一条，参与连续天数计算） |
+| `teams` | 队伍（队名 + 6 位邀请码 + 队长 openid） |
+| `team_members` | 队员关系（`_id` = `tmem_<teamId>_<openid>`，一人一队） |
 | `user_badges` | 已获得的徽章 |
 | `reports` | 点位举报 |
 | `sms_codes` | 短信验证码 |
 
-> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（收藏功能会提示「收藏集合未创建」）。
+> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days`、`teams`、`team_members` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（相关页面会提示「集合未创建」）。
 
 ---
 
@@ -238,14 +244,14 @@ mini-program-demo/
 1. **导入工程**：微信开发者工具 → 导入项目 → 目录选 `code/code`（不是仓库根）
 2. **填 AppID**：`project.config.json` 换成自己的小程序 AppID
 3. **选云环境**：`app.js` 中 `cloud.init({ env: 'cloud1-d2gled32od1bdcb02' })` 换成自己的环境 ID
-4. **建集合**：控制台按上表创建 15 个集合（初始可用空集合）
+4. **建集合**：控制台按上表创建 17 个集合（初始可用空集合）
 5. **部署云函数**：`cloudfunctions/` 下每个目录右键「上传并部署：云端安装依赖」
 6. **配置讯飞**：`cloudfunctions/voiceCheckin/index.js` 内 APPID / API_KEY / API_SECRET 换成自己的讯飞凭据（建议改用云函数环境变量）
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 14 个测试脚本、748 条断言
-node tools/check-i18n.js      # 中英 770 键一致性 + 硬编码扫描
+node tools/test-all.js        # 15 个测试脚本、897 条断言
+node tools/check-i18n.js      # 中英 823 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -255,7 +261,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 748 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 897 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、组队邀请码字符集与队长继任，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性，四条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）

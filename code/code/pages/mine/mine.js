@@ -155,6 +155,18 @@ Page({
       wx.navigateTo({ url: '/pages/shop/shop' })
       return
     }
+    // 组队打卡：队伍关系存在云端，游客没有，先去登录
+    if (type === 'team') {
+      if (!this.data.user || this.data.user.source === 'guest') {
+        wx.showToast({ title: lang.mine.loginFirst, icon: 'none' })
+        setTimeout(() => {
+          wx.navigateTo({ url: '/pages/login/login' })
+        }, 800)
+        return
+      }
+      wx.navigateTo({ url: '/pages/team/team' })
+      return
+    }
     // 打卡海报：数据来自 getBadges，需登录；游客没有云端记录，先去登录
     if (type === 'poster') {
       if (!this.data.user || this.data.user.source === 'guest') {

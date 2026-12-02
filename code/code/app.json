@@ -25,7 +25,8 @@
     "pages/point-detail/point-detail",
     "pages/favorites/favorites",
     "pages/shop/shop",
-    "pages/poster/poster"
+    "pages/poster/poster",
+    "pages/team/team"
   ],
   "window": {
     "navigationBarBackgroundColor": "#4A90D9",

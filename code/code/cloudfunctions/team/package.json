@@ -1,0 +1,9 @@
+{
+  "name": "team",
+  "version": "1.0.0",
+  "description": "组队打卡：建队 / 邀请码加入 / 队伍详情 / 退出与队长转移",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
