@@ -5,8 +5,8 @@
 微信小程序 + 微信云开发（CloudBase）实现的**声控（语音口令）校园打卡游戏**，面向北京理工大学良乡校区，以「延安根、军工魂」校史话术作为点位咒语（如 `明德精工`、`我爱文萃`、`延安根军工魂`）。
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
-- TabBar：**首页 · 动态 · 消息 · 我的**
-- 27 个页面 · 36 个云函数 · 19 张云数据库集合 · 中英双语 860 条文案
+- TabBar：**首页 · 打卡广场 · 任务动态 · 我的**
+- 27 个页面 · 36 个云函数 · 19 张云数据库集合 · 中英双语 906 条文案
 
 ---
 
@@ -21,11 +21,12 @@
 | **地图点亮 / 探索迷雾** | 已打卡点位金色图钉；未点亮区域覆一层「中心透明、四周渐浓」的雾，点亮进度越高雾越薄，打卡瞬间波纹扩散 + 雾散开 |
 | **剧本任务线** | 四幕校史剧情《精工之魂》按顺序推进，完成整条线路 +50 分（`route_progress` 记录进度） |
 | **任务系统** | 玩家互相指派打卡任务：完成 +20，发布被完成 +5，首页底部常驻任务提示条 |
-| **动态** | 单列信息流（图文打卡动态）、点赞、评论与回复 / `@`（被回复者收订阅消息）、「去这里」跳地图定位 |
-| **消息** | 点赞/评论/好友/回复四类通知、未读角标、一键全部已读、长按单条删除 |
+| **打卡广场** | 单列信息流（图文打卡动态）、点赞、评论与回复 / `@`（被回复者收订阅消息）、「去这里」跳地图定位 |
+| **任务动态** | 点赞 / 评论 / 好友 / 回复 / 好友申请 / 任务六类通知；未读三重标记（左侧色条 + 纯白底 + 红点）、游标分页、点通知**自动翻页并滚动定位**到对应动态或点位、右上角「+」快捷菜单（组队 / 发动态 / 加好友 / 免打扰）、骨架屏 |
+| **好友申请制** | 陌生人从广场点开头像即可**发申请**，对方在任务动态里一键同意，不必面对面交换邀请码；互相申请自动合并，每日上限 20 条；仍保留邀请码/分享卡片直加 |
 | **排行 & 徽章 & PK** | 积分榜 TOP10（连击奖励 min(n,5)×5 封顶）、成就徽章、好友 PK |
 | **数据大屏** | 小程序内置 `pages/dashboard`：今日/累计打卡、活跃玩家、点亮进度、点位热度、实时打卡流、排行榜、剧本完成率环形；30s 自动刷新。另附网页版 `dashboard/index.html`（GitHub Pages，投影/答辩备用） |
-| **体验层** | 中英双语（714 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
+| **体验层** | 中英双语（906 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
 
 ---
 
@@ -33,13 +34,13 @@
 
 | 层 | 技术 |
 |---|---|
-| 前端 | 微信小程序原生框架（WXML / WXSS / JS），无第三方 UI 库、无自定义组件目录 |
+| 前端 | 微信小程序原生框架（WXML / WXSS / JS），无第三方 UI 库；仅一个自研组件 `components/plus-menu`（任务动态右上角下拉） |
 | 后端 | 微信云开发（CloudBase）：云函数（Node.js 16）+ 云数据库（文档型）+ 云存储 |
 | 语音 | 讯飞开放平台「语音听写」WebSocket 流式接口（16k 裸 PCM/WAV） |
 | 地图 | 微信 `<map>` 组件（gcj02）+ 腾讯地图底图 |
 | 工具链 | Node.js 本地测试（纯 node 脚本，零依赖）、`tools/*.js` 自研校验器 |
 
-后端 **35 个云函数**按功能内聚拆分，公共判定逻辑抽成 `lib/` 纯函数（不依赖 `wx-server-sdk`），因此可在本地直接单测。
+后端 **36 个云函数**按功能内聚拆分，公共判定逻辑抽成 `lib/` 纯函数（不依赖 `wx-server-sdk`），因此可在本地直接单测。
 
 **视觉层用一套设计变量管主题**：`app.wxss` 在 `page` 上定义 `--brand` / `--bg` / `--card` / `--text` / `--text-2` / `--text-3` / `--line` / `--danger` / `--warn` 等 11 个变量，`.page.dark` 只重定义同一组值，页面样式全部通过 `var(--x)` 取色（共 456 处），不写死色值。字号统一为 `calc(Nrpx * var(--fs))`，`.font-lg` / `.font-xl` 只调 `--fs` 系数（1.12 / 1.25），全站正文一起放大。导航栏与 tabBar 是原生组件、不吃 WXSS，由 `app.js` 的 `applyNavBar()` / `applyTabBar()` 在切换主题与各页 `onShow` 时同步，深色下不会出现「蓝导航—黑页面—白 tabBar」的断层。新增页面只要用变量取色，深色模式自动生效。**交互反馈也统一走一个类**：134 个可点元素（75 个 view + 59 个 button）挂 `hover-class="tap-active"`，样式用透明度而非背景色（渐变按钮改底色看不见），浅色 0.7、深色 0.55；`hover-start-time` 放到 80ms，避免滑动列表时整列闪高亮。
 
@@ -52,12 +53,12 @@ flowchart TB
   subgraph CLIENT["微信小程序端（code/code）"]
     direction TB
     P1["pages/index · 首页地图 + 录音打卡 + 点亮进度 + 探索迷雾"]
-    P2["pages/nearby · 动态信息流 + 评论回复/@ + 去这里"]
-    P3["pages/notifications · 消息中心"]
+    P2["pages/nearby · 打卡广场：信息流 + 评论回复/@ + 去这里"]
+    P3["pages/notifications · 任务动态：六类通知 + 未读标记 + 定位跳转"]
     P4["pages/mine / ranking / badges / pk · 个人中心"]
     P5["pages/dashboard · 数据大屏"]
     P6["pages/route-detail / task / task-create · 剧本与任务"]
-    U["utils/ · i18n（714 键中英）· geo（距离/附近）· spell（咒语归一化）· search（关键词）"]
+    U["utils/ · i18n（906 键中英）· geo（距离/附近）· spell（咒语归一化）· search（关键词）"]
   end
 
   subgraph CLOUD["微信云开发 · cloud1-d2gled32od1bdcb02"]
@@ -77,7 +78,7 @@ flowchart TB
     MAP["腾讯地图底图"]
   end
 
-  DB[("云数据库 18 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / favorites / redemptions / makeup_days<br/>teams / team_members / user_items<br/>user_badges / reports / sms_codes")]
+  DB[("云数据库 19 集合<br/>points / records / users / comments<br/>notifications / tasks / routes / route_progress<br/>friends / friend_requests / favorites / redemptions / makeup_days<br/>teams / team_members / user_items<br/>user_badges / reports / sms_codes")]
   CS[("云存储<br/>录音文件 · 打卡照片 · 头像")]
 
   P1 -->|"cloud.callFunction<br/>fileID + 经纬度"| F1
@@ -139,8 +140,8 @@ mini-program-demo/
 │   ├── pages/                  # 27 个页面
 │   │   ├── splash/             # 校徽启动页
 │   │   ├── index/              # 首页：地图 / 录音打卡 / 点亮进度 / 探索迷雾 / 新手引导
-│   │   ├── nearby/             # 动态（tabBar）
-│   │   ├── notifications/      # 消息（tabBar）
+│   │   ├── nearby/             # 打卡广场（tabBar）
+│   │   ├── notifications/      # 任务动态（tabBar）
 │   │   ├── mine/               # 我的（tabBar，含数据大屏入口）
 │   │   ├── dashboard/          # 数据大屏
 │   │   ├── ranking/ badges/ pk/
@@ -149,8 +150,9 @@ mini-program-demo/
 │   │   ├── records/ profile/ user-profile/ feed-publish/
 │   │   └── login/ settings/ about/ agreement/
 │   ├── utils/                  # i18n.js / geo.js / spell.js
+│   ├── components/plus-menu/   # 任务动态右上角下拉菜单（唯一自研组件）
 │   ├── images/                 # 校徽、背景、tabBar 图标
-│   └── cloudfunctions/         # 35 个云函数（每个含 package.json + index.js）
+│   └── cloudfunctions/         # 36 个云函数（每个含 package.json + index.js）
 │       └── */lib/              # 公共纯函数（可本地单测）
 ├── dashboard/index.html        # 网页版数据大屏（GitHub Pages 备用）
 ├── tools/                      # 本地质量保障脚本（零依赖）
@@ -171,36 +173,43 @@ mini-program-demo/
 │   ├── test-shop.js            # 商城余额口径 / 补签日期边界 / 兑换幂等 / 两份积分规则同源
 │   ├── test-team.js            # 组队邀请码字符集 / 成员 _id 幂等 / 队长继任 / 今日判定
 │   ├── test-secret-guard.js    # 凭证读环境变量 / 讯飞签名格式 / 全仓明文密钥扫描
+│   ├── test-sec.js             # 内容安全闸门降级策略 + 四份 sec.js 拷贝一致性
+│   ├── test-feed.js            # 广场信息流失败态 / 游标分页去重 / onShow 不重拉 / 连点保护
+│   ├── test-report.js          # 动态举报确定性 _id 与阈值边界
+│   ├── test-notifications.js   # 任务动态分页去重 / 未读口径 / 定位跳转 / 免打扰
+│   ├── test-task.js            # 任务链路：自定义咒语 / 完成通知 / 地图人数
+│   ├── test-friend-request.js  # 好友申请：互申合并 / 每日上限 / 代收防护 / 关系五态
 │   ├── preview-poster.js       # 把海报绘制录成 SVG，电脑上即可看真机效果
 │   ├── check-i18n.js           # 中英键一致性 + 页面硬编码扫描
 │   ├── check-json.js           # 全部 json 合法性
 │   ├── check-require.js        # 云函数 require 路径可达性
 │   ├── check-sync.js           # 前后端咒语归一化逐字同步
 │   └── .preview/               # preview-poster.js 的输出目录（不提交）
-├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-36，按时间正序 + 目录）
+├── preview/                    # 静态 HTML 预览页（任务动态 / 「+」菜单 / 任务链路 / 好友申请 / tab 改名）
+├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-49，按时间正序 + 目录）
 └── README.md
 ```
 
 ---
 
-## 五、云函数清单（35 个）
+## 五、云函数清单（36 个）
 
 | 域 | 云函数 | 职责 |
 |---|---|---|
-| **打卡核心** | `voiceCheckin` | 声控判定主流程：防作弊 → 讯飞识别 → 咒语匹配（含隐藏咒语）→ 写记录/加分/点亮/推进剧本 |
+| **打卡核心** | `voiceCheckin` | 声控判定主流程：防作弊 → 讯飞识别 → 咒语匹配（含隐藏咒语）→ 写记录/加分/点亮/推进剧本；任务打卡成功给任务发布者写一条通知 |
 | | `cleanVoice` | 清理过期录音（分批 deleteFile） |
-| **点位** | `getPoints` / `getPointDetail` / `getNearby` / `getPointUsers` | 点位列表（剥掉隐藏咒语明文）、详情、附近、玩家列表 |
+| **点位** | `getPoints` / `getPointDetail` / `getNearby` / `getPointUsers` | 点位列表（剥掉隐藏咒语明文，附带打卡人数 `userCount`）、详情、附近、玩家列表 |
 | | `createPoint` | 玩家自建点位（名称/咒语/半径/坐标校验 + 数量上限） |
 | | `reportPoint` | 举报违规点位 |
 | **成长** | `getRanking` | 积分榜聚合 + 连击奖励 |
 | | `getBadges` | 徽章达成与连续打卡统计 |
-| | `userProfile` / `updateRecordPhoto` / `deleteRecord` | 个人资料、打卡照片更新、删除记录 |
+| | `userProfile` / `updateRecordPhoto` / `deleteRecord` | 个人资料（返回与我的关系五态：自己/好友/已发申请/收到申请/陌生人）、打卡照片更新、删除记录 |
 | **剧本/任务** | `getRoutes` | 剧本线路 + 我的进度 |
-| | `acceptTask` / `createTask` / `listTasks` | 任务指派、发布、列表 |
-| **互动** | `publishFeed` / `likeFeed` | 动态发布、点赞 |
+| | `acceptTask` / `createTask` / `listTasks` | 任务指派、发布（可用自定义咒语，走与自建点位同一套 2~8 字校验 + 内容安全）、列表 |
+| **互动** | `publishFeed` / `likeFeed` | 打卡广场发布、点赞 |
 | | `addComment` / `getComments` / `likeComment` / `deleteComment` | 评论、回复/@、评论点赞与删除 |
-| | `getNotifications` | 消息列表 / 全部已读 / 单条删除（共用 `action`） |
-| | `friends` | 邀请码绑定、好友列表 |
+| | `getNotifications` | 任务动态：游标分页、六类通知、未读统计、单条已读/删除（共用 `action`） |
+| | `friends` | 好友：邀请码直加、发申请 / 同意 / 拒绝（互申自动合并、每日 20 条上限）、好友列表 |
 | **收藏/商城** | `favorite` | 点位收藏：状态查询 / 收藏切换 / 我的收藏列表（固定 `_id` 幂等） |
 | | `shop` | 积分商城：余额实时算 / 兑换补签卡 / 补签扣卡 / 称号购买与装备（`requestId` 幂等） |
 | **组队** | `team` | 组队打卡：建队 / 邀请码加入 / 队伍详情 / 退出与队长转移 |
@@ -211,10 +220,11 @@ mini-program-demo/
 | | `sendDailyReminder` | 每日打卡提醒（订阅消息） |
 
 > 部署提示：新建云函数必须带 `package.json`（`wx-server-sdk` 依赖），右键选「上传并部署：云端安装依赖」，否则云端报 `Cannot find module 'wx-server-sdk'`。批量部署时若报 `当前函数处于Updating状态`，等 1~5 分钟重试即可。
+> 改过 `config.json`（内容安全 `msgSecCheck` 权限声明）的函数，必须**连 config.json 一起上传**——只传 index.js 会保留云端旧配置，调用 `security.msgSecCheck` 直接报无权限。目前声明该权限的有 5 个：`createPoint`、`createTask`、`publishFeed`、`addComment`、`moderation`。
 
 ---
 
-## 六、云数据库集合（18 张）
+## 六、云数据库集合（19 张）
 
 | 集合 | 内容 |
 |---|---|
@@ -222,11 +232,12 @@ mini-program-demo/
 | `records` | 打卡记录（openid、pointId、matched、similarity、stars、dayKey、照片） |
 | `users` | 用户（昵称、头像、邀请码、积分、性别/地区） |
 | `comments` | 动态评论（含 `replyTo` 回复链） |
-| `notifications` | 通知（like / comment / friend / reply） |
-| `tasks` | 打卡任务（指派/发布/完成状态） |
+| `notifications` | 通知（like / comment / friend / friendRequest / reply / task） |
+| `tasks` | 打卡任务（指派/发布/完成状态、自定义咒语） |
 | `routes` | 剧本线路（四幕步骤、奖励） |
 | `route_progress` | 玩家线路进度（`currentIndex` / `completed`） |
-| `friends` | 好友关系 |
+| `friends` | 好友关系（关系唯一真源，`_id` = `fr_<小openid>_<大openid>` 保证双向一条） |
+| `friend_requests` | 好友申请（from/to openid、状态 pending/accepted/rejected，`_id` 随机以便下发当前端当按钮句柄而不泄露 openid） |
 | `favorites` | 点位收藏（openid + pointId + 收藏时间，`_id` 为确定性拼接） |
 | `redemptions` | 兑换流水（`_id` = 前端 `requestId`，撞车即视为重复提交） |
 | `makeup_days` | 补签日（openid + dayKey，一天一条，参与连续天数计算） |
@@ -237,7 +248,7 @@ mini-program-demo/
 | `reports` | 点位举报 |
 | `sms_codes` | 短信验证码 |
 
-> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days`、`teams`、`team_members`、`user_items` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（相关页面会提示「集合未创建」）。
+> `routes`、`route_progress`、`favorites`、`redemptions`、`makeup_days`、`teams`、`team_members`、`user_items`、`friend_requests` 不会自动创建，需在云开发控制台手动新建集合，否则首次调用报 `-502005`（相关页面会提示「集合未创建」）。`friend_requests` 权限建议设为「所有用户不可读写」，只经云函数访问。
 
 ---
 
@@ -246,7 +257,7 @@ mini-program-demo/
 1. **导入工程**：微信开发者工具 → 导入项目 → 目录选 `code/code`（不是仓库根）
 2. **填 AppID**：`project.config.json` 换成自己的小程序 AppID
 3. **选云环境**：`app.js` 中 `cloud.init({ env: 'cloud1-d2gled32od1bdcb02' })` 换成自己的环境 ID
-4. **建集合**：控制台按上表创建 18 个集合（初始可用空集合）
+4. **建集合**：控制台按上表创建 19 个集合（初始可用空集合）
 5. **部署云函数**：`cloudfunctions/` 下每个目录右键「上传并部署：云端安装依赖」
 6. **配置讯飞凭证（必做，只走环境变量）**：云开发控制台 → 云函数 → `voiceCheckin` → 配置 → 环境变量，新增三个键：
 
@@ -261,8 +272,8 @@ mini-program-demo/
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 19 个测试脚本、1180 条断言
-node tools/check-i18n.js      # 中英 860 键一致性 + 硬编码扫描
+node tools/test-all.js        # 22 个测试脚本、1431 条断言
+node tools/check-i18n.js      # 中英 906 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -272,7 +283,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 1180 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、称号 `_id` 幂等与装备校验、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描、内容安全闸门的降级策略与三份拷贝一致性、动态流失败态/游标分页去重/onShow 不重拉/连点保护、动态举报的确定性 `_id` 与阈值边界，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 1431 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、称号 `_id` 幂等与装备校验、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描、内容安全闸门的降级策略与四份拷贝一致性、广场信息流失败态/游标分页去重/onShow 不重拉/连点保护、动态举报的确定性 `_id` 与阈值边界、任务动态的分页去重与未读口径、任务链路（自定义咒语校验、完成通知、地图人数去重）、好友申请（互申自动合并、每日上限、代收防护、关系五态），全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性、明文密钥扫描，五条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）
@@ -281,6 +292,6 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 九、迭代日志
 
-完整迭代过程（F-01 ~ F-36，2026-09-27 起共 28 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
+完整迭代过程（F-01 ~ F-49，2026-09-27 ~ 2026-12-02 共 42 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
 
 网页版数据大屏：`https://hjhcom.github.io/mini-program-demo/dashboard/index.html`（需腾讯云 HTTP 网关跨域放通才能读实时数据，否则展示演示数据；答辩建议用小程序内置大屏页）。
