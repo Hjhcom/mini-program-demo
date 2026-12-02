@@ -1,5 +1,49 @@
 # 项目日志（Project Log）
 
+> 本文件是项目**唯一的日志**：原先散在 `PROJECT-LOG/2026-10-26.md` 与工作记录里的内容已全部并入，按时间重排。
+> 记录范围 2026-09-27 ~ 2026-12-02，共 23 条；功能编号 F-01~F-30 对应 README「后续计划」。
+
+## 目录
+
+> 单一条目按时间正序；`F-xx` 为功能编号，与 README 的待办清单一一对应。
+
+**2026-09**（2 条）
+
+- 09-27 · 初始化仓库与小程序基础工程
+- 09-28 · 登录界面与 login 云函数
+
+**2026-10**（8 条）
+
+- 10-12 · 底部 tabBar 与「我的」页
+- 10-14 · 打卡任务系统（F-01）
+- 10-15 · 连续打卡与成就徽章（F-04）
+- 10-16 · 用户自建打卡点与举报（F-05）
+- 10-17 · F-07~F-12 收尾（动效/地图/点位列表/分享/录音清理/关于页）
+- 10-26 · tabBar 图标尺寸统一
+- 10-26 · 四 tab 校园插画背景统一
+- 10-26 · 补记：热力图 / 点位详情 / 图钉 / 排行榜时间筛选
+
+**2026-11**（7 条）
+
+- 11-01 · F-19 消息页升级
+- 11-01 · F-20 防作弊 + i18n 硬编码清零
+- 11-01 · F-21 评论回复 + 数据大屏
+- 11-02 · F-22 新手实操引导
+- 11-05 · F-23 单元测试补全 + 探索迷雾 + README 架构图
+- 11-10 · 全项目代码审查（P0~P3 风险清单）
+- 11-10 · F-24 打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权
+
+**2026-12**（6 条）
+
+- 12-02 · F-25 UI 一致性修补 A 包
+- 12-02 · F-26 设计系统 B 包：主题变量化与原生配色跟随
+- 12-02 · F-27 首页面板重排 C 包：核心按钮移出滚动区
+- 12-02 · F-28 全局按压反馈（hover-class）
+- 12-02 · F-29 修复探索迷雾层压住底部面板
+- 12-02 · F-30 好友邀请链路修复 + PK 页「输入邀请码」入口
+
+---
+
 ## 项目概览
 
 - **项目名称**：mini-program-demo
@@ -76,6 +120,7 @@ mini-program-demo/
 ## 开发日志
 
 ### 2026-09-27
+
 - 初始化 Git 仓库（`556b1d8` Initial commit）。
 - 搭建小程序基础工程（`67a69ef` 初始提交：小程序基础代码）：
   - 创建 `app.js` / `app.json` / `app.wxss` 全局配置与样式；
@@ -84,12 +129,14 @@ mini-program-demo/
   - 配置 `project.config.json`、`sitemap.json` 及 `.gitignore`。
 
 ### 2026-09-28
+
 - 新增登录界面（`afd4325` 新增登录界面）：
   - 创建 `pages/login` 页面（wxml / wxss / js / json）；
   - 在 `app.json` 中注册登录页面为首页路由；
   - 配置位置权限说明（`scope.userLocation`），用于显示附近打卡点位置。
 
 ### 2026-10-12
+
 - 新增底部导航栏（tabBar）：
   - 「首页」`pages/index` + 「我的」`pages/mine` 两个 tab；
   - 生成 tabBar 图标 `images/tabbar/`（首页/我的 × 灰色/选中蓝两态）；
@@ -234,58 +281,8 @@ mini-program-demo/
   - 涉及模块：`cloudfunctions/getRanking`（新建）、`pages/ranking`（新建）、`pages/index`、`pages/mine`、`utils/i18n.js`、`app.json`、`tools/test-points.js`（新建）、`docs/下一步功能规划与操作说明.md`。
   - 注意：`getRanking` 为新函数需「创建并部署：云端安装依赖」（带 `lib/points.js` 子目录，共 4 个文件）；本功能**不需要新建集合与索引也能跑**（数据量小），索引可在控制台按需补 IDX-14/IDX-15。
 
-### 2026-10-26
-
-- **tabBar 图标尺寸统一**
-  - 动态 tab 的 feed 图标原图被压扁、看起来比其他三个小。把 `images/tabbar/feed.png` 与 `feed-active.png` 重生成与首页/消息/我的同尺寸（81×81 选中态、64×64 灰色态）的方形气泡，四个 tab 视觉重量一致。
-  - 涉及模块：`images/tabbar/`。
-
-- **设置页新增「个人资料」完善页**（`pages/profile/` 新建四件套）
-  - 从「我的 → 设置 → 个人资料」进入；展示并可编辑头像（`wx.chooseMedia` 选图上传云存储 `avatars/`）、昵称、**性别**（男/女/保密 picker 选择，不手输）、**地区**（省/市 picker 选择，不手输）。
-  - 头像原圆形显示有空白椭圆裁切问题，改为 `mode="aspectFill"` + 固定宽高 200rpx + 圆形 `border-radius: 50%`，填满不出现空白边。
-  - 保存调 `login` 云函数（已有资料更新分支）写回 `users` 集合；我的页头像/昵称同步刷新。
-  - 涉及模块：`pages/profile/`（新建）、`pages/settings/settings.wxml/js`、`pages/mine/mine.js/wxml`、`app.json`（注册新页）。
-
-- **动态页升级**（`pages/nearby/`）
-  - 顶部加「附近 / 关注」双 Tab：附近 tab 调 `getNearby` 拉所有人打卡动态；关注 tab 调 `getNearby` 带 `feedType=following` 只看好友。
-  - 动态支持图文发布：右下角悬浮「+」发心情（文字 + 可选图片），调新建云函数 `publishFeed` 写入 `feeds` 集合（与打卡 records 同源展示）。
-  - 自己发的动态长按/右上角出现「删除」按钮，调新建云函数 `deleteRecord` 软删（`deleted: true`），并删云存储照片。
-  - 点击动态里的照片全屏预览（`wx.previewImage`）。
-  - 云函数 `getNearby` 升级：返回 `feedType`（checkin/mood）、`type`、`content`、`isMine` 字段；批量查点赞/评论/照片；关注 tab 走好友关系过滤。
-  - 涉及模块：`pages/nearby/`（wxml/wxss/js 大改）、`cloudfunctions/getNearby/`、`cloudfunctions/publishFeed/`（新建）、`cloudfunctions/deleteRecord/`（新建）。
-
-- **新增第四个 tab「消息」**（`pages/notifications/` 新建四件套）
-  - 底部 tabBar 从三个改成四个：首页 / 动态 / **消息** / 我的。
-  - 消息页分类展示：收到的点赞、收到的评论、好友请求通知；未读红点角标。
-  - 新建云函数 `getNotifications`：按 openid 查 `notifications` 集合，时间倒序、未读优先；支持「全部已读」。
-  - 点赞/评论/加好友时同步写通知：
-    - `likeFeed` 云函数：点赞非自己的动态时给作者写一条 `{type:'like'}` 通知；
-    - `addComment` 云函数：评论非自己的动态时给作者写一条 `{type:'comment'}` 通知；
-    - `friends` 云函数 `action=add`：双向各写一条 `{type:'friend'}` 通知。
-  - 新增 tab 图标 `images/tabbar/notifications.png` / `notifications-active.png`。
-  - 涉及模块：`pages/notifications/`（新建）、`app.json`（tabBar 四 tab）、`cloudfunctions/getNotifications/`（新建）、`cloudfunctions/likeFeed/`、`cloudfunctions/addComment/`、`cloudfunctions/friends/`、`images/tabbar/notifications*.png`。
-
-- **首页欢迎屏迭代（「开启打卡之旅」）**
-  - 起因：首页一打开就是地图打卡界面，新玩家进来太突兀。
-  - 先加首次进入 3 页 swiper 引导浮层（🗺️ 找打卡点 / 🎤 念咒语 / 👥 社交玩法），底部圆点指示器，新玩家只弹一次（`wx.setStorageSync('guideShown', true)`）。
-  - 再加「开启打卡之旅」欢迎屏：冷启动进首页先停在品牌欢迎屏，**用户主动点按钮**才进入下一步——新玩家点完进引导浮层，老玩家点完直接进地图（不自动播放、不直接露地图）。
-  - 欢迎屏视觉迭代三版：
-    1. 纯品牌蓝 `#4A90D9` 平涂 + 白字 + 白按钮；
-    2. 渐变深蓝 + BIT 校徽圆形 + 校训 + 白胶囊按钮（用户反馈"太难看"）；
-    3. **最终版**：从网上搜北京理工大学良乡校区甘棠园湖景实拍（教学楼 + 湖面倒影），用 `image_edit` 转成扁平矢量插画风格（蓝绿色调、几何块面、水平色带倒影），存为 `images/welcome-bg.jpg`（1536×2730），全屏做背景，底部叠 `linear-gradient(180deg, transparent → rgba(10,30,65,0.85))` 遮罩保证白字可读，去掉校徽圆形。
-  - 交互逻辑：`onLoad` 设 `showWelcome: true`；`onEnterTap()` 关 welcome，按 `guideShown` 判断是否再弹引导；`closeGuide()` 只关引导、不重复 welcome。
-  - 涉及模块：`pages/index/index.wxml/wxss/js`、`images/welcome-bg.jpg`（新增）。
-
-- **云函数部署清单（需在开发者工具「上传并部署：云端安装依赖」）**
-  - 新建：`publishFeed`、`deleteRecord`、`getNotifications`
-  - 改造：`getNearby`（feedType/type/content/isMine）、`likeFeed`（点赞通知）、`addComment`（评论通知）、`friends`（加好友通知）
-  - 数据库需在控制台新建 `feeds`、`notifications` 两个集合（权限「所有用户不可读写」，一律走云函数）。
-
-- 注意事项：
-  - `guideShown` 是本地 storage，老用户首次看新版欢迎屏时引导不会自动弹（storage 里已有 true），想预览引导效果需在开发者工具 Storage 里删掉该键。
-  - `images/welcome-bg.jpg` 约 100KB 左右，已在小程序包体积限制内；如需再压可用 Pillow quality=80。
-
 ### 2026-10-15
+
 - 新增**连续打卡与成就徽章**（F-04 / P1，文档 3.4）：
   - 新增云函数 `getBadges`：实时算出「当前连续 / 历史最长连续」打卡天数，判定 8 枚成就徽章（初次打卡 / 百灵鸟 / 马拉松选手 / 探险家 / 一鸣惊人 / 夜猫子 / 任务达人 / 任务发布者），把**新解锁**的补发到 `user_badges` 集合，并回传全部徽章状态与各项进度统计。
     - **徽章改为「按需懒判定」，没有放在 `voiceCheckin` 里做**（与文档 3.4 的建议不同）：徽章判定要读「该用户全部打卡记录 + 任务统计」，塞进打卡主链路会明显拖慢响应、且任一步失败都可能拖挂打卡。现在改成打卡成功后前端**异步**调一次（有新徽章就弹窗提示），打开徽章页时再调一次（补发「几天没打开 App」期间应得的徽章）。代价是徽章延迟几分钟显示，收益是打卡主链路零风险。
@@ -303,6 +300,7 @@ mini-program-demo/
 - 文档同步（`docs/下一步功能规划与操作说明.md`）：3.0 云函数总览表补 `getBadges` 与 `voiceCheckin` 二次改造并更新状态列；**3.4.1 新增「已落地与设计差异」**（写明上述 4 处调整及理由）+ **3.4.2 新增验收用例 B-01~B-06**；3.9.1 把 `user_badges` 从「可选」改为必需、3.9.2 新增 **IDX-16**（并补唯一索引建不上的处理）、3.9.3 权限表补 `user_badges`、3.9.4 部署清单补 `getBadges` 与 `voiceCheckin`（含「带 `lib/` 的函数上传回执文件数会 +1，属正常」的说明）；6.1 新增 F-04 打勾清单并把本地自测提示扩到两份脚本；3.10 的 `dayKey` 项标记为已完成；第 8 节「马上可以做的 5 件事」按当前进度重写；文末文件索引补 `pages/badges`、`getBadges`、`tools/test-badges.js`；项目结构树补 `pages/splash`（此前遗漏）、`pages/badges`、`getBadges`。
 
 ### 2026-10-16
+
 - 提交并推送 F-04（`c6c7f8e`，17 个文件 / +1394 −20），远程 `main` 与本地一致。
 - 新增**用户自建打卡点**（F-05 / P1，文档 3.5）：
   - 新增云函数 `createPoint`：校验名称（1~20 字）、咒语（有效长度 2~8）、半径（20~200 米）、经纬度范围，并限「每人最多 10 个点位」与同用户同名查重，通过后写入 `points`（`creatorOpenid` + `creatorNickname` + `hidden:false`）。
@@ -343,6 +341,7 @@ mini-program-demo/
   - 文档同步：**1.3 表 P6 标为已修**；3.0 表加 `getRecords` 改造行；**3.6 重写**（保留原始设计 + 新增 3.6.2 已落地与 5 处设计差异、文件清单、索引说明、分页 `skip` 的局限 + 3.6.3 验收用例 **L-01~L-04**）；3.9.4 部署清单 `getRecords` 改必传；6.1 加 L-01~L-04；第 8 节重写（云函数重传清单 + 单账号可跑的验收范围）；5 排期进度与第 2 节 P2 表的 F-06 状态更新；文末文件索引补 `tools/check-i18n.js` 并把语言包条数改为 332。
 
 ### 2026-10-17
+
 - **打卡结果反馈动效**（F-07 / P2，文档 3.7）：
   - **成功**：整屏撒花（14 片、每片 `left`/延迟/时长/颜色/尺寸随机，`@keyframes confetti-fall`）+ 居中结果卡（绿色 ✓ 徽章 `result-pop` 放大弹入 + 标题 + 大字 `+10 分` + 「你说的是「…」，相似度 xx%」），2.2s 后自动收起。
   - **失败**：录音按钮 `.shake` 抖动 0.5s + 屏幕上沿滑入的红色提示条 + 震动。
@@ -490,6 +489,57 @@ P2 最后两项。一件改云函数、一件纯前端。
 - 修了头像/照片云存储 fileID 不能直接给 image 组件当 src 的问题：前端拿到列表后批量调 `wx.cloud.getTempFileURL` 转临时 URL 再显示。
 - 涉及模块：`pages/nearby/`（四件套全改）、`pages/index/index.js`（打卡成功后拍照流程）、`cloudfunctions/nearby.js` 改成 `cloudfunctions/getNearby/`（新建）、`cloudfunctions/likeFeed/`（新建）、`cloudfunctions/updateRecordPhoto/`（新建）、`cloudfunctions/getComments/`（新建）、`cloudfunctions/addComment/`（新建）、`cloudfunctions/voiceCheckin/index.js`（加 recordId 返回）、`app.json`（tabBar 三 tab）、`images/tabbar/feed.png` / `feed-active.png`（新增动态 tab 图标）。
 
+### 2026-10-26
+
+- **tabBar 图标尺寸统一**
+  - 动态 tab 的 feed 图标原图被压扁、看起来比其他三个小。把 `images/tabbar/feed.png` 与 `feed-active.png` 重生成与首页/消息/我的同尺寸（81×81 选中态、64×64 灰色态）的方形气泡，四个 tab 视觉重量一致。
+  - 涉及模块：`images/tabbar/`。
+
+- **设置页新增「个人资料」完善页**（`pages/profile/` 新建四件套）
+  - 从「我的 → 设置 → 个人资料」进入；展示并可编辑头像（`wx.chooseMedia` 选图上传云存储 `avatars/`）、昵称、**性别**（男/女/保密 picker 选择，不手输）、**地区**（省/市 picker 选择，不手输）。
+  - 头像原圆形显示有空白椭圆裁切问题，改为 `mode="aspectFill"` + 固定宽高 200rpx + 圆形 `border-radius: 50%`，填满不出现空白边。
+  - 保存调 `login` 云函数（已有资料更新分支）写回 `users` 集合；我的页头像/昵称同步刷新。
+  - 涉及模块：`pages/profile/`（新建）、`pages/settings/settings.wxml/js`、`pages/mine/mine.js/wxml`、`app.json`（注册新页）。
+
+- **动态页升级**（`pages/nearby/`）
+  - 顶部加「附近 / 关注」双 Tab：附近 tab 调 `getNearby` 拉所有人打卡动态；关注 tab 调 `getNearby` 带 `feedType=following` 只看好友。
+  - 动态支持图文发布：右下角悬浮「+」发心情（文字 + 可选图片），调新建云函数 `publishFeed` 写入 `feeds` 集合（与打卡 records 同源展示）。
+  - 自己发的动态长按/右上角出现「删除」按钮，调新建云函数 `deleteRecord` 软删（`deleted: true`），并删云存储照片。
+  - 点击动态里的照片全屏预览（`wx.previewImage`）。
+  - 云函数 `getNearby` 升级：返回 `feedType`（checkin/mood）、`type`、`content`、`isMine` 字段；批量查点赞/评论/照片；关注 tab 走好友关系过滤。
+  - 涉及模块：`pages/nearby/`（wxml/wxss/js 大改）、`cloudfunctions/getNearby/`、`cloudfunctions/publishFeed/`（新建）、`cloudfunctions/deleteRecord/`（新建）。
+
+- **新增第四个 tab「消息」**（`pages/notifications/` 新建四件套）
+  - 底部 tabBar 从三个改成四个：首页 / 动态 / **消息** / 我的。
+  - 消息页分类展示：收到的点赞、收到的评论、好友请求通知；未读红点角标。
+  - 新建云函数 `getNotifications`：按 openid 查 `notifications` 集合，时间倒序、未读优先；支持「全部已读」。
+  - 点赞/评论/加好友时同步写通知：
+    - `likeFeed` 云函数：点赞非自己的动态时给作者写一条 `{type:'like'}` 通知；
+    - `addComment` 云函数：评论非自己的动态时给作者写一条 `{type:'comment'}` 通知；
+    - `friends` 云函数 `action=add`：双向各写一条 `{type:'friend'}` 通知。
+  - 新增 tab 图标 `images/tabbar/notifications.png` / `notifications-active.png`。
+  - 涉及模块：`pages/notifications/`（新建）、`app.json`（tabBar 四 tab）、`cloudfunctions/getNotifications/`（新建）、`cloudfunctions/likeFeed/`、`cloudfunctions/addComment/`、`cloudfunctions/friends/`、`images/tabbar/notifications*.png`。
+
+- **首页欢迎屏迭代（「开启打卡之旅」）**
+  - 起因：首页一打开就是地图打卡界面，新玩家进来太突兀。
+  - 先加首次进入 3 页 swiper 引导浮层（🗺️ 找打卡点 / 🎤 念咒语 / 👥 社交玩法），底部圆点指示器，新玩家只弹一次（`wx.setStorageSync('guideShown', true)`）。
+  - 再加「开启打卡之旅」欢迎屏：冷启动进首页先停在品牌欢迎屏，**用户主动点按钮**才进入下一步——新玩家点完进引导浮层，老玩家点完直接进地图（不自动播放、不直接露地图）。
+  - 欢迎屏视觉迭代三版：
+    1. 纯品牌蓝 `#4A90D9` 平涂 + 白字 + 白按钮；
+    2. 渐变深蓝 + BIT 校徽圆形 + 校训 + 白胶囊按钮（用户反馈"太难看"）；
+    3. **最终版**：从网上搜北京理工大学良乡校区甘棠园湖景实拍（教学楼 + 湖面倒影），用 `image_edit` 转成扁平矢量插画风格（蓝绿色调、几何块面、水平色带倒影），存为 `images/welcome-bg.jpg`（1536×2730），全屏做背景，底部叠 `linear-gradient(180deg, transparent → rgba(10,30,65,0.85))` 遮罩保证白字可读，去掉校徽圆形。
+  - 交互逻辑：`onLoad` 设 `showWelcome: true`；`onEnterTap()` 关 welcome，按 `guideShown` 判断是否再弹引导；`closeGuide()` 只关引导、不重复 welcome。
+  - 涉及模块：`pages/index/index.wxml/wxss/js`、`images/welcome-bg.jpg`（新增）。
+
+- **云函数部署清单（需在开发者工具「上传并部署：云端安装依赖」）**
+  - 新建：`publishFeed`、`deleteRecord`、`getNotifications`
+  - 改造：`getNearby`（feedType/type/content/isMine）、`likeFeed`（点赞通知）、`addComment`（评论通知）、`friends`（加好友通知）
+  - 数据库需在控制台新建 `feeds`、`notifications` 两个集合（权限「所有用户不可读写」，一律走云函数）。
+
+- 注意事项：
+  - `guideShown` 是本地 storage，老用户首次看新版欢迎屏时引导不会自动弹（storage 里已有 true），想预览引导效果需在开发者工具 Storage 里删掉该键。
+  - `images/welcome-bg.jpg` 约 100KB 左右，已在小程序包体积限制内；如需再压可用 Pillow quality=80。
+
 ### 2026-10-26（下午续）
 
 - **四 tab 校园插画背景统一**
@@ -588,7 +638,50 @@ P2 最后两项。一件改云函数、一件纯前端。
   - 涉及模块：`pages/index/index.js/.wxml/.wxss`、`pages/ranking/ranking.js/.wxml/.wxss`、`pages/nearby/nearby.js/.wxml/.wxss`、`utils/i18n.js`（index 分区 +1 → 93 条/侧，全表 **591/591**）。
   - 本地校验：`node --check` 通过（index/ranking/nearby/point-list 改动 JS）；`check-i18n` 593/593 两侧一致、wxml 引用键全在（剩余 9 处硬编码中文仍为 point-detail/mine 历史遗留，非本次引入）；`check-json` 全绿。无需重新部署云函数（无后端改动）。
 
-## F-19 消息页升级（2026-11-01）
+### 2026-10-26（补记：热力图 / 点位详情 / 图钉 / 排行榜时间筛选）
+
+#### 本次新增功能
+
+**1. 打卡热力图（我的页）**
+- 新建云函数 `getHeatmap`：返回最近 12 周每天打卡次数
+- 我的页邀请码卡片下方新增 GitHub 贡献图风格热力日历，绿色格子深浅表示当日打卡次数
+- 空灰色、未来日期透明，下方有"少→多"图例
+- 仅展示，进入我的页自动拉取
+
+**2. 点位详情页**
+- 新建云函数 `getPointDetail`：返回点位信息、最近打卡照片墙（12张）、打卡次数排行（前5名）
+- 新建页面 `pages/point-detail/` 四件套（js/wxml/wxss/json）
+- 首页地图点图钉后，底部面板新增"点位详情"按钮，点击进入
+- 详情页含：点位名/咒语/总打卡数、九宫格照片墙（可点开放大预览）、打卡次数排行
+- 已在 app.json 注册新页面
+
+**3. 地图图钉样式更换**
+- 原圆形徽章风格被否，改为经典水滴形定位图钉
+- 三种状态：官方蓝、自建橙、已打卡金
+- 白色背景已抠除变透明 PNG，尺寸 80×80 源图，地图显示 30×30
+
+**4. 排行榜时间筛选**
+- 云函数 `getRanking` 加 `period` 参数（week=7天 / month=30天 / all=全部）
+- 玩家榜聚合（records 统计 + 连续打卡日统计）和点位榜聚合都加了 createTime 时间过滤
+- 前端排行榜页"玩家榜/点位榜"tab 下方新增胶囊切换条：本周 / 本月 / 总榜
+- 切换时重新拉数据，三个时间范围共用同一套积分规则
+
+#### 涉及文件
+
+- 新增云函数：`cloudfunctions/getHeatmap/`、`cloudfunctions/getPointDetail/`
+- 修改云函数：`cloudfunctions/getRanking/index.js`（加 period 参数）
+- 新增页面：`pages/point-detail/`
+- 修改页面：`pages/mine/mine.wxml/wxss/js`（加热力图）、`pages/index/index.wxml/wxss/js`（加点位详情按钮 + 图钉尺寸 30）、`pages/ranking/ranking.wxml/wxss/js`（加时间筛选）
+- 替换图钉：`images/marker/point-official.png`、`point-custom.png`、`point-lit.png`
+- 修改 `app.json` 注册新页面
+
+#### 待办（需用户在开发者工具操作）
+
+- 上传部署新云函数：`getHeatmap`、`getPointDetail`
+- 重新部署修改过的云函数：`getRanking`
+- 重新编译预览效果
+
+### 2026-11-01 · F-19 消息页升级
 
 - **范围**：用户从 8 个升级方向选定 ①类型图标彩色化 ④一键已读/长按删除 ⑥好友通知跳 PK 页。
 - **类型徽标**：头像右下角 38rpx 圆形徽标三色区分——点赞红❤(like, #ff6b6b) / 评论蓝💬(comment, #4a90d9) / 好友绿👥(friend, #4caf50)，白描边不遮头像。
@@ -596,7 +689,7 @@ P2 最后两项。一件改云函数、一件纯前端。
 - **好友通知跳转**：friend 通知点击从 user-profile（对方主页）改为直接进 **PK 页**（`/pages/pk/pk?friendRecordId=`，pk 页 onLoad 收 autoFriendRecordId 自动开战）。
 - **i18n**：notifications 分区 8→11（markAllRead / markAllDone / deleteItem，zh+en 双写，全表 **598/598**）。⚠️ **需重新部署 `getNotifications` 云函数**（新增 action 分支）。
 
-## F-20 防作弊 + i18n 硬编码清零（2026-11-01）
+### 2026-11-01 · F-20 防作弊 + i18n 硬编码清零
 
 - **防作弊（云函数端最终防线 + 前端联动）**：
   - **定位距离校验**：`voiceCheckin` 必须收到 `event.latitude/longitude`（前端 checkIn 时 `wx.getLocation` 存 `_loc`，录音停止后随调用上传），云函数 haversine 算与打卡点直线距离，**>300 米拒绝**（`errCode:'too_far'`）并删除该录音；无定位直接拒绝（`errCode:'no_location'`）。校验放在**讯飞识别之前**——既防刷分又省一次讯飞调用。前端已有 inRange 围栏门禁（录音按钮 `wx:if="{{inRange}}"`），云函数兜底防"改前端/模拟器绕过"。haversine 实现已用三组已知坐标自测（赤道 1°≈111km、北纬 39.9° 0.01°≈853m，误差 <1%）。
@@ -605,7 +698,7 @@ P2 最后两项。一件改云函数、一件纯前端。
 - **i18n 硬编码清零**（全表 **616/616**）：point-detail 页整体接入 i18n（新 `pointDetail` 分区 9 键，wxml 7 处 + js 3 处，含 `spellFormat/totalFormat/rankCount` 格式化预拼）；mine 热力图标题与图例（少/多）；ranking 周期切换（本周/本月/总榜）；splash 启动封面接入 i18n（复用 index 分区 welcomeTitle/Slogan/Sub）。login/profile 的单字视觉图标（微/机/客、人/客）属装饰元素，保留不译。
 - ⚠️ **需重新部署 `voiceCheckin` 云函数**（防作弊新逻辑）。⚠️ 开发者工具调试：默认模拟定位离打卡点数千公里会全被拒——请在开发者工具「定位」菜单把模拟位置设为北理工（如文萃楼B 39.7xx,116.1xx），真机在校园内正常。
 
-## F-21 评论回复 + 数据大屏（2026-11-01）
+### 2026-11-01 · F-21 评论回复 + 数据大屏
 
 - **评论回复 / @（社交闭环）**：评论面板每条评论新增「回复」按钮 → 输入框变为「回复 @昵称」（蓝底标签可点击 ✕ 取消）；评论内容前显示 `@被回复者`（replyToNickname 蓝字）；提交带 `replyTo`。云端：`addComment` 支持 `replyTo` 参数并写入评论；被回复者（非本人、非动态主人，避免重复通知）收到 **type='reply' 通知 + 订阅消息推送**（复用评论模板）；`getComments` 出参加 `replyTo/replyToNickname`（被回复评论作者 openid 并入用户联查）。消息中心 `actionText` 新增 reply 分支，点击同评论通知一样跳动态高亮。i18n：nearby +3（reply/replyTo/replyPlaceholder）、notifications +1（actionReply）→ 全表 **620/620**。
 - **数据大屏（答辩投屏亮点）**：
@@ -616,107 +709,122 @@ P2 最后两项。一件改云函数、一件纯前端。
 - ⚠️ **需部署云函数**：`addComment` / `getComments`（评论回复）、`getDashboardData`（大屏）。
 - **小程序内置数据大屏（免费方案落地，替代付费跨域）**：浏览器直连云开发网关受 CORS 限制，跨域配置/Web 安全域名在用户控制台版本不可用或需付费 → 新增 `pages/dashboard` 小程序页面，**`wx.cloud.callFunction` 原生调用 `getDashboardData`**（零跨域、零付费、零配置）。深蓝科技风 + 校徽 + 1940 水印 + 蓝金配色：指标卡 2×2（今日/累计/活跃/点亮点位）、最近打卡、排行榜 TOP5（前三 🥇🥈🥉）、点位热度进度条、剧本完成率金色环形（conic-gradient）；30 秒自动刷新；接口失败兜底演示数据并标注「演示数据」。入口：「我的」页功能列表首项「📊 数据大屏」。i18n 新增 `dashboard` 分区 21 键 + `mine.dashboard` → 全表 **642/642**（check-i18n 全绿）。**顺手修复 F-21 遗留**：nearby 页回复按钮/回复标签的 i18n 引用原指向 `lang.nearby.reply`（键实际在 records 分区）→ 已改指向 `lang.records.reply/replyTo/replyPlaceholder`。网页版大屏（GitHub Pages）保留作投影/手机备用（演示数据兜底），答辩主角为小程序版。
 
-## F-22 新手实操引导（2026-11-02）
+### 2026-11-02 · F-22 新手实操引导
 
 - **锚点式三步引导**：在原有 swiper 功能介绍（找到打卡点/念出咒语/邀请好友）基础上，新增一层「实操引导」——swiper 引导关闭后（或登录后直接进入时），以半透明遮罩 + 呼吸光晕高亮真实 UI：① 高亮地图区域（点击图钉选点位）→ ② 高亮底部录音按钮（进入范围后念出咒语）→ ③ 高亮点亮进度条（打卡成功点亮地图）。底部步骤圆点 + 「下一步/开始探索」按钮，右上角「跳过引导」可随时退出。
 - **触发与记忆**：已登录 && 本地无 `guideStepShown` 标记才显示；完成或跳过后写 storage，不再打扰。与 swiper 欢迎引导（`guideShown`）互斥不叠加（closeGuide 后才触发锚点引导）。
 - **实现**：`index.js` 新增 `guideStep` 状态 + `onStepNext/onStepSkip/finishStepGuide/_stepGuideShown`；`index.wxml` 新增 `sg-` 前缀引导浮层（避开既有 `guide-` 样式命名）；`index.wxss` 新增呼吸脉冲动画与气泡卡片。i18n 新增 7 键（guideSkip + guideStep1~3T/D）→ 全表 **649/649**（check-i18n 全绿）。
 - 纯前端改动，不动数据库/云函数，答辩演示对评委友好。
 
-## F-23 单元测试补全 + 探索迷雾 + README 架构图（2026-11-05）
+### 2026-11-05 · F-23 单元测试补全 + 探索迷雾 + README 架构图
 
-### 1) 云函数纯函数单测补全（防作弊终于可测）
+#### 1) 云函数纯函数单测补全（防作弊终于可测）
 - **抽出防作弊纯函数**：`voiceCheckin/lib/geo.js`（haversineM + CHECKIN_MAX_DIST）、`voiceCheckin/lib/guard.js`（`dayKeyBJ` UTC+8 自然日 / `judgeDistance` / `judgeDuplicate` / `isCoordNum`）。`index.js` 只做编排调用，不再内联判定。
 - **发现并修掉真实缺陷**：`isFinite(null) === true`、`isFinite('') === true` —— 前端传空定位时会被当成 `0,0`（赤道），玩家收到的是「离打卡点太远」而不是「请开启定位」。新增 `isCoordNum()` 显式排掉 null/undefined/空串，且 `index.js` 改为传原始 `event.latitude/longitude`（不再先 `Number()`，否则 null 已被抹成 0）。
 - **新增 `tools/test-guard.js`（34 条）**：299.9m 放行 / 300.1m 拒绝、缺定位与脏点位 `no_location`、自定义阈值、`UTC 16:30 → 北京次日` 跨日、跨年边界、任务打卡豁免、字符串脏值不放行。
 - **新增 `tools/test-all.js`**：一键跑 7 个测试脚本（咒语匹配 53 / 积分 25 / 徽章 81 / 点位校验 84 / 录音清理 59 / 前端 geo 48 / 防作弊 34 = **384 条断言**），任一失败整体 exit(1)。
 
-### 2) 地图探索迷雾
+#### 2) 地图探索迷雾
 - 首页地图叠加**径向雾层** `map-fog`（中心透明、四周渐浓，图钉始终可辨），不透明度随点亮进度线性递减：0 点亮 0.72 → 全点亮 0.14；打卡成功时波纹扩散 + 雾短暂散到 0.02，1.6s 后按新进度重新聚拢（`transition: opacity 1.1s` 自动过渡）。
 - 点亮进度条下方新增 `fog-hint` 胶囊提示：`🌫 迷雾已散去 {percent}%` / 全点亮 `✨ 迷雾散尽，地图已点亮`（i18n +2 键，全表 **654/654**）。
 - 暗色模式单独配色；`_fogOf` / `_fogPatch` 统一在 3 处 setData（拉取点位 ×2、本地点亮 ×1）合并，避免多处重复计算。
 
-### 3) README + 架构图
+#### 3) README + 架构图
 - 仓库 `README.md` 从两行扩成完整文档：功能矩阵、技术栈、**Mermaid 系统架构图**（小程序/云函数/外部服务/数据库四层）、**打卡时序图**（防作弊 → 讯飞 → 匹配 → 写库 → 点亮）、目录结构、32 个云函数分域清单、12 张集合表、本地运行 7 步、质量保障说明。
 - 测试与校验入口统一在 README 里可复制执行。
 
-### 部署提醒
+#### 部署提醒
 - `voiceCheckin` 云函数**有改动**（index.js + 新增 lib/geo.js、lib/guard.js）：需右键「上传并部署：云端安装依赖」重新部署一次，否则线上仍是旧的防作弊逻辑。
 
-## F-24 打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权（2026-11-10）
+### 2026-11-10 · 全项目代码审查（上线前风险清单 P0~P3）
 
-### 1) 打卡写入幂等（防并发重复计分）
+> 本条为当时的审查记录（仅分析、未改代码），按 P0→P3 排列，至今仍可作为上线前的检查清单。
+
+- 实测：`node tools/test-all.js` 7 组脚本全通过（400+ 断言）；`check-i18n / check-json / check-require / check-sync` 四条一致性校验全绿。代码层基础质量扎实，缺口集中在上线合规、安全、并发稳定性、性能与演示体验。
+- P0 实测结论：
+  - 讯飞 APPID/APIKey/APISecret 明文写死在 `cloudfunctions/voiceCheckin/index.js:19-21`，已进 Git 历史（commit `c3f7e80`），remote 为公开 GitHub 仓库，必须轮换 + 环境变量。
+  - 基础库 `libVersion 3.0.0`，用了录音/定位/相册，但全仓库无 `onNeedPrivacyAuthorization` / `requirePrivacyAuthorize` / `getPrivacySetting`；后台《用户隐私保护指引》需声明发布，否则真机录音被拦、提审驳回。
+  - `sendCode` 演示模式把 devCode 明文返回，`login` 按 phone 查用户不校验 openid → 可登录他人账号；`sms_codes` 明文、无限流、无错误次数限制。
+  - `addComment` / `likeFeed` / `login` 用了 `cloud.openapi` 但 config.json 是 `openapi: []`；`sendDailyReminder` 有 openapi 权限但**没有 timer 触发器**（全项目只有 `cleanVoice/config.json` 有 timer），每日提醒实际不会自动运行。
+- P1：`voiceCheckin` 的 count()→add() 非原子会重复计分；`recognize()` 8000B/帧一次性发完（官方 40ms/1280B）、`encoding:'wav'` 与 `audio/L16` 混用、无超时兜底；防作弊只校验前端传的经纬度；`moderation` 只在前端调用，`publishFeed`/`addComment` 服务端直接写库。
+- P2：`sendDailyReminder` 的 `.get()` 无 limit（云函数端上限 100 条）会漏发；getRanking 6+ 次全表 aggregate 且积分不落库；微信登录与手机号登录会给同一 openid 建两条 users 档案；前端 `index.js:19` 存了积分规则副本与服务端两处维护，`check-sync.js` 未覆盖。
+- P3：音效未做（F-07 遗留）；仅 4 个官方种子点位且集中在几百米内；主包约 1.2M（4 张背景 jpg 共 458K）、23 页全主包无分包无 `lazyCodeLoading`；文档自列的真实短信、超时任务定时触发器、AI_USAGE.md 仍未完成。
+- 项目自有文档 `docs/下一步功能规划与操作说明.md` 第 8 节列了"一直没确认过"的数据库索引 IDX-07~10/16/17/18，建议上线前核对。
+
+### 2026-11-10 · F-24 打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权
+
+#### 1) 打卡写入幂等（防并发重复计分）
 - 新增 `voiceCheckin/lib/idempotency.js`：给「成功打卡」记录生成确定性 `_id`（openid + pointId + dayKey，任务打卡再拼 taskId），把「同人同点同日唯一」交给数据库主键保证；**失败记录不占键**，避免「念错一次再念对」被自己挡住。
 - `voiceCheckin/index.js` 写记录时带 `_id`；`add()` 抛主键冲突 → 二次查重确认 → 返回 `duplicate_today` 并删掉本次录音。原前置 `count()` 查重保留（省一次讯飞调用）。
 - 新增 `tools/test-idempotency.js`（27 条）：稳定性、区分度、任务豁免、脏字符收敛、冲突错误识别。
 
-### 2) 讯飞 IAT 发送规范与超时兜底
+#### 2) 讯飞 IAT 发送规范与超时兜底
 - 新增 `voiceCheckin/lib/audio.js`：按 RIFF chunk 定位 `data` 段剥出裸 PCM（不再无脑 slice(44)）、按官方 40ms/1280B 分片、自适应超时（12~20s）。
 - `recognize()` 改为 `encoding:'raw'`、逐帧按 40ms 间隔发送、单帧时补空末帧（status=2）；统一 `finish()` 收口清理定时器与连接，补 `close` 事件兜底，保证任何异常下 Promise 都会结束。
 - 识别失败（超时 / 鉴权 / 断连）在主流程捕获 → 删录音 → 返回 `recognize_failed`；前端 errMap 加双语文案（i18n index 分区 +1 键）。
 - 新增 `tools/test-voice-audio.js`（25 条）：WAV 头剥离（含 LIST chunk）、分片字节守恒、超时上下限。
 
-### 3) 启动页微信隐私授权
+#### 3) 启动页微信隐私授权
 - `app.json` 显式开启 `__usePrivacyCheck__`。`splash` 页用 `wx.getPrivacySetting` 查询 `needAuthorization`，需要时弹中英双语浮层（`<button open-type="agreePrivacyAuthorization">` + `wx.openPrivacyContract`），**暂停 5 秒倒计时**等用户处理；低版本基础库自动放行。
 - i18n 新增 `privacy` 分区 6 键 + `index.checkinRecognizeFailed` → 全表 **661/661**。
 - ⚠️ **代码改不了的前提**：仍需在小程序管理后台「设置 → 服务内容声明 → 用户隐私保护指引」声明麦克风 / 位置 / 相册（用途要与代码一致）并**发布**，声明约 5 分钟后生效；未声明时对应接口会被平台直接禁用（`errno 112` / `appid privacy api banned`）。不弹自定义浮层时微信会用官方弹窗兜底。
 
-### 4) 校验结果
+#### 4) 校验结果
 - `node tools/test-all.js`：9/9 脚本、**436 条断言**全绿；`check-i18n / check-json / check-require / check-sync` 四条闸门全部通过；改动 JS 全部 `node --check` 通过。
 
-### ⚠️ 需用户在控制台操作
+#### ⚠️ 需用户在控制台操作
 - **重新部署 `voiceCheckin`**（新增 lib/idempotency.js、lib/audio.js，且 index.js 有改动），否则线上仍是旧逻辑。
 - 建议把 `voiceCheckin` 云函数**执行超时调到 30s**（录满 10s 音频约需 10s 发包）。
 - 配置并发布《用户隐私保护指引》（见第 3 节）。
 - 讯飞凭据仍硬编码在 `voiceCheckin/index.js` 且已进公开 Git 历史 —— 需轮换密钥并改用环境变量（本轮未改，避免打断现有联调）。
 
-## F-25 UI 一致性修补 A 包（2026-12-02）
+### 2026-12-02 · F-25 UI 一致性修补 A 包
 
-### 1) 设计取值收敛（纯样式，无逻辑改动）
+#### 1) 设计取值收敛（纯样式，无逻辑改动）
 - **字号**：39 档 → 27 档。22/23rpx 统一提到 24rpx（小字可读性），奇数档 25/27/29/31/33/35/37/41/47/66 归整到相邻偶数档，共 123 处。
 - **圆角**：25 档 → 卡片类统一 16/24/32 三档（60 处）。**35 处胶囊按钮（半径≈高度一半）与圆形（50% / 999rpx）原样保留**；3 处复合圆角对齐到 32。
 - **阴影**：32 种 → 通用卡片 / 按钮 / 浮层各 1 档（19 处）。金色光晕、点亮波纹、高亮环、暖色系卡片阴影属特效，不参与收敛。
 - 收敛后自查：496 处 `font-size` 声明中「固定高度或行高小于字号」的溢出风险 **0 处**。
 
-### 2) 深色模式补齐
+#### 2) 深色模式补齐
 - 新增 `login` / `feed-publish` / `notifications` / `user-profile` / `nearby` 五页的页面级 `.page.dark` 规则。此前通用类由 `app.wxss` 兜底，这次补各页特有元素（输入框、弹层、卡片、评论面板等）。
 - `nearby` / `notifications` 补 `page-bg` / `page-mask` 深色隐藏（对齐 `mine` 的既有做法），`content` 同步 `z-index: auto`。
 - `agreement` 由 `app.wxss` 的 `.doc-title` / `.doc-update` / `.section-c` 覆盖已足够；`splash`（固定渐变封面）与 `dashboard`（恒为深蓝大屏）本身不随主题切换，未加规则。
 - ⚠️ 导航栏与 tabBar 仍是固定色（`app.json` 全局 `#4A90D9` / `#ffffff`），深色下头尾两条亮色，属 B 包范围。
 
-### 3)「我的」页入口分组
+#### 3)「我的」页入口分组
 - 10 个连排入口按用途拆成三组：我的（打卡记录 / 成就徽章 / 打卡任务 / 数据大屏）、发现（积分排行榜 / 好友打卡PK / 创建打卡点）、设置（消息通知 / 设置 / 关于依声游理），新增 `.group-title` 样式。
 - 移除唯一一个孤立图标（原「数据大屏」前的 📊），消除「只有首项有图标」的视觉不一致。
 - i18n 新增 `mine.groupMine` / `groupDiscover` / `groupSettings` 三键 → 全表 **661 → 664**（zh/en 一致）。
 
-### 验证
+#### 验证
 - `node tools/test-all.js`：9/9 脚本、436 条断言全绿。
 - `check-i18n` / `check-json` / `check-require` / `check-sync` 四条闸门全绿。
 - `mine.wxml` 标签平衡（view 38/38、button 5/5），10 个 `data-type` 与 `onItemTap` 分支一一对应。
 
-### 未做（后续 B / C 包）
+#### 未做（后续 B / C 包）
 - 主题变量化（CSS 变量 + `.page.dark` 只改变量）、导航栏与 tabBar 跟随主题、字号改用 `--scale` 变量。
 - 首页底部面板重排：核心「念咒」按钮当前被埋在 `45vh` 滚动区内，小屏需滚动才能点到。
 - 全局按压反馈（`hover-class` 全项目 0 处）、emoji 图标替换、背景图 WebP 化。
 
-## F-26 设计系统 B 包：主题变量化与原生配色跟随（2026-12-02）
+### 2026-12-02 · F-26 设计系统 B 包：主题变量化与原生配色跟随
 
-### 1) 建立设计变量层（`app.wxss`）
+#### 1) 建立设计变量层（`app.wxss`）
 - 在 `page` 上定义 11 个变量：`--brand` / `--brand-weak` / `--on-brand` / `--bg` / `--card` / `--card-float` / `--text` / `--text-2` / `--text-3` / `--line` / `--danger` / `--warn`，加缩放系数 `--fs`。
 - `.page.dark` 只重定义同一组变量值，页面里不再需要写 `.page.dark .xxx { color: #... }`。原有按类名枚举的深色规则保留作兜底，新增组件直接吃变量。
 - 语义色单独成变量：深色下 `--danger` 由 `#d33a31` 提亮到 `#ff6b6b`、`--warn` 由 `#d4a017` 提亮到 `#e8c46a`，解决深色背景上红/金文字对比度不足。
 
-### 2) 存量样式接入变量（脚本按属性语义替换，非全文正则）
+#### 2) 存量样式接入变量（脚本按属性语义替换，非全文正则）
 - 共 **456 处** 硬编码色值改为 `var(--x)`：`--brand` 110、`--text-3` 69、`--on-brand` 61、`--text` 53、`--card` 49、`--bg` 31、`--text-2` 23、`--brand-weak` 16 等。
 - 替换规则按属性区分语义：`color` 里的白色映射到 `--on-brand`，`background` 里的白色映射到 `--card`；渐变、`box-shadow`、`.dark` 块内的规则一律跳过，避免误伤。
 - `splash`（固定渐变封面）与 `dashboard`（恒为深色大屏）两页不参与，保持原值。
 - 自检验证：全项目 `var(--x)` 引用的变量 **全部有定义**，无拼写错误导致的颜色失效；除上述两页外**无残留白色底**。
 
-### 3) 字号改用缩放系数
+#### 3) 字号改用缩放系数
 - 各页 `font-size: Nrpx` 中 ≤40rpx 的正文共 **455 处** 改为 `calc(Nrpx * var(--fs))`；>40rpx 的标题与装饰数字不参与，避免放大后溢出。
 - `app.wxss` 里 24 条逐类名硬编码的 `.font-lg` / `.font-xl` 规则（只覆盖 12 个类名）删除，改为 `.page.font-lg { --fs: 1.12 }` / `.page.font-xl { --fs: 1.25 }`。**自此「特大字体」对全站正文生效**，不再是只有设置页、协议页几个类名会变。
 
-### 4) 导航栏与 tabBar 跟随主题（`app.js`）
+#### 4) 导航栏与 tabBar 跟随主题（`app.js`）
 - 新增 `applyNavBar()`：深色下导航栏 `#1c1c1e` + 白字，亮色维持品牌蓝 `#4A90D9`；带 160ms 过渡，避免生硬切换。
 - 新增 `applyTabBar()`：深色下背景 `#1c1c1e`、未选中 `#8a8a8c`、选中 `#5b9ee0`。
 - `setDarkMode()` 切换时两个 API 立即调用；tabBar 全局唯一，另在 `App.onShow` 补一次（系统回前台可能重置）。
@@ -724,22 +832,22 @@ P2 最后两项。一件改云函数、一件纯前端。
 - `point-detail` / `route-detail` 的 `dark` 状态原先只在 `onLoad` 读一次，从设置页返回不会刷新，已移到 `onShow` 同步。
 - 至此深色模式下「蓝导航栏—黑页面—白 tabBar」的三截断层消除。
 
-### 验证
+#### 验证
 - `node tools/test-all.js`：9/9 脚本、436 条断言全绿。
 - `check-i18n` / `check-json` / `check-require` / `check-sync` 四条闸门全绿；全部页面 JS 通过 `node --check`；23 个 WXSS 括号平衡。
 - 变量自检：456 处引用全部有定义。
 
-### 未做（留待后续）
+#### 未做（留待后续）
 - 全局按压反馈 `hover-class`（仍为 0 处）、emoji 图标替换、背景图 WebP 化。
 - 导航栏颜色仍是页面级 API，push 新页时有约 160ms 的过渡色；彻底消除需改 `navigationStyle: custom` 自绘导航栏（改动大，单独立项）。
 
-## F-27 首页面板重排 C 包：核心按钮移出滚动区（2026-12-02）
+### 2026-12-02 · F-27 首页面板重排 C 包：核心按钮移出滚动区
 
-### 问题
+#### 问题
 - `.panel-sheet` 限高 `45vh`（iPhone 14 约 380pt），但选中点位后面板内容约 1072rpx（≈536pt）：点位信息 200 + 头像墙 140 + 提示 60 + 2 个主按钮 + 2×3 宫格 512 + 间距。
 - 「念咒」是全局最核心的操作，却排在宫格之前、被压在滚动区里，小屏（SE 上 45vh 仅 255pt）要滚三四下才点得到。
 
-### 改动
+#### 改动
 - **面板拆成两层**：新增 `.panel-scroll`（可滚动内容）+ `.btn-row`（固定在面板底部）。
   - 内容区：点位信息 / 打卡玩家 / 提示 / 功能宫格 / 举报。
   - 固定区：只有「打卡」与「念咒」两个主按钮，高度恒定约 216rpx。
@@ -748,21 +856,21 @@ P2 最后两项。一件改云函数、一件纯前端。
 - **修引导浮层叠加**：`onShow` 里触发锚点引导的条件原先只排除 `showGuide`，冷启动时欢迎屏（`showWelcome`）还没关就叠上了 `guideStep=1`，而锚点按屏幕绝对坐标写死，等于对着欢迎屏画框。补上 `!showWelcome && !showRouteMask`。
 - **同步引导锚点**：`guideStep == 2` 的高亮框原为 `bottom: 320rpx; height: 220rpx`（对应旧面板中部），改为 `bottom: 40rpx; height: 380rpx`，覆盖新的按钮 + 宫格区。
 
-### 验证
+#### 验证
 - `wxml` 标签平衡（view 90/90、button 13/13），`index.wxss` 括号平衡（313/313）。
 - `test-all.js` 9/9 脚本、436 条断言全绿；四条闸门全绿；`index.js` 通过 `node --check`。
 
-### 未做
+#### 未做
 - 全局按压反馈 `hover-class` 已由 F-28 完成；emoji 图标替换、背景图 WebP 化仍待做。
 - 首屏仍无分包 / `lazyCodeLoading`，主包约 1.2M。
 
-## F-28 全局按压反馈（hover-class）（2026-12-02）
+### 2026-12-02 · F-28 全局按压反馈（hover-class）
 
-### 问题
+#### 问题
 - 全项目 `hover-class` / `hover-stay-time` 均为 **0 处**，134 个可点元素点下去没有任何视觉变化。
 - 在声控场景里这点尤其致命：按下「念咒」后要等录音+识别，本身就有 1~2 秒延迟，没有按压反馈时用户会以为没点上而重复点击（正好撞上 F-24 修过的重复计分问题，虽然服务端已幂等，但前端体验仍是错的）。
 
-### 改动
+#### 改动
 - **样式层**（`app.wxss`）：新增 `.tap-active.tap-active { opacity: 0.7 }`，深色下 `.page.dark .tap-active.tap-active { opacity: 0.55 }`。
   - 用**透明度**而不是背景色：`.cell` / `.grid-btn` / 胶囊按钮都自带背景，部分还是 `linear-gradient`（`background-image`），改 `background-color` 会被渐变盖住、完全看不到变化；透明度对所有底色都成立。
   - 双类 `.tap-active.tap-active` 是刻意的：特异性 0-2-0，压过页面 wxss 里的同名单类规则（页面样式后加载，同特异性会赢）。
@@ -774,21 +882,21 @@ P2 最后两项。一件改云函数、一件纯前端。
   - `text` 组件属性表里**没有** `hover-class`，加了会被静默忽略。12 处可点 text 全部改成 `view`（已逐一核对父容器均为 flex，`text`/`view` 都是 flex item，布局不变）：`point-navigate` / `report-link` / `route-head-close` / `link`×2 / `feed-name` / `feed-del` / `comment-panel-close` / `comment-del` / `friend-link` / `friend-remove` / `card-nav`。
   - `image` 同样不支持。2 处做了结构调整：`mine` 头像把 `bindtap` 上移到外层 `.avatar`（顺带扩大点击区到整个圆头像）；`nearby` 打卡照片包了一层 `.photo-tap`。另外 4 处 `wx:for` 里的缩略图（`photo-item` / `record-thumb` / `recent-photo` / `detail-photo`）包层会打断 grid 布局，**移除属性、保持无反馈**。
 
-### 验证
+#### 验证
 - 134 个可点元素全覆盖（75 view + 59 button），仅 2 个全屏遮罩（`comment-mask` / `privacy-mask`）刻意排除——按住时整屏变淡会很难看。
 - 标签平衡：全部页面 view / text / button / scroll-view 开闭数量一致；无属性重复。
 - `test-all.js` 9/9 脚本、436 条断言全绿；四条闸门全绿。
 
-### 未做
+#### 未做
 - emoji 图标替换、背景图 WebP 化。
 - 4 个 `wx:for` 缩略图预览入口无按压反馈（组件限制）。
 
-## F-29 修复探索迷雾层压住底部面板（2026-12-02）
+### 2026-12-02 · F-29 修复探索迷雾层压住底部面板
 
-### 现象
+#### 现象
 首页底部面板上部（提示文字那一截）呈灰蓝色，与下半截纯白之间有一条笔直的硬边，看起来像"两层叠在一起"。
 
-### 定位
+#### 定位
 截图像素采样：`y=30` 处 `rgb(230,237,245)`，向下单调变暗到 `y=100` 的 `rgb(200,215,232)`，`y=105` 突变为 `rgb(244,248,252)` 并一直保持到按钮。
 
 根因在 F-23 的探索迷雾层：
@@ -804,29 +912,29 @@ P2 最后两项。一件改云函数、一件纯前端。
 
 它是相对 `.page`（`position: relative; height: 100vh`）绝对定位的。F-23 时期面板只有 300rpx 高，`bottom: 300rpx` 正好落在面板顶边；**F-27 把面板改成「滚动内容 + 固定按钮行」后，实际高度约 455rpx**，雾层底边因此落进面板内部 155rpx 处——正好是 155 × 0.484 ≈ 75px，与截图 `y=30 → y=105` 的 75px 完全吻合。雾层边缘浓度最高（alpha 0.55~0.75），所以那一段最暗，再一刀切断。
 
-### 改动
+#### 改动
 - **结构**：新增 `.map-wrap` 包住 `map` 与 `.map-fog`，让雾层的定位基准变成「地图区域」。`.map` 从 `flex: 1` 改为 `width/height: 100%`，`.map-wrap` 承接 `flex: 1`。
 - **样式**：`.map-fog` 的 `top: 96rpx; bottom: 300rpx` 改为 `top: 0; bottom: 0`（相对地图容器），不再需要为面板猜一个高度。
 - **兜底**：`.panel` 加 `position: relative; z-index: 3`（高于迷雾 2），以后任何地图浮层都不会再压到面板上。
 
-### 顺带修：宫格四个入口只有 1 个有底色
+#### 顺带修：宫格四个入口只有 1 个有底色
 - `.grid-btn` 原为 `linear-gradient(160deg, #ffffff, #f0f6fd)`，起点与白色面板同色，只在底部差 15 个色阶，**三个格子等于隐形**，只剩强调格「剧本任务线」浮在白色上，层级读不出来。
 - 改为 `background: var(--brand-weak)` + `border: 2rpx solid rgba(74,144,217,0.24)`，深色为 `rgba(127,192,255,0.16)`；强调格 `border-color: transparent` 保持实色渐变。
 - 去掉原先 `0 4rpx 16rpx rgba(74,144,217,0.08)` 的卡片阴影——在白底上几乎不可见，有了描边后反而多余。
 
-### 验证
+#### 验证
 - 标签平衡：view 94/94、map 1/1、text 84/84、button 13/13、scroll-view 1/1；`index.wxss` 括号 314/314。
 - `test-all.js` 9/9、436 条断言全绿；四条闸门全绿。
 
-### 未做
+#### 未做
 - `.lit-ripple`（z-index 8）仍高于面板，波纹扩散到面板区时会盖住面板内容——原设计如此，暂未调整。
 
-## F-30 好友邀请链路修复 + PK 页「输入邀请码」入口（2026-12-02）
+### 2026-12-02 · F-30 好友邀请链路修复 + PK 页「输入邀请码」入口
 
-### 起因
+#### 起因
 用户问「现在添加好友的功能可以使用吗」。核查结论：`friends` 云函数本身能跑（`add` 幂等、双向关系、不传 openid），但**分享卡片邀请新用户**这条主路径必然失败，且 PK 页没有任何地方能填邀请码。
 
-### ① 邀请码被提前清除（主 bug，已修）
+#### ① 邀请码被提前清除（主 bug，已修）
 `app.js bindPendingInvite()` 原顺序：
 
 ```js
@@ -843,26 +951,26 @@ if (!user || user.source === 'guest' || user.inviteCode === invite) return
 - 只有**真正要发请求**时才清码（`add` 本身幂等，失败也不重复弹提示）；
 - `pages/index/index.js` 的 `login()` 成功回调补一次 `app.bindPendingInvite()`——冷启动的第二次机会，由它完成绑定。
 
-### ② 云端 `friends` 版本落后（仅核查，未改代码，待部署）
+#### ② 云端 `friends` 版本落后（仅核查，未改代码，待部署）
 `tcb.scfMapInEnv` 显示 `friends` 最后上传 **2026-10-26 10:55**，而仓库在 10-26 12:12（加好友通知）与 19:46（`action=remove`）改过两次。线上因此缺：`action=remove`（解除好友返回「未知操作」）、`add` 写通知（对方收不到消息）、统计排除 `type='text'`（好友总打卡偏高）。
 ⇒ 需在开发者工具对 `friends` 右键「上传并部署：云端安装依赖」。本轮未动 `friends/index.js`。
 
-### ③ PK 页新增「输入邀请码」入口（已修）
+#### ③ PK 页新增「输入邀请码」入口（已修）
 原先唯一手动入口在陌生人主页，而陌生人主页只能从动态流点头像进入——拿到一串 6 位码的人无处可填。
 - `pk.wxml`：邀请 banner 下方加一条 `.code-entry` 卡片行「已有邀请码？点这里加好友 ›」；
 - `pk.wxss`：`.code-entry` 用 `var(--card)` / `var(--text-2)` / `var(--text-3)`，圆角 16rpx 与列表卡片一致；
 - `pk.js onAddByCode()`：`wx.showModal({ editable: true })` 收码 → `friends` 的 `action=add` → 成功后 `loadFriends()`；游客先拦一道（游客在 `users` 里没有记录，加完 PK 也会判「请先登录」）。
 
-### 顺带修
+#### 顺带修
 - `user-profile.js onAdd`：`already` 分支写在 `code === 0` 之后，而云函数对「已是好友」返回的正是 `{ code: 0, already: true }` → **死分支**，永远提示「已发送好友请求」。改为先判 `already`。
 - `addDone` 文案：`已发送好友请求` → `好友添加成功`（加好友是双向即时生效，没有审批流程，原文案会让人等一个不存在的通过）。
 - `mine.guestNoPk`：`游客身份暂不支持好友PK` → `游客身份暂不支持好友功能`（同一句提示现在也用于「加好友」）。
 
-### 验证
+#### 验证
 - 新增 `tools/test-invite.js`（13 条）：未登录不吞码 / 游客不吞码 / 登录后补调才消费 / 参数 `action=add` / 只绑一次 / 自己的邀请码不发请求 / 无码静默，全绿。
 - `test-all.js` 10/10 脚本、**449 条断言**全绿；`check-i18n`（672 键中英一致，含 wxml 与 JS 引用）、`check-json`、`check-require`、`check-sync` 全绿；改动 JS 全部 `node --check` 通过。
 
-### 未做
+#### 未做
 - `friends` 云函数未重新部署（由用户操作）。部署前「解除好友」「好友通知」「统计口径」三项仍与仓库不一致。
 
 ## 后续计划
@@ -896,6 +1004,8 @@ if (!user || user.source === 'guest' || user.inviteCode === invite) return
 
 ## 日志规范
 
-- 每次提交代码时，在本文档对应日期下追加一条记录，注明提交说明、涉及模块与关键改动。
+- **只写这一个文件**：所有记录统一追加到 `PROJECT_LOG.md`，不再新建 `PROJECT-LOG/` 之类的分目录日志（历史上分散成多份，2026-12-02 已合并）。
+- 每次提交代码时，在本文档对应日期下追加一条记录，注明提交说明、涉及模块与关键改动；同时在顶部「目录」补一行。
+- 条目按时间正序排列；功能条目命名为 `日期 · F-xx 标题`，普通日期条目命名 `日期`，同一天多批改动用 `（续）` / `（补记：…）` 区分。
 - 日期按实际开发日期填写；跨天开发请分条记录。
 - 无法确定具体日期的改动，可先记录到"待归档"段落，补上日期后移入对应条目。

@@ -166,7 +166,7 @@ mini-program-demo/
 │   ├── check-json.js           # 全部 json 合法性
 │   ├── check-require.js        # 云函数 require 路径可达性
 │   └── check-sync.js           # 前后端咒语归一化逐字同步
-├── PROJECT_LOG.md              # 迭代日志（F-01 ~ F-23）
+├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-30，按时间正序 + 目录）
 └── README.md
 ```
 
@@ -252,6 +252,6 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 九、迭代日志
 
-完整迭代过程（F-01 ~ F-23：防作弊、评论回复/@、数据大屏排障链路、新手引导、探索迷雾等）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。
+完整迭代过程（F-01 ~ F-30，2026-09-27 起共 23 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
 
 网页版数据大屏：`https://hjhcom.github.io/mini-program-demo/dashboard/index.html`（需腾讯云 HTTP 网关跨域放通才能读实时数据，否则展示演示数据；答辩建议用小程序内置大屏页）。
