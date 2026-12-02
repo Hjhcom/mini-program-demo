@@ -54,7 +54,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 479 条）')
+  console.log('  断言总数：见上方各脚本末行（共 500 条）')
   console.log('==========================================')
   process.exit(0)
 } else {

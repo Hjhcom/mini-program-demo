@@ -1,11 +1,26 @@
 // pages/poster/poster.js —— 打卡海报：canvas 2d 绘制竖版成绩单，保存到相册
-// 数据全部来自 getBadges（连续天数 / 成功次数 / 点位数 / 最高相似度 / 徽章数），不新建集合。
+// 数据全部来自 getBadges（连续天数 / 成功次数 / 点位数 / 最高相似度 / 徽章），不新建集合、不改云函数。
+// 版式在 300×484 逻辑坐标里画死，实际按「CSS 宽 / 300 × dpr」缩放，任何机型等比。
 const app = getApp()
 const i18n = require('../../utils/i18n')
 
-// 海报逻辑坐标系（3:5 竖版）。实际画布按 CSS 尺寸等比缩放，这里只写死一套数值。
 const W = 300
 const H = 484
+
+// 卡片几何（与 tools/_tmp_poster_v4.html 预览稿一一对应）
+const CARD = { x: 15, y: 35, w: 270, h: 416, r: 15 }
+const BAND_H = 88
+const FOOT_H = 30
+const PAD = 20
+const LEFT = CARD.x + PAD
+const RIGHT = CARD.x + CARD.w - PAD
+
+const GOLD = 'rgba(226,186,101,'
+const INK = '#1b4a75'
+const INK_2 = '#22303f'
+const GRAY = '#9aa8b8'
+const GRAY_2 = '#8b9aab'
+const LINE = '#eff2f6'
 
 Page({
   data: {
@@ -15,18 +30,17 @@ Page({
     saving: false,
     needLogin: false,
     dark: false,
-    stats: { times: 0, streak: 0, points: 0, sim: 0, badges: 0, total: 8 },
     nickname: '',
-    dateText: ''
+    dateText: '',
+    stats: { times: 0, streak: 0, streakMax: 0, points: 0, sim: 0, badges: 0, total: 8 },
+    badgeList: []
   },
 
   onLoad() {
     const isEn = app.globalData.language === 'en'
-    this.setData({
-      lang: isEn ? i18n.en : i18n.zh,
-      dark: app.globalData.darkMode
-    })
-    wx.setNavigationBarTitle({ title: (isEn ? i18n.en : i18n.zh).poster.navTitle })
+    const lang = isEn ? i18n.en : i18n.zh
+    this.setData({ lang, dark: app.globalData.darkMode })
+    wx.setNavigationBarTitle({ title: lang.poster.navTitle })
     this.loadData()
   },
 
@@ -34,7 +48,6 @@ Page({
     getApp().applyNavBar()
   },
 
-  // 拉统计数据 → 画海报
   loadData() {
     const user = app.globalData.userInfo
     if (!user || user.source === 'guest') {
@@ -58,11 +71,13 @@ Page({
           stats: {
             times: s.successTimes || 0,
             streak: (r.streak && r.streak.current) || 0,
+            streakMax: (r.streak && r.streak.max) || 0,
             points: s.pointCount || 0,
             sim: Math.round(s.maxSimilarity || 0),
             badges: list.filter(b => b.got).length,
             total: list.length || 8
-          }
+          },
+          badgeList: list.map(b => ({ icon: b.icon || '🏅', got: !!b.got }))
         }, () => this.draw())
       })
       .catch(err => {
@@ -78,7 +93,6 @@ Page({
     return `${y}.${m}.${day}`
   },
 
-  // 取 canvas 节点 → 按 dpr 放大 → 绘制
   draw() {
     const q = wx.createSelectorQuery().in(this)
     q.select('#posterCanvas').fields({ node: true, size: true }).exec(res => {
@@ -88,7 +102,7 @@ Page({
         return
       }
       const canvas = item.node
-      const ratio = (item.width || 310) / W
+      const ratio = (item.width || 300) / W
       const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : wx.getSystemInfoSync().pixelRatio) || 2
       const scale = ratio * dpr
       canvas.width = Math.round(W * scale)
@@ -103,148 +117,297 @@ Page({
   paint(ctx) {
     const t = this.data.lang.poster
     const s = this.data.stats
-    const user = app.globalData.userInfo || {}
-    const brand = '#4A90D9'
 
-    // ---------- 背景 ----------
-    const bg = ctx.createLinearGradient(0, 0, W * 0.6, H)
-    bg.addColorStop(0, '#17395b')
-    bg.addColorStop(0.55, '#25629b')
-    bg.addColorStop(1, '#4a90d9')
+    // ---------- 底：深蓝渐变 + 两处柔光 ----------
+    const bg = ctx.createLinearGradient(0, 0, W * 0.55, H)
+    bg.addColorStop(0, '#0d2338')
+    bg.addColorStop(0.42, '#1b4670')
+    bg.addColorStop(1, '#3a82bd')
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, W, H)
 
-    // 两个柔光圆，避免大面积纯色发闷
-    ctx.fillStyle = 'rgba(255,255,255,0.08)'
-    ctx.beginPath()
-    ctx.arc(W - 24, 34, 78, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(255,255,255,0.05)'
-    ctx.beginPath()
-    ctx.arc(18, H - 40, 86, 0, Math.PI * 2)
-    ctx.fill()
+    this.glow(ctx, W - 35, 30, 130, '122,192,255', 0.32)
+    this.glow(ctx, 10, H - 4, 140, '255,255,255', 0.13)
 
-    // ---------- 卡片 ----------
-    this.roundRect(ctx, 16, 58, W - 32, 386, 16)
-    ctx.fillStyle = 'rgba(255,255,255,0.96)'
-    ctx.fill()
-
-    // 顶部小标 + 标题
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'alphabetic'
-    ctx.fillStyle = brand
-    ctx.font = 'bold 8px sans-serif'
-    ctx.fillText(t.kicker, 32, 88)
-    ctx.fillStyle = '#1f2d3d'
-    ctx.font = 'bold 15px sans-serif'
-    ctx.fillText(t.title, 32, 110)
-
-    // 头像圆（用昵称首字，避免异步加载云存储图片）
-    ctx.fillStyle = brand
-    ctx.beginPath()
-    ctx.arc(44, 140, 13, 0, Math.PI * 2)
-    ctx.fill()
+    // ---------- 卡片投影 + 白底 ----------
+    ctx.save()
+    if ('shadowBlur' in ctx) {
+      ctx.shadowColor = 'rgba(3,14,26,0.38)'
+      ctx.shadowBlur = 22
+      ctx.shadowOffsetY = 10
+    }
+    this.roundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, CARD.r)
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 12px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText((this.data.nickname || '?').charAt(0), 44, 141)
+    ctx.fill()
+    ctx.restore()
 
-    // 昵称 + 日期
-    ctx.textAlign = 'left'
+    // 卡片内容裁到圆角内
+    ctx.save()
+    this.roundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, CARD.r)
+    ctx.clip()
+    this.paintInner(ctx, t, s)
+    ctx.restore()
+
+    // ---------- 卡外金色小字 ----------
+    ctx.fillStyle = GOLD + '0.75)'
+    ctx.font = '7px sans-serif'
+    this.spaced(ctx, t.outer, W / 2, 470, 3, 'center')
+  },
+
+  // 卡片内容（已裁切）
+  paintInner(ctx, t, s) {
+    const bandBottom = CARD.y + BAND_H
+
+    // 顶部色带
+    const band = ctx.createLinearGradient(CARD.x, CARD.y, CARD.x + CARD.w * 0.9, bandBottom)
+    band.addColorStop(0, '#2c6aa4')
+    band.addColorStop(0.58, '#4a90d9')
+    band.addColorStop(1, '#6badde')
+    ctx.fillStyle = band
+    ctx.fillRect(CARD.x, CARD.y, CARD.w, BAND_H)
+
     ctx.textBaseline = 'alphabetic'
-    ctx.fillStyle = '#1f2d3d'
-    ctx.font = 'bold 12px sans-serif'
-    ctx.fillText(this.ellipsis(ctx, this.data.nickname || '', 160), 64, 138)
-    ctx.fillStyle = '#96a3b4'
-    ctx.font = '8px sans-serif'
-    ctx.fillText(this.data.dateText, 64, 152)
 
-    // 分隔线
-    ctx.strokeStyle = 'rgba(74,144,217,0.18)'
+    // 眉标（逐字加字距）
+    ctx.textAlign = 'left'
+    ctx.fillStyle = 'rgba(255,255,255,0.72)'
+    ctx.font = 'bold 8px sans-serif'
+    this.spaced(ctx, t.kicker, LEFT, 59, 3, 'left')
+
+    // 主标题（给右侧印章让出 50px，英文标题较长时自动缩字号）
+    ctx.fillStyle = '#ffffff'
+    const titleMax = RIGHT - 42 - 8 - LEFT
+    const titleSize = this.fitFont(ctx, t.title, titleMax, 20, 13, 'bold')
+    ctx.font = `bold ${titleSize}px sans-serif`
+    ctx.fillText(this.ellipsis(ctx, t.title, titleMax), LEFT, 84)
+
+    // 昵称 · 日期
+    ctx.fillStyle = 'rgba(255,255,255,0.84)'
+    ctx.font = '8.5px sans-serif'
+    const nameLine = `${this.ellipsis(ctx, this.data.nickname || '', 130)} · ${this.data.dateText}`
+    ctx.fillText(nameLine, LEFT, 103)
+
+    // 金色印章
+    const sealX = RIGHT - 21
+    const sealY = CARD.y + 35
+    ctx.beginPath()
+    ctx.arc(sealX, sealY, 21, 0, Math.PI * 2)
+    ctx.fillStyle = GOLD + '0.10)'
+    ctx.fill()
+    ctx.strokeStyle = GOLD + '0.9)'
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
+    ctx.font = '7px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(t.seal, sealX, sealY + 2.5)
+
+    // ---------- 累计打卡（主视觉） ----------
+    ctx.textAlign = 'left'
+    ctx.fillStyle = GRAY
+    ctx.font = '7.5px sans-serif'
+    this.spaced(ctx, t.statTimes, LEFT, 146, 1.6, 'left')
+
+    ctx.fillStyle = INK
+    ctx.font = 'bold 46px sans-serif'
+    ctx.fillText(String(s.times), LEFT, 189)
+    const numW = ctx.measureText(String(s.times)).width
+    ctx.fillStyle = '#7d8fa3'
+    ctx.font = '10px sans-serif'
+    ctx.fillText(t.unitTimes, LEFT + numW + 7, 185)
+
+    // 右侧：最长连续
+    ctx.textAlign = 'right'
+    ctx.fillStyle = GRAY
+    ctx.font = '7.5px sans-serif'
+    ctx.fillText(t.statStreakMax, RIGHT, 165)
+    ctx.fillStyle = '#2c6aa4'
+    ctx.font = 'bold 11px sans-serif'
+    ctx.fillText(`${s.streakMax} ${t.unitDays}`, RIGHT, 181)
+
+    // ---------- 分隔线 ----------
+    ctx.strokeStyle = LINE
     ctx.lineWidth = 1
     ctx.beginPath()
-    ctx.moveTo(32, 170)
-    ctx.lineTo(W - 32, 170)
+    ctx.moveTo(LEFT, 200)
+    ctx.lineTo(RIGHT, 200)
     ctx.stroke()
 
-    // ---------- 三个主数字 ----------
+    // ---------- 三列指标 ----------
+    const colW = (RIGHT - LEFT) / 3
     const cols = [
-      { v: s.times, u: '', l: t.statTimes },
-      { v: s.streak, u: t.unitDays, l: t.statStreak },
-      { v: s.points, u: '', l: t.statPoints }
+      { v: s.streak, u: t.unitDays, k: t.statCur },
+      { v: s.points, u: '', k: t.statPoints },
+      { v: s.sim, u: '%', k: t.statSim }
     ]
-    const innerW = W - 64
     cols.forEach((c, i) => {
-      const cx = 32 + innerW / 6 + (innerW / 3) * i
-      ctx.textAlign = 'center'
-      ctx.fillStyle = brand
-      ctx.font = 'bold 24px sans-serif'
-      const unit = c.u ? ` ${c.u}` : ''
-      if (unit) {
-        ctx.fillText(String(c.v), cx - 5, 206)
-        ctx.font = '8px sans-serif'
-        ctx.fillText(unit, cx + 12, 206)
-      } else {
-        ctx.fillText(String(c.v), cx, 206)
+      const cx = LEFT + colW * i + colW / 2
+      const num = String(c.v)
+      ctx.font = 'bold 16px sans-serif'
+      const nw = ctx.measureText(num).width
+      ctx.font = '7px sans-serif'
+      const uw = c.u ? ctx.measureText(c.u).width + 2 : 0
+      const startX = cx - (nw + uw) / 2
+
+      ctx.textAlign = 'left'
+      ctx.fillStyle = INK_2
+      ctx.font = 'bold 16px sans-serif'
+      ctx.fillText(num, startX, 234)
+      if (c.u) {
+        ctx.fillStyle = GRAY
+        ctx.font = '7px sans-serif'
+        ctx.fillText(c.u, startX + nw + 2, 234)
       }
-      ctx.fillStyle = '#8a97a8'
-      ctx.font = '9px sans-serif'
-      ctx.fillText(c.l, cx, 222)
+      ctx.textAlign = 'center'
+      ctx.fillStyle = GRAY
+      ctx.font = '7.5px sans-serif'
+      ctx.fillText(c.k, cx, 249)
+
+      if (i > 0) {
+        ctx.strokeStyle = LINE
+        ctx.beginPath()
+        ctx.moveTo(LEFT + colW * i, 218)
+        ctx.lineTo(LEFT + colW * i, 252)
+        ctx.stroke()
+      }
     })
 
-    // ---------- 两个副指标（胶囊行） ----------
-    this.roundRect(ctx, 32, 236, innerW, 26, 13)
-    ctx.fillStyle = 'rgba(74,144,217,0.10)'
-    ctx.fill()
-    ctx.fillStyle = '#3b6f9c'
-    ctx.font = 'bold 9px sans-serif'
+    // ---------- 徽章收集进度 ----------
     ctx.textAlign = 'left'
-    ctx.fillText(`${t.statSim} ${s.sim}%`, 46, 253)
+    ctx.fillStyle = GRAY_2
+    ctx.font = '7.5px sans-serif'
+    ctx.fillText(t.badgeCollect, LEFT, 268)
     ctx.textAlign = 'right'
-    ctx.fillText(`${t.statBadges} ${s.badges}/${s.total}`, W - 46, 253)
-    ctx.strokeStyle = 'rgba(74,144,217,0.22)'
-    ctx.beginPath()
-    ctx.moveTo(W / 2, 243)
-    ctx.lineTo(W / 2, 255)
-    ctx.stroke()
+    ctx.fillStyle = '#2c6aa4'
+    ctx.font = 'bold 8px sans-serif'
+    ctx.fillText(`${s.badges} / ${s.total}`, RIGHT, 268)
 
-    // ---------- 咒语块（虚线框） ----------
+    const barY = 274
+    const barW = RIGHT - LEFT
+    this.roundRect(ctx, LEFT, barY, barW, 5, 2.5)
+    ctx.fillStyle = '#eef3f8'
+    ctx.fill()
+    const ratio = s.total ? Math.min(1, s.badges / s.total) : 0
+    if (ratio > 0) {
+      const g = ctx.createLinearGradient(LEFT, barY, LEFT + barW, barY)
+      g.addColorStop(0, '#4a90d9')
+      g.addColorStop(1, '#6fb4e6')
+      this.roundRect(ctx, LEFT, barY, Math.max(barW * ratio, 6), 5, 2.5)
+      ctx.fillStyle = g
+      ctx.fill()
+    }
+
+    // ---------- 徽章图标行（只画已解锁的，未解锁用计数概括） ----------
+    const list = this.data.badgeList || []
+    const got = list.filter(b => b.got)
+    const size = 26
+    const gap = 4.5
+    const maxChips = 6
+    const chips = got.slice(0, maxChips)
+    ctx.textAlign = 'center'
+    chips.forEach((b, i) => {
+      const x = LEFT + i * (size + gap)
+      this.roundRect(ctx, x, 292, size, size, 8)
+      ctx.fillStyle = '#f4f8fc'
+      ctx.fill()
+      ctx.font = '13px sans-serif'
+      ctx.fillText(b.icon, x + size / 2, 292 + size / 2 + 4.5)
+    })
+    const rest = (list.length - chips.length)
+    if (rest > 0) {
+      ctx.textAlign = 'right'
+      ctx.fillStyle = GRAY
+      ctx.font = '7.5px sans-serif'
+      ctx.fillText(t.badgeLeft.replace('{n}', rest), RIGHT, 311)
+    }
+
+    // ---------- 咒语块 ----------
+    const spell = { x: LEFT, y: 330, w: RIGHT - LEFT, h: 74 }
     ctx.save()
-    ctx.strokeStyle = 'rgba(74,144,217,0.45)'
-    ctx.lineWidth = 1
+    this.roundRect(ctx, spell.x, spell.y, spell.w, spell.h, 10)
+    ctx.fillStyle = '#f6f9fd'
+    ctx.fill()
     if (ctx.setLineDash) ctx.setLineDash([3, 3])
-    this.roundRect(ctx, 32, 274, innerW, 76, 10)
+    ctx.strokeStyle = '#c9ddf2'
+    ctx.lineWidth = 1
     ctx.stroke()
     ctx.restore()
 
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#8a97a8'
-    ctx.font = '8px sans-serif'
-    ctx.fillText(t.spellLabel, W / 2, 292)
+    // 右上角引号
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#cbdcf0'
+    ctx.font = '26px Georgia, serif'
+    ctx.fillText('”', spell.x + spell.w - 10, spell.y + 24)
 
-    ctx.fillStyle = '#1f2d3d'
-    const sloganSize = this.fitFont(ctx, `「${t.slogan}」`, innerW - 24, 13, 9, 'bold')
+    ctx.textAlign = 'left'
+    ctx.fillStyle = GRAY
+    ctx.font = '6.5px sans-serif'
+    this.spaced(ctx, t.spellLabel, spell.x + 13, spell.y + 21, 0, 'left')
+
+    ctx.fillStyle = INK
+    const slogan = t.slogan
+    const sloganSize = this.fitFont(ctx, slogan, spell.w - 26, 12.5, 8.5, 'bold')
     ctx.font = `bold ${sloganSize}px sans-serif`
-    ctx.fillText(this.ellipsis(ctx, `「${t.slogan}」`, innerW - 24), W / 2, 316)
+    ctx.fillText(this.ellipsis(ctx, slogan, spell.w - 26), spell.x + 13, spell.y + 42)
 
-    ctx.fillStyle = '#96a3b4'
-    const subSize = this.fitFont(ctx, t.sub, innerW - 24, 8, 7, '')
+    ctx.fillStyle = GRAY_2
+    const subSize = this.fitFont(ctx, t.sub, spell.w - 26, 7.5, 6.5, '')
     ctx.font = `${subSize}px sans-serif`
-    ctx.fillText(this.ellipsis(ctx, t.sub, innerW - 24), W / 2, 336)
+    ctx.fillText(this.ellipsis(ctx, t.sub, spell.w - 26), spell.x + 13, spell.y + 60)
 
-    // ---------- 卡内底部 ----------
-    ctx.fillStyle = '#a8b3c1'
-    ctx.font = '8px sans-serif'
-    ctx.fillText(t.scan, W / 2, 424)
+    // ---------- 卡内页脚 ----------
+    const footY = CARD.y + CARD.h - FOOT_H
+    ctx.fillStyle = '#fbfcfe'
+    ctx.fillRect(CARD.x, footY, CARD.w, FOOT_H)
+    ctx.strokeStyle = LINE
+    ctx.beginPath()
+    ctx.moveTo(CARD.x, footY)
+    ctx.lineTo(CARD.x + CARD.w, footY)
+    ctx.stroke()
 
-    // ---------- 卡外底部 ----------
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'
-    ctx.font = 'bold 9px sans-serif'
-    ctx.fillText(t.kicker, W / 2, 466)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#2c6aa4'
+    ctx.font = 'bold 9.5px sans-serif'
+    this.spaced(ctx, t.brand, LEFT, footY + 19, 1.5, 'left')
+
+    ctx.textAlign = 'right'
+    ctx.fillStyle = GRAY
+    ctx.font = '7.5px sans-serif'
+    ctx.fillText(t.scan, RIGHT, footY + 18)
   },
 
-  // 圆角矩形路径（不依赖 ctx.roundRect，兼容低版本基础库）
+  // 径向柔光
+  glow(ctx, cx, cy, r, rgb, alpha) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, `rgba(${rgb},${alpha})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
+    ctx.fillStyle = g
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  },
+
+  // 带字距的文本（canvas 没有 letter-spacing，逐字排）
+  spaced(ctx, text, x, y, letterSpacing, align) {
+    const chars = String(text).split('')
+    if (!letterSpacing) {
+      const prev0 = ctx.textAlign
+      ctx.textAlign = align || 'left'
+      ctx.fillText(text, x, y)
+      ctx.textAlign = prev0
+      return
+    }
+    let total = 0
+    chars.forEach(ch => { total += ctx.measureText(ch).width })
+    total += letterSpacing * (chars.length - 1)
+    let cursor = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x
+    const prev = ctx.textAlign
+    ctx.textAlign = 'left'
+    chars.forEach(ch => {
+      ctx.fillText(ch, cursor, y)
+      cursor += ctx.measureText(ch).width + letterSpacing
+    })
+    ctx.textAlign = prev
+  },
+
   roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath()
     ctx.moveTo(x + r, y)
@@ -267,15 +430,13 @@ Page({
       if (ctx.measureText(text).width <= maxWidth) break
       size -= 0.5
     }
-    // 兜底：循环到下限时字体停在上一轮的值，这里统一对齐，避免截断测量用错字号
     ctx.font = `${weight ? weight + ' ' : ''}${size}px sans-serif`
     return size
   },
 
-  // 超长文本截断
   ellipsis(ctx, text, maxWidth) {
     if (ctx.measureText(text).width <= maxWidth) return text
-    let out = text
+    let out = String(text)
     while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) {
       out = out.slice(0, -1)
     }
@@ -303,7 +464,6 @@ Page({
             wx.hideLoading()
             this.setData({ saving: false })
             const msg = (err && err.errMsg) || ''
-            // 用户拒绝过授权：引导去设置页打开，而不是无脑提示失败
             if (msg.indexOf('auth deny') >= 0 || msg.indexOf('authorize') >= 0 || msg.indexOf('cancel') >= 0) {
               wx.showModal({
                 title: t.noAuth,

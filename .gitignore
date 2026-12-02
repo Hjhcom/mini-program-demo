@@ -154,3 +154,4 @@ tools/*.txt
 # 本机一次性图片治理脚本（路径写死本机，不随团队仓库共享）
 tools/check-images.py
 tools/compress-backgrounds.py
+tools/.preview/

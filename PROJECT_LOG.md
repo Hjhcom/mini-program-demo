@@ -984,21 +984,27 @@ if (!user || user.source === 'guest' || user.inviteCode === invite) return
 
 #### 打卡海报（新页面 `pages/poster`）
 - **数据来源**：只调一次 `getBadges`（连续天数 / 成功次数 / 点位数 / 最高相似度 / 徽章数组），**不新建集合、不改云函数**。
-- **画布**：`canvas type="2d"`，逻辑坐标固定 300×484（3:5），实际按 `CSS宽/300 × dpr` 缩放后 `ctx.scale()`，同一套坐标在任何机型与任意屏宽下都是等比。
-- **绘制内容**：深蓝→品牌蓝渐变底 + 两个柔光圆 → 白色圆角卡（`arcTo` 手写，不依赖 `ctx.roundRect`）→ 标题/头像首字圆/昵称/日期 → 三个主数字（累计打卡·连续天数·点亮点位）→ 胶囊行（最高相似度 | 徽章 n/8）→ 虚线咒语框（slogan + 副标）→ 卡内搜索引导 + 卡外品牌标。
-- **越界防护**：`fitFont()` 从 13px 逐 0.5px 降到 9px 找最大可容纳字号，`ellipsis()` 兜底截断；两者都被单测钉住。低版本基础库没有 `ctx.setLineDash` 时跳过虚线（不抛错）。
-- **保存**：`wx.canvasToTempFilePath({ canvas })` → `wx.saveImageToPhotosAlbum`；授权被拒（`auth deny`/`cancel`）弹 `showModal` 引导去 `openSetting`，而不是只提示"保存失败"。
+- **画布**：`canvas type="2d"`，逻辑坐标固定 300×484，实际按 `CSS宽/300 × dpr` 缩放后 `ctx.scale()`，同一套坐标在任何机型与任意屏宽下等比。
+- **版式（第二版，首版被用户评为「不太好看」后重做）**：深蓝→品牌蓝渐变底 + 两处径向柔光 → 白色圆角卡（`arcTo` 手写路径，不依赖 `ctx.roundRect`）→ 顶部品牌色带（眉标 / 20px 标题 / 昵称·日期 / 金色圆形印章「北理溯源」）→ 46px 主数字（累计打卡）+ 右侧「最长连续」→ 细分隔线 → 三列指标（当前连续 / 点亮点位 / 最高相似度，列间竖线）→ 徽章收集进度条 → 已解锁徽章图标行（超出折叠为「+N 待解锁」）→ 虚线咒语框（slogan + 副标）→ 卡内页脚（品牌 + 搜索引导）→ 卡外金色 `BIT · 1940`。
+- **配色**：正文只有「深蓝 / 品牌蓝 / 灰阶」三系，金色只出现在印章圆环与卡外小字两处（校史 1940 的记忆点），避免整张图单色发闷。
+- **越界防护**：`fitFont()` 从目标字号逐 0.5px 降到下限找最大可容纳字号（标题要给右侧印章让出 50px），`ellipsis()` 兜底截断；`spaced()` 手写逐字定位模拟 letter-spacing（canvas 没有该属性）。三者都被单测钉住。低版本基础库没有 `ctx.setLineDash` 时跳过虚线（不抛错）。
+- **保存**：`wx.canvasToTempFilePath({ canvas })` → `wx.saveImageToPhotosAlbum`；授权被拒（`auth deny`/`cancel`）弹 `showModal` 引导去 `openSetting`，而不是只提示「保存失败」。
 - **入口**：「我的」页「我的」分组新增「打卡海报」，游客与未登录先拦一道去登录页。
 - **状态层**：canvas 常驻渲染（`wx:if` 会让导出空白），loading / 失败重试 / 需登录三种遮罩叠在上面。
+
+#### 版式怎么在电脑上验的（新增 `tools/preview-poster.js`）
+- canvas 只有真机渲染，改一行坐标就得重新编译上传才能看效果，没有反馈环路。
+- 于是 mock 掉 ctx：把 `fillRect` / 路径 / `fillText` / 渐变翻译成 SVG，跑的是**真实的 poster.js**（不是另写一份稿），输出 `tools/.preview/poster.svg` 与 `poster-en.svg`，用浏览器打开即是「canvas 真正会画出来的样子」（仅缺字体差异与阴影）。
+- 据此发现并修掉两处只有看图才会暴露的问题：英文标题压到印章上（改为 `fitFont` 让位 + 标题改短）、英文页脚品牌与引导文字重叠（缩短引导文案）。
 
 #### 剧本线关闭按钮去重
 - `index.wxml`：删掉 `.route-acts` 下方的「手动关闭」按钮，保留 `.route-head-close`（右上角 ✕，滚动时始终可见）；空态/加载失败的关闭按钮保留（那里是唯一出口）。
 - `routes.close` 文案 `手动关闭` → `关闭`；`.route-close-btn` 的 `border: 1rpx solid #ddd` 改为 `var(--line)`（深色模式下不再发白）。
 
 #### 验证
-- 新增 `tools/test-poster.js`（**30 条**）：用假 ctx 记录绘制调用，断言标题/昵称/日期/三个标签/数值渲染、三列横坐标不重叠、所有文本落在画布与卡片内、`fitFont` 缩到下限不死循环、`ellipsis` 截断不超宽、无 `setLineDash` 不抛异常、游客走登录引导。
-- `test-all.js` 10 → **11 脚本 / 479 断言**全绿；`check-i18n`（**697 键**中英一致）、`check-json`、`check-require`、`check-sync` 全绿。
-- README 同步：24 个页面 / 697 键 / 11 脚本 / 479 断言。
+- 新增 `tools/test-poster.js`（**51 条**）：用假 ctx 记录绘制调用，断言眉标/标题/印章/昵称日期同一行/五个标签/三列数值互不重叠/徽章只画已解锁的/折叠文案/页脚与卡外小字；几何约束（咒语块与页脚不重叠、徽章行与咒语块不重叠、指标区与进度条不重叠）；`fitFont` 缩到下限不死循环、`ellipsis` 截断保留日期、`spaced` 逐字绘制且居中对称；无 `setLineDash` 不抛异常；游客走登录引导；`getBadges` 出参到 data 的映射。
+- `test-all.js` 10 → **11 脚本 / 500 断言**全绿；`check-i18n`（**703 键**中英一致）、`check-json`、`check-require`、`check-sync` 全绿。
+- README 同步：24 个页面 / 703 键 / 11 脚本 / 500 断言。
 
 ## 后续计划
 
