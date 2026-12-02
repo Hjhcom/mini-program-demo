@@ -4,6 +4,9 @@ const i18n = require('../../utils/i18n')
 // F-09：距离计算抽到 utils/geo.js —— 原先这个函数写在本页面里（页面私有），
 // 点位列表页也要按距离排序，复制一份就会出现两份实现、改一处忘一处。
 const geo = require('../../utils/geo.js')
+// 定位失败归因抽到 utils/locfail.js：原先这里用一串正则现场判断，
+// 把「后台未声明」和「用户没同意」混成了同一句提示，用户会去后台白改一遍。
+const locfail = require('../../utils/locfail.js')
 
 // 录音管理器（页面加载时初始化一次）
 const recorder = wx.getRecorderManager()
@@ -457,6 +460,8 @@ Page({
   //      再调一次 moveToLocation() 是为了让「蓝点」立刻刷新（部分机型上 show-location
   //      的蓝点在 setData 后不会马上更新）。它失败不影响定位效果，所以包了 try/catch。
   onLocateTap: function () {
+    // 每次主动点击都重置，否则上一点过「拒绝」就永久短路，再也弹不出隐私授权
+    this._privacyRetried = false
     wx.getLocation({
       type: 'gcj02',
       success: res => {
@@ -483,22 +488,21 @@ Page({
   // G1：定位失败分类处理。
   // useToast=true（回到我的位置按钮）用轻提示；false（打卡判定）把提示写进面板 tip。
   //
-  // 判定顺序很重要，从「用户改不了/改手机没用」到「用户自己能改」依次收窄：
-  //   ① 设备定位关闭（system permission / ERROR_NOCELL / LOCATIONSWITCHOFF）
-  //      —— 这是手机系统级开关，wx.openSetting 只能开小程序级权限，打不开系统开关，
-  //         所以必须先拦下，否则用户会在小程序设置页里反复找不到「定位」
-  //   ② 隐私协议未声明位置信息（api scope is not declared in the privacy agreement）
-  //      —— 属于小程序后台配置问题，改手机设置同样无效
-  //   ③ 小程序级授权被拒（auth deny / authorize denied）—— openSetting 有效
-  //   ④ 超时 / 其他
+  // 归因交给 utils/locfail.js（纯函数，有单测），这里只按归因码决定「提示什么、下一步做什么」。
+  // 四种原因的正确顺序是从「用户改不了」到「用户能改」：
+  //   ① system   设备定位关闭 —— 手机系统级开关，wx.openSetting 只能开小程序级权限，
+  //               所以必须先拦下，否则用户会在小程序设置页里反复找不到「定位」
+  //   ② declared 后台指引没声明该接口 —— 改代码、改手机、重装小程序全都没用
+  //   ③ denied   用户没同意隐私协议（含点过「拒绝」）—— 能自愈，重新唤起官方弹窗即可
+  //   ④ auth     小程序级授权被拒 —— openSetting 有效
   handleLocationFail: function (err, useToast, retry) {
     const lang = this.data.lang
-    const msg = (err && err.errMsg) || ''
+    const code = locfail.classifyLocationError(err && err.errMsg)
     const show = text => (useToast
       ? wx.showToast({ title: text, icon: 'none' })
       : this.setData({ tip: text }))
 
-    if (/system permission|NOCELL|LOCATIONSWITCHOFF/i.test(msg)) {
+    if (code === 'system') {
       wx.showModal({
         title: lang.index.locServiceOffTitle,
         content: lang.index.locServiceOffContent,
@@ -508,29 +512,30 @@ Page({
       return
     }
 
-    if (/privacy/i.test(msg)) {
-      // 隐私校验没过有两种语义完全不同的原因，处理方式也不同：
-      //   a) 「privacy permission is not authorized」→ 用户还没点过同意
-      //      这类可以自愈：主动唤起官方隐私弹窗，同意后自动重试一次定位
-      //   b) 「api scope is not declared in the privacy agreement」→ 后台指引里没勾「位置信息」
-      //      这类改代码/改手机都没用，只能去公众平台补声明
-      // 只在本次页面生命周期内自动弹一次，避免用户点了拒绝后陷入弹窗死循环。
-      if (retry && !this._privacyRetried && wx.requirePrivacyAuthorize) {
-        this._privacyRetried = true
-        wx.requirePrivacyAuthorize({
-          success: () => retry(),
-          fail: e => {
-            const m = (e && e.errMsg) || ''
-            show(/cancel|deny/i.test(m) ? lang.index.locPrivacyDenied : lang.index.locPrivacyDeclare)
-          }
-        })
-        return
-      }
+    // 后台没声明：改手机没用，只能去公众平台补，所以直接给这句，不浪费一次弹窗
+    if (code === 'declared') {
       show(lang.index.locPrivacyDeclare)
       return
     }
 
-    if (/auth deny|authorize|permission|denied/i.test(msg)) {
+    // 用户没同意隐私协议：重新唤起官方弹窗，同意后自动重试一次定位。
+    // 每个页面实例只自动弹一次（_privacyRetried 在用户每次点击入口时重置），
+    // 避免「同意 → 仍失败 → 再弹」的死循环；用户主动再点一次还能再弹。
+    if (code === 'denied') {
+      if (retry && !this._privacyRetried && wx.requirePrivacyAuthorize) {
+        this._privacyRetried = true
+        wx.requirePrivacyAuthorize({
+          success: () => retry(),
+          // 走到这里原因已经确定是「没同意」，不用再猜 errMsg 里有没有 cancel
+          fail: () => show(lang.index.locPrivacyDenied)
+        })
+        return
+      }
+      show(lang.index.locPrivacyDenied)
+      return
+    }
+
+    if (code === 'auth') {
       wx.showModal({
         title: lang.index.locDeniedTitle,
         content: lang.index.locDeniedContent,
@@ -542,7 +547,7 @@ Page({
       })
       return
     }
-    show(/timeout/i.test(msg) ? lang.index.locTimeout : lang.index.locFailGeneric)
+    show(code === 'timeout' ? lang.index.locTimeout : lang.index.locFailGeneric)
   },
 
   // 唤起导航：把选中的点位交给微信内置地图，用户可直接点「导航」
@@ -722,6 +727,8 @@ Page({
   checkIn: function () {
     const lang = this.data.lang
     if (this.requireLogin()) return
+    // 同上：每次点「定位打卡」都重新给一次同意机会
+    this._privacyRetried = false
     const p = this.data.selectedPoint
     if (!p) {
       this.setData({ tip: lang.index.tipSelectPoint })

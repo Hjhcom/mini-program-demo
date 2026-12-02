@@ -149,7 +149,7 @@ mini-program-demo/
 │   │   ├── point-create/ point-list/ point-detail/
 │   │   ├── records/ profile/ user-profile/ feed-publish/
 │   │   └── login/ settings/ about/ agreement/
-│   ├── utils/                  # i18n.js / geo.js / spell.js
+│   ├── utils/                  # i18n.js / geo.js / spell.js / locfail.js（定位失败归因）
 │   ├── components/plus-menu/   # 任务动态右上角下拉菜单（唯一自研组件）
 │   ├── images/                 # 校徽、背景、tabBar 图标
 │   └── cloudfunctions/         # 36 个云函数（每个含 package.json + index.js）
@@ -179,6 +179,7 @@ mini-program-demo/
 │   ├── test-notifications.js   # 任务动态分页去重 / 未读口径 / 定位跳转 / 免打扰
 │   ├── test-task.js            # 任务链路：自定义咒语 / 完成通知 / 地图人数
 │   ├── test-friend-request.js  # 好友申请：互申合并 / 每日上限 / 代收防护 / 关系五态
+│   ├── test-location.js        # 定位失败归因：四类原因不串味 / 入口重置 / 防回退守卫
 │   ├── preview-poster.js       # 把海报绘制录成 SVG，电脑上即可看真机效果
 │   ├── check-i18n.js           # 中英键一致性 + 页面硬编码扫描
 │   ├── check-json.js           # 全部 json 合法性
@@ -186,7 +187,7 @@ mini-program-demo/
 │   ├── check-sync.js           # 前后端咒语归一化逐字同步
 │   └── .preview/               # preview-poster.js 的输出目录（不提交）
 ├── preview/                    # 静态 HTML 预览页（任务动态 / 「+」菜单 / 任务链路 / 好友申请 / tab 改名）
-├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-49，按时间正序 + 目录）
+├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-50，按时间正序 + 目录）
 └── README.md
 ```
 
@@ -272,7 +273,7 @@ mini-program-demo/
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 22 个测试脚本、1431 条断言
+node tools/test-all.js        # 23 个测试脚本、1466 条断言
 node tools/check-i18n.js      # 中英 906 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
@@ -283,7 +284,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 1431 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、称号 `_id` 幂等与装备校验、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描、内容安全闸门的降级策略与四份拷贝一致性、广场信息流失败态/游标分页去重/onShow 不重拉/连点保护、动态举报的确定性 `_id` 与阈值边界、任务动态的分页去重与未读口径、任务链路（自定义咒语校验、完成通知、地图人数去重）、好友申请（互申自动合并、每日上限、代收防护、关系五态），全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 1466 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序、海报绘制点位与字号自适应、搜索归一化与跨字段匹配、收藏 `_id` 幂等与出参白名单、商城余额与补签日期边界、称号 `_id` 幂等与装备校验、组队邀请码字符集与队长继任、讯飞签名格式与全仓密钥扫描、内容安全闸门的降级策略与四份拷贝一致性、广场信息流失败态/游标分页去重/onShow 不重拉/连点保护、动态举报的确定性 `_id` 与阈值边界、任务动态的分页去重与未读口径、任务链路（自定义咒语校验、完成通知、地图人数去重）、好友申请（互申自动合并、每日上限、代收防护、关系五态）、定位失败归因（后台未声明/用户没同意/系统关闭/授权拒绝四类不串味，附防回退守卫），全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性、明文密钥扫描，五条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）
@@ -292,6 +293,6 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 九、迭代日志
 
-完整迭代过程（F-01 ~ F-49，2026-09-27 ~ 2026-12-02 共 42 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
+完整迭代过程（F-01 ~ F-50，2026-09-27 ~ 2026-12-02 共 43 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
 
 网页版数据大屏：`https://hjhcom.github.io/mini-program-demo/dashboard/index.html`（需腾讯云 HTTP 网关跨域放通才能读实时数据，否则展示演示数据；答辩建议用小程序内置大屏页）。

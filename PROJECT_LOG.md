@@ -1,7 +1,7 @@
 # 项目日志（Project Log）
 
 > 本文件是项目**唯一的日志**：原先散在 `PROJECT-LOG/2026-10-26.md` 与工作记录里的内容已全部并入，按时间重排。
-> 记录范围 2026-09-27 ~ 2026-12-02，共 42 条；功能编号 F-01~F-49 对应 README「后续计划」。
+> 记录范围 2026-09-27 ~ 2026-12-02，共 43 条；功能编号 F-01~F-50 对应 README「后续计划」。
 
 ## 目录
 
@@ -60,6 +60,7 @@
 - 12-02 · F-47 按原题补齐任务闭环：自定义咒语 / 完成通知 / 图钉人数（补记）
 - 12-02 · F-48 tab 改名（动态→打卡广场，消息→任务动态）（补记）
 - 12-02 · F-49 好友申请制（陌生人可加，不再要求输入对方邀请码）
+- 12-02 · F-50 定位失败归因（「后台没声明」与「用户没同意」不再混成一句提示）
 
 ---
 
@@ -1776,9 +1777,79 @@ const reverse = await db.collection('friend_requests')
 - 未部署时：他人主页点「加好友」会提示「未知操作」，不崩。
 - 排行榜与点位详情的头像仍不可点，本轮未动（需要给这两处补 `uid` 句柄，属独立改动）。
 
+### 2026-12-02 · F-50 定位失败归因：把「后台没声明」和「用户没同意」分开
+
+#### 问题：后台明明配好了，界面还在喊「去后台补声明」
+
+用户截图：手机已经弹出「声控打卡 申请 / 需要获取你的地理位置」，说明 `app.json` 的 `permission.scope.userLocation` 生效了；可点完「允许」页面仍显示「小程序后台未声明「位置信息」用途」。
+
+翻代码，`handleLocationFail` 是这么分的：
+
+```js
+if (/privacy/i.test(msg)) {            // ← 两种完全不同的原因，共用一条分支
+  if (retry && !this._privacyRetried && wx.requirePrivacyAuthorize) {
+    this._privacyRetried = true
+    wx.requirePrivacyAuthorize({
+      success: () => retry(),
+      fail: e => {
+        const m = (e && e.errMsg) || ''
+        show(/cancel|deny/i.test(m) ? lang.index.locPrivacyDenied : lang.index.locPrivacyDeclare)
+      }
+    })
+    return
+  }
+  show(lang.index.locPrivacyDeclare)   // ← 兜底永远是「后台未声明」
+}
+```
+
+两个坑叠在一起：
+
+1. **`/cancel|deny/i` 匹配不到微信的真实文案**。用户点「拒绝」后 `requirePrivacyAuthorize` 返回的是 `privacy permission is not authorized` —— 既没有 `cancel` 也没有 `deny`，于是掉进 else，显示「后台未声明」。用户拿着这句话去公众平台改了三遍声明，而真实原因只是他在启动页点过一次拒绝。
+2. **`_privacyRetried` 只置 true 不重置**。页面实例内第一次失败后永久短路，之后连弹窗都不再弹，一律「后台未声明」。
+
+更根本的是：`api scope is not declared in the privacy agreement` 和 `privacy permission is not authorized` 都含 `privacy` 这个词，靠一个关键词区分不了——必须按 `scope is not declared` 这个更具体的片段先判。
+
+#### 修法：归因抽成纯函数，页面只按码分支
+
+新增 `utils/locfail.js`，把 errMsg 归一成 5 个码，判定顺序写死在表里（顺序本身是规则的一部分）：
+
+| 码 | 匹配 | 含义 | 下一步 |
+|---|---|---|---|
+| `system` | `system permission` / `NOCELL` / `LOCATIONSWITCHOFF` | 手机系统定位关着 | 提示去系统设置（`openSetting` 打不开） |
+| `declared` | `scope is not declared` / `api scope` | 后台指引没声明 | 只能去公众平台补，弹窗没用 |
+| `denied` | `privacy` | 用户没同意（含拒绝） | 重新唤起官方弹窗，同意后重试 |
+| `auth` | `auth deny` / `authorize` / `permission` / `denied` | 小程序级授权被拒 | `openSetting` 有效 |
+| `timeout` / `other` | — | 超时 / 其它 | 通用提示 |
+
+顺序不能动的原因写在文件头：`system permission denied` 同时命中两组，必须先判 system；`...is not declared in the privacy agreement` 同时含 privacy，必须先判 declared。
+
+`index.js` 相应地改成 `switch (code)`：
+
+- `declared` 分支**直接提示、不再唤起隐私弹窗**——后台没配，弹一百次也没用，白白多一次打扰；
+- `denied` 分支才走 `requirePrivacyAuthorize`，失败回调不再猜 errMsg（原因已确定），直接给「需要同意」；
+- `checkIn` / `onLocateTap` 入口各加一行 `this._privacyRetried = false`，用户每次主动点击都重新给一次同意机会，既不永久短路，也不会自循环（弹窗只由用户点击触发）。
+
+#### 验收
+
+`tools/test-location.js` 35 条，含两类断言：
+
+- **归因表**：12 条真实 errMsg 样本（含线上那条 `api scope is not declared in the privacy agreement`）逐条钉死；边界值 `undefined` / `null` / 空串 / 非字符串 / 对象一律 `other` 不抛异常。
+- **回归守卫**：断言 `index.js` 必须 `require` 归因函数、旧写法 `/cancel|deny/i.test(m)` 已消失、两个入口都有重置、`declared` 分支里不出现 `requirePrivacyAuthorize`、`app.json` 两个声明都在。以后再有人把判断写回页面里，测试立刻红。
+
+`test-all.js` 由 22 个脚本增至 23 个，合计 1466 条断言全绿。
+
+#### 给用户的口径
+
+调整后的提示会自己说清楚卡在哪：
+
+| 用户看到的 | 真实原因 | 该做什么 |
+|---|---|---|
+| 直接提示「后台未声明」（不再弹窗） | 平台侧没声明 | 去公众平台补声明并等审核 |
+| 弹出《用户隐私保护指引》 | 之前拒绝过或没同步 | 点同意即可，无需去后台 |
+| 提示「定位服务未开启」 | 手机系统开关 | 开系统定位，小程序设置里找不到 |
+
 ## 后续计划
 > 待补充：以下为基于当前进度的建议项，请按团队实际安排更新。
-
 - [x] 首页打卡功能开发（地图 / 定位 / 录音声控打卡）
 - [x] 登录体系与前端联调（微信 / 手机号验证码 / 游客）
 - [x] 用户数据存储与查询（`users` / `records` / `sms_codes` 集合）
@@ -1805,6 +1876,7 @@ const reverse = await db.collection('friend_requests')
 - [x] 界面样式统一与视觉优化（F-25 取值收敛 + 深色补齐 + 入口分组；F-26 主题变量化 + 导航栏/tabBar 跟随；F-27 首页面板重排，核心按钮移出滚动区；F-28 全局按压反馈）
 - [x] 好友邀请链路修复（F-30：分享卡片冷启动不再丢邀请码 + PK 页「输入邀请码」入口；`friends` 云函数需重传一次才算全链闭环）
 - [x] 好友申请制（F-49：从「必须知道对方 6 位邀请码」改成「看到人就能申请」，新增 `friend_requests` 集合与 `request`/`handleRequest` 两个 action；互相申请自动合并、每日上限 20、拒绝不发通知）
+- [x] 定位失败归因（F-50：`handleLocationFail` 原先把「后台没声明」和「用户没同意」挤在一句提示里，`/cancel|deny/i` 又匹配不到微信真实的 `privacy permission is not authorized`，导致后台配好了仍喊去后台；抽 `utils/locfail.js` 五类归因 + 入口重置 `_privacyRetried`，补 35 条断言与回归守卫）
 - [x] 打卡海报（F-31：canvas 2d 竖版成绩单，累计打卡 / 连续天数 / 点亮点位 / 最高相似度 / 徽章数，可存相册）
 - [x] 点位收藏（F-33：`favorite` 云函数 3 个 action + `favorites` 集合 + `pages/favorites`；详情页星标切换，收藏数实时 `count` 不落字段，`_id` 确定性拼接保证幂等）
 - [x] 全局搜索（F-32：点位列表按名称/咒语过滤并高亮，动态流按昵称/正文/打卡点/咒语过滤；纯前端过滤，不新增集合、不部署云函数）

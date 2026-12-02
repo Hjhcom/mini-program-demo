@@ -30,7 +30,8 @@ const TESTS = [
   'test-report.js',        // F-42 动态举报：确定性 _id 防重复/原因白名单/阈值 >= 边界/隐藏后本地移除/不露服务端中文
   'test-notifications.js', // F-45 消息页：失败态不伪装空态/游标分页去重/已读时序（角标不回弹）/删除本地移除
   'test-task.js',          // F-47 任务链路：两侧咒语规则一致/自定义咒语过安全/完成通知设定者/图钉人数口径
-  'test-friend-request.js' // F-49 好友申请：归属校验/双向各一条/互相申请不死锁/每日上限/accept 布尔
+  'test-friend-request.js', // F-49 好友申请：归属校验/双向各一条/互相申请不死锁/每日上限/accept 布尔
+  'test-location.js'        // F-50 定位归因：未声明/没同意/系统关闭/授权拒绝四类不串味 + 入口重置
 ]
 
 let passed = 0
