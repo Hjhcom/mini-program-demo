@@ -2,7 +2,7 @@
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
 
   <block wx:if="{{!dark}}">
-    <image class="page-bg" src="/images/mine-bg.webp" mode="aspectFill" />
+    <image class="page-bg" src="/images/mine-bg.jpg" mode="aspectFill" />
     <view class="page-mask"></view>
   </block>
 

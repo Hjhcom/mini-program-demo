@@ -1,6 +1,6 @@
 <!--pages/nearby/nearby.wxml —— 动态-->
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
-  <image class="page-bg" src="/images/feed-bg.webp" mode="aspectFill" />
+  <image class="page-bg" src="/images/feed-bg.jpg" mode="aspectFill" />
   <view class="page-mask"></view>
 
   <view class="content">
