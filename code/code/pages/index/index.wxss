@@ -431,6 +431,15 @@
   margin-top: 6rpx;
 }
 
+/* F-47：任务自定义咒语时的一句解释。用品牌色小字，和普通咒语行区分开 */
+.point-spell-hint {
+  display: block;
+  margin-top: 4rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--brand);
+  opacity: 0.85;
+}
+
 .point-creator {
   font-size: calc(24rpx * var(--fs));
   color: var(--text-3);

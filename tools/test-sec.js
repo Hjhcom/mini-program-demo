@@ -16,7 +16,9 @@ const P = rel => path.join(ROOT, rel)
 const SEC_PATHS = [
   'code/code/cloudfunctions/publishFeed/lib/sec.js',
   'code/code/cloudfunctions/addComment/lib/sec.js',
-  'code/code/cloudfunctions/createPoint/lib/sec.js'
+  'code/code/cloudfunctions/createPoint/lib/sec.js',
+  // F-47：任务标题/描述/自定义咒语也是公开 UGC，createTask 同样要过安全接口
+  'code/code/cloudfunctions/createTask/lib/sec.js'
 ]
 
 let pass = 0
@@ -154,11 +156,11 @@ async function main() {
     ok(r6.ok === false, 'errcode 字符串形态 87014 也能识别（Number 归一化）')
   }
 
-  console.log('\n=== 6. 三份拷贝必须字节级一致 ===')
+  console.log('\n=== 6. 四份拷贝必须字节级一致 ===')
   {
     const bufs = SEC_PATHS.map(p => fs.readFileSync(P(p)))
     ok(bufs.every(b => b.equals(bufs[0])),
-      `publishFeed / addComment / createPoint 的 lib/sec.js 完全一致（${bufs[0].length} 字节）`)
+      `publishFeed / addComment / createPoint / createTask 的 lib/sec.js 完全一致（${bufs[0].length} 字节）`)
 
     // 双保险：光靠"内容相等"不够，还要确认没人在别处又写了一份不一样的安全逻辑
     const bytes = bufs[0].toString('utf8')
@@ -166,9 +168,9 @@ async function main() {
       '拷贝内容确实是 msgSecCheck v2 实现（含 suggest 判定与 2500 上限）')
   }
 
-  console.log('\n=== 7. 三个云函数都必须声明 openapi 权限 ===')
+  console.log('\n=== 7. 四个云函数都必须声明 openapi 权限 ===')
   {
-    const fns = ['publishFeed', 'addComment', 'createPoint']
+    const fns = ['publishFeed', 'addComment', 'createPoint', 'createTask']
     for (const fn of fns) {
       const cfg = JSON.parse(fs.readFileSync(P(`code/code/cloudfunctions/${fn}/config.json`), 'utf8'))
       const list = (cfg.permissions && cfg.permissions.openapi) || []

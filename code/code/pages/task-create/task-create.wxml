@@ -9,6 +9,12 @@
     <view class="form-label">{{lang.taskCreate.labelDesc}}</view>
     <input class="form-input" placeholder="{{lang.taskCreate.descPlaceholder}}" maxlength="100"
            value="{{desc}}" bindinput="onDescInput" />
+
+    <!-- F-47：自定义咒语。留空就用点位原咒语，占位文案会跟着选中点位变 -->
+    <view class="form-label">{{lang.taskCreate.labelSpell}}</view>
+    <input class="form-input" placeholder="{{spellPlaceholder}}" maxlength="12"
+           value="{{spell}}" bindinput="onSpellInput" />
+    <view class="form-hint">{{lang.taskCreate.spellTip}}</view>
   </view>
 
   <!-- 2. 选择打卡点 -->

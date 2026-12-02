@@ -122,6 +122,7 @@ Page({
     if (n.type === 'comment') return i18n.format(lang.actionComment, { text: n.text || '' })
     if (n.type === 'reply') return i18n.format(lang.actionReply, { text: n.text || '' })
     if (n.type === 'friend') return lang.actionFriend
+    if (n.type === 'task') return lang.actionTask
     return ''
   },
 
@@ -346,6 +347,13 @@ Page({
       wx.navigateTo({
         url: `/pages/pk/pk?friendRecordId=${item.friendRecordId}`
       })
+      return
+    }
+
+    // F-47：任务完成通知 → 直接进任务页（默认落在「我发布的」，正好能看到已完成）
+    // 不能走下面的动态流高亮：打卡记录在动态流里不一定存在，跳过去多半是空的
+    if (item.type === 'task') {
+      wx.navigateTo({ url: '/pages/task/task' })
       return
     }
 

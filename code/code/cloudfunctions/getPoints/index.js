@@ -18,6 +18,10 @@ const db = cloud.database()
 // 打卡口径：排除 type='text' 的心情动态；早期打卡记录没有 type 字段，一并保留。
 const nonTextType = db.command.or([db.command.exists(false), db.command.neq('text')])
 
+// F-47：聚合里要用 $ .sum
+const $ = db.command.aggregate
+const _ = db.command
+
 // 官方点位标记：现有种子数据用的是 'admin'；没有 creatorOpenid 的老数据也按官方处理
 const OFFICIAL_CREATOR = 'admin'
 
@@ -110,7 +114,30 @@ exports.main = async (event) => {
     p.bestStars = bestStarMap[p._id] || 0
   })
 
-  // 5. F-13 数据迁移：官方点位若还没有 hiddenSpell（库里是旧数据），按名称从种子数据补齐并写库。
+  // 5. F-47：每个点位「打卡成功的人数」（按 openid 去重），给地图图钉标上。
+  //    原题要求「看到地图上每个地点打卡成功的用户信息」，但原来只有点开某个图钉、
+  //    再单独查一次 getPointUsers 才看得到 —— 20 个点位要点 20 次。地图是"一眼看全局"
+  //    的界面，这个数字必须直接在图钉上。
+  //    两段 group：先按（点位, 用户）去重，再按点位计数 —— 同一个人反复来打卡不会被算成多人。
+  //    ⚠️ 筛选条件必须和 getPointUsers 完全一致（只用 matched:true，不加 type 过滤），
+  //       否则图钉上写 12 人、点开面板写 10 人，看起来就是个 bug。
+  //    聚合失败不影响地图主流程（数字是锦上添花），只留日志。
+  const countMap = {}
+  if (list.length > 0) {
+    try {
+      const cntRes = await db.collection('records').aggregate()
+        .match({ pointId: _.in(list.map(p => p._id)), matched: true })
+        .group({ _id: { p: '$pointId', u: '$openid' } })
+        .group({ _id: '$_id.p', n: $.sum(1) })
+        .end()
+      cntRes.list.forEach(r => { countMap[r._id] = r.n })
+    } catch (e) {
+      console.error('统计点位打卡人数失败（不影响地图展示）：', e)
+    }
+  }
+  list.forEach(p => { p.userCount = countMap[p._id] || 0 })
+
+  // 6. F-13 数据迁移：官方点位若还没有 hiddenSpell（库里是旧数据），按名称从种子数据补齐并写库。
   //    ⚠️ 必须写库而不是只回传：voiceCheckin 判定隐藏咒语时是直接读库的，
   //    只在 getPoints 里临时拼一份的话，两个云函数看到的点位就不一致。
   for (const p of list) {

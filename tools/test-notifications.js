@@ -555,6 +555,28 @@ function testUnreadChip() {
   ok('模板确实渲染 unreadText（否则 chip 是个空白块）', /\{\{unreadText\}\}/.test(wxml))
 }
 
+// ============ 17. 任务完成通知（F-47） ============
+function testTaskNotification() {
+  console.log('\n[17] 任务完成通知')
+  resetPage()
+  const n = item('t1', 1, { type: 'task', recordSummary: '文萃楼B', recordId: 'rec-t1', pointId: 'p1', taskId: 'task1' })
+  const list = pg.decorate([n])
+  ok('动作文案是「完成了你布置的任务」', list[0].action === i18n.zh.notifications.actionTask)
+  ok('摘要显示打卡的点位名（records 没有 content，用 pointName 兜底）',
+    list[0].recordSummary === '文萃楼B')
+
+  pg.raw = [n]
+  pg.data.list = pg.decorate([n])
+  APP.globalData.pendingHighlightRecordId = ''
+  let nav = null
+  global.wx.navigateTo = o => { nav = o.url }
+  pg.onItemTap({ currentTarget: { dataset: { id: 't1' } } })
+  ok('点任务通知直接进任务页', nav === '/pages/task/task')
+  ok('不设置动态流高亮句柄（那会去高亮一条动态流里没有的打卡记录）',
+    APP.globalData.pendingHighlightRecordId === '')
+  pg.stopTimers()
+}
+
 async function main() {
   await testFirstPageFail()
   await testRetry()
@@ -573,6 +595,7 @@ async function main() {
   testMenuOnHide()
   testMenuMarkup()
   testUnreadChip()
+  testTaskNotification()
 
   console.log('\n========================================')
   console.log('消息页：通过 ' + pass + ' 条，失败 ' + fail + ' 条' + (fail === 0 ? ' ✅' : ' ❌'))

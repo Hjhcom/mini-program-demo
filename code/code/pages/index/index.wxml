@@ -105,7 +105,10 @@
           <text class="point-tag tag-mine" wx:elif="{{selectedPoint.isMine}}">{{lang.index.typeMine}}</text>
           <text class="point-tag tag-player" wx:else>{{lang.index.typePlayer}}</text>
         </view>
-        <text class="point-spell">{{lang.index.spellLabel}}{{selectedPoint.spell}}</text>
+        <!-- F-47：有「指派给我的任务」且任务用了自定义咒语时，这里显示任务那句。
+             否则用户照着面板念点位原咒语，服务端只比对 task.spell，必然判成念错。 -->
+        <text class="point-spell">{{spellFromTask ? lang.index.spellLabelTask : lang.index.spellLabel}}{{shownSpell}}</text>
+        <text class="point-spell-hint" wx:if="{{spellFromTask}}">{{lang.index.spellFromTaskHint}}</text>
         <!-- F-13：该点位我的最高星级（收集进度） -->
         <text class="point-stars" wx:if="{{selectedPoint.bestStars > 0}}">⭐ × {{selectedPoint.bestStars}}</text>
         <text class="point-hidden" wx:if="{{selectedPoint.hasHidden}}">{{lang.index.hiddenTag}}</text>

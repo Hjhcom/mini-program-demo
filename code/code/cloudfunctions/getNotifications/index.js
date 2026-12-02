@@ -147,6 +147,9 @@ exports.main = async (event) => {
           recordId: n.recordId || '',
           recordSummary: n.recordId ? (recordMap[n.recordId] || '') : '',
           friendRecordId: n.friendRecordId || '',
+          // F-47：任务通知要知道是哪个点位/哪个任务（点进去能定位）
+          pointId: n.pointId || '',
+          taskId: n.taskId || '',
           nickname: u.nickname,
           avatarUrl: u.avatarUrl,
           read: !!n.read,

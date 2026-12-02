@@ -1,6 +1,9 @@
 // pages/task-create/task-create.js —— 发布打卡任务
 const app = getApp()
 const i18n = require('../../utils/i18n')
+// F-47：前端这份 spell 工具与云函数 createTask/lib/spell.js 规则一致
+//（长度上限不是审美问题，是讯飞识别准确率问题，两边必须同口径）
+const spellUtil = require('../../utils/spell')
 
 // 有效期选项（用"几小时内有效"替代日期+时间双选择器，简单可靠）
 // label 随语言变化，运行时从 i18n 取
@@ -15,6 +18,8 @@ Page({
   data: {
     title: '',            // 任务标题
     desc: '',             // 任务描述
+    spell: '',            // F-47：自定义咒语（留空 → 用点位原咒语）
+    spellPlaceholder: '', // 占位文案随选中点位变化
     points: [],           // 可选打卡点（getPoints）
     pointIndex: -1,       // 选中的下标
     selectedPoint: null,  // 选中的打卡点
@@ -49,6 +54,19 @@ Page({
       durations: DURATIONS.map(d => lang.taskCreate[d.key])
     })
     wx.setNavigationBarTitle({ title: lang.taskCreate.navTitle })
+    // 语言切换后占位文案要重算（里面的「留空则念xx」是拼接出来的）
+    this.refreshSpellPlaceholder(lang)
+  },
+
+  // 咒语输入框占位：选了点位就说「留空则念『xxx』」——让用户知道不填会发生什么，
+  // 而不是留一个空框让人猜「不填是不是就没咒语了」
+  refreshSpellPlaceholder: function (lang) {
+    const l = lang || this.getLang()
+    const p = this.data.selectedPoint
+    const text = (p && p.spell)
+      ? i18n.format(l.taskCreate.spellPlaceholderPoint, { s: p.spell })
+      : l.taskCreate.spellPlaceholderDefault
+    if (text !== this.data.spellPlaceholder) this.setData({ spellPlaceholder: text })
   },
 
   // 拉取打卡点列表，供用户选择
@@ -67,6 +85,7 @@ Page({
         const idx = points.findIndex(p => p._id === presetId)
         if (idx > -1) {
           this.setData({ pointIndex: idx, selectedPoint: points[idx] })
+          this.refreshSpellPlaceholder()
         }
       }
     }).catch(err => {
@@ -83,6 +102,10 @@ Page({
     this.setData({ desc: e.detail.value })
   },
 
+  onSpellInput: function (e) {
+    this.setData({ spell: e.detail.value })
+  },
+
   // 选择打卡点
   onPointTap: function (e) {
     const i = e.currentTarget.dataset.index
@@ -90,6 +113,7 @@ Page({
       pointIndex: i,
       selectedPoint: this.data.points[i]
     })
+    this.refreshSpellPlaceholder()
   },
 
   // 选择有效期
@@ -113,6 +137,21 @@ Page({
       return
     }
 
+    // F-47：自定义咒语前端先挡一道，省得填完提交才被服务端退回来。
+    // 口径与云函数一致：按「归一化后的有效长度」算，标点和空格不计。
+    const spell = this.data.spell.trim()
+    if (spell) {
+      const n = spellUtil.charLen(spellUtil.normalizeSpell(spell))
+      if (n < spellUtil.SPELL_MIN) {
+        wx.showToast({ title: lang.taskCreate.spellTooShort, icon: 'none' })
+        return
+      }
+      if (n > spellUtil.SPELL_MAX) {
+        wx.showToast({ title: lang.taskCreate.spellTooLong, icon: 'none' })
+        return
+      }
+    }
+
     // 截止时间 = 当前时间 + 有效期小时数，转成 ISO 字符串给云函数
     const hours = DURATIONS[this.data.durationIndex].hours
     const deadline = new Date(Date.now() + hours * 3600 * 1000).toISOString()
@@ -125,7 +164,9 @@ Page({
         title: title,
         desc: this.data.desc.trim(),
         pointId: point._id,
-        deadline: deadline
+        deadline: deadline,
+        // 留空时传空串，由云函数回退到点位咒语（前端不替它决定）
+        spell: spell
       }
     }).then(res => {
       wx.hideLoading()

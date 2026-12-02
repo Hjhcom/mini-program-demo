@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>任务链路补全 · 效果预览</title>
+<style>
+  :root{
+    --brand:#4a90d9;
+    --brand-weak:#eef3f8;
+    --text:#1a1a1a;
+    --text-2:#666;
+    --text-3:#999;
+    --red:#e64340;
+    --gold:#d4a017;
+    --orange:#e8842c;
+    --green:#22a06b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9edf2;color:var(--text);padding:48px 32px 72px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;
+    color:var(--brand);background:rgba(74,144,217,.1);border-radius:999px;padding:5px 12px;margin-bottom:14px;
+  }
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  h1{font-size:25px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px}
+  .lead{font-size:14px;line-height:1.78;color:var(--text-2);max-width:720px}
+  .lead b{color:var(--text);font-weight:600}
+  .lead code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(0,0,0,.055);padding:1px 5px;border-radius:4px}
+
+  h2{font-size:14px;font-weight:600;color:var(--text-2);letter-spacing:.06em;
+     margin:46px 0 20px;display:flex;align-items:center;gap:10px}
+  h2::after{content:"";flex:1;height:1px;background:rgba(0,0,0,.08)}
+
+  /* 链路图 */
+  .chain{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;background:#fff;
+         border-radius:16px;padding:22px 8px;box-shadow:0 2px 10px rgba(30,50,80,.06)}
+  .step{flex:1;min-width:150px;padding:0 14px;position:relative}
+  .step:not(:last-child)::after{
+    content:"→";position:absolute;right:-7px;top:50%;transform:translateY(-50%);
+    color:#c6d0dc;font-size:16px;
+  }
+  .step .n{font-size:11px;color:var(--brand);font-weight:700;letter-spacing:.08em}
+  .step h4{font-size:14px;font-weight:600;margin:6px 0 6px}
+  .step p{font-size:12px;line-height:1.65;color:var(--text-2)}
+
+  /* 手机 */
+  .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:322px;flex-shrink:0;background:#fff;border-radius:32px;padding:9px;
+         box-shadow:0 16px 44px rgba(30,50,80,.15),0 2px 5px rgba(30,50,80,.07)}
+  .screen{border-radius:24px;overflow:hidden;position:relative;height:576px;
+          background:#eef3f9;display:flex;flex-direction:column}
+  .screen.map-screen{background:#e7eef6}
+  .status{height:24px;display:flex;align-items:center;justify-content:space-between;
+          padding:0 16px;font-size:10.5px;font-weight:600;flex-shrink:0}
+  .navbar{height:42px;display:flex;align-items:center;justify-content:center;
+          font-size:15.5px;font-weight:600;flex-shrink:0;position:relative}
+  .capsule{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+           width:68px;height:26px;border-radius:13px;border:1px solid rgba(0,0,0,.1);
+           background:rgba(255,255,255,.62);display:flex;align-items:center;justify-content:space-around}
+  .capsule .dots{display:flex;gap:2.5px}
+  .capsule .dot{width:3.5px;height:3.5px;border-radius:50%;background:#333}
+  .capsule .sep{width:1px;height:12px;background:rgba(0,0,0,.1)}
+  .capsule .ring{width:8px;height:8px;border:1.4px solid #333;border-radius:50%}
+  .body{flex:1;padding:0 12px;overflow:hidden;position:relative}
+
+  /* 标签 */
+  .tagname{font-size:11px;color:var(--text-3);text-align:center;margin-top:10px;letter-spacing:.04em}
+  .tagnew{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;
+          background:rgba(34,160,107,.12);color:var(--green);margin-left:6px;vertical-align:1px}
+
+  /* ===== 表单 ===== */
+  .card{background:#fff;border-radius:12px;padding:12px 13px;margin-bottom:9px;
+        box-shadow:0 1px 4px rgba(30,50,80,.05)}
+  .flabel{font-size:12.5px;font-weight:600;margin-bottom:7px}
+  .flabel:not(:first-child){margin-top:12px}
+  .finput{height:34px;line-height:34px;background:#f4f7fa;border-radius:8px;
+          padding:0 10px;font-size:13px;color:var(--text)}
+  .finput.ph{color:var(--text-3)}
+  .fhint{font-size:10.5px;line-height:1.5;color:var(--text-3);margin-top:6px}
+  .fhint.brand{color:var(--brand)}
+  .btn{height:42px;line-height:42px;border-radius:10px;text-align:center;
+       background:var(--brand);color:#fff;font-size:14px;font-weight:600;margin-top:4px}
+  .missing{position:relative}
+  .missing::after{
+    content:"这里原来没有";position:absolute;right:-6px;top:-14px;
+    font-size:10px;color:var(--red);background:#fff;padding:1px 6px;border-radius:4px;
+    box-shadow:0 1px 4px rgba(230,67,64,.25);white-space:nowrap;
+  }
+  .arrow-note{font-size:11.5px;color:var(--text-3);margin:8px 0 0;line-height:1.6}
+
+  /* ===== 通知 ===== */
+  .noti{display:flex;gap:9px;background:#fff;border-radius:12px;padding:11px 11px;
+        box-shadow:inset 3px 0 0 var(--brand),0 1px 4px rgba(30,50,80,.05);position:relative}
+  .avatar{width:31px;height:31px;border-radius:50%;flex-shrink:0;display:flex;
+          align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:#fff;
+          background:linear-gradient(135deg,#7fc39a,#4ea672);position:relative}
+  .badge-ic{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;border-radius:50%;
+            background:var(--green);display:flex;align-items:center;justify-content:center;
+            border:1.5px solid #fff}
+  .n-body{flex:1;min-width:0}
+  .n-line{font-size:12.5px;line-height:1.5}
+  .n-line b{font-weight:600}
+  .n-line .muted{color:var(--text-2)}
+  .n-sum{margin-top:4px;font-size:11px;color:var(--text-2);background:rgba(74,144,217,.07);
+         border-radius:5px;padding:4px 7px;display:inline-block}
+  .n-meta{display:flex;align-items:center;gap:5px;margin-top:5px}
+  .n-time{font-size:10px;color:var(--text-3)}
+  .dot-red{width:5.5px;height:5.5px;border-radius:50%;background:var(--red)}
+
+  /* ===== 地图 ===== */
+  .map{position:absolute;inset:0;background:
+      linear-gradient(180deg,#e8f1e9 0%,#e4eef7 100%)}
+  .road{position:absolute;background:#fff;opacity:.9}
+  .road.h{height:9px;left:-10%;right:-10%}
+  .road.v{width:9px;top:-10%;bottom:-10%}
+  .block{position:absolute;background:#dfe9d9;border-radius:4px;opacity:.75}
+  .pin{position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 0;
+       transform:rotate(-45deg);box-shadow:0 2px 5px rgba(0,0,0,.2)}
+  .pin::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+  .pin.official{background:var(--brand)}
+  .pin.lit{background:var(--gold)}
+  .pin.custom{background:var(--orange)}
+  .plabel{position:absolute;transform:translate(-50%,-100%);
+          font-size:9.5px;font-weight:600;color:#fff;padding:2px 6px;border-radius:7px;
+          white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .pname{position:absolute;transform:translate(-50%,0);font-size:9px;color:#5b6b7c;
+         white-space:nowrap;background:rgba(255,255,255,.9);padding:1px 5px;border-radius:4px}
+  .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:14px 14px 0 0;
+         padding:12px 14px 14px;box-shadow:0 -4px 18px rgba(30,50,80,.1)}
+  .panel .pt{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .ptag{font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--brand-weak);color:var(--brand);font-weight:600}
+  .panel .ps{font-size:12px;color:var(--text-2)}
+  .panel .pshint{font-size:10.5px;color:var(--brand);margin-top:3px}
+  .panel .pu{font-size:10.5px;color:var(--text-3);margin-top:6px}
+  .ripple{position:absolute;width:60px;height:60px;border-radius:50%;
+          border:2px solid var(--gold);opacity:0;animation:rip 2.4s ease-out infinite}
+  @keyframes rip{
+    0%{transform:scale(.25);opacity:.9}
+    100%{transform:scale(1.5);opacity:0}
+  }
+
+  /* 说明卡 */
+  .side{flex:1;min-width:270px;display:flex;flex-direction:column;gap:13px}
+  .card2{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(30,50,80,.06)}
+  .card2 h3{font-size:13.5px;font-weight:600;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+  .card2 h3 .n{width:18px;height:18px;border-radius:5px;background:var(--brand-weak);color:var(--brand);
+               font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .card2 p{font-size:12.5px;line-height:1.7;color:var(--text-2)}
+  .card2 p + p{margin-top:6px}
+  .card2.warn{background:#fff9ec;box-shadow:inset 0 0 0 1px rgba(214,158,46,.22)}
+  .card2.warn h3{color:#a9761a}
+  .card2.warn p{color:#8a6a2c}
+
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;
+        box-shadow:0 2px 10px rgba(30,50,80,.06)}
+  th,td{text-align:left;padding:12px 15px;font-size:12.5px;vertical-align:top}
+  th{background:#f5f8fb;color:var(--text-2);font-weight:600;font-size:11.5px;letter-spacing:.04em}
+  tr + tr td{border-top:1px solid rgba(0,0,0,.05)}
+  td.k{font-weight:600;white-space:nowrap}
+  .old{color:var(--red)}
+  .new{color:var(--green);font-weight:600}
+
+  @media (max-width:760px){
+    body{padding:26px 14px 46px}
+    .phone{width:100%;max-width:322px;margin:0 auto}
+    .chain{gap:10px}
+    .step{min-width:100%}
+    .step::after{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">F-47 · 按原题补链路</div>
+  <h1>把「给他人设定打卡任务」接成闭环</h1>
+  <p class="lead">
+    原来的任务只是「派个人去某个点打卡」，咒语还得用点位自带的；对方完成了，设任务的人<b>也不会知道</b>。
+    这次补三件事：<b>任务可以自定义咒语</b>、<b>完成会通知设定者</b>、<b>地图图钉直接显示每个点位多少人</b>。
+  </p>
+
+  <h2>一整圈</h2>
+  <div class="chain">
+    <div class="step">
+      <div class="n">01 出暗号</div>
+      <h4>我建任务</h4>
+      <p>选点位，填一句只有我俩懂的咒语，比如「今晚谁洗碗」。</p>
+    </div>
+    <div class="step">
+      <div class="n">02 接任务</div>
+      <h4>把码发给你</h4>
+      <p>你输 6 位码接取，任务变成「已接受」。</p>
+    </div>
+    <div class="step">
+      <div class="n">03 到点念</div>
+      <h4>面板显示的是任务那句</h4>
+      <p>服务端只比对任务咒语，所以面板必须跟着换，否则你怎么念都错。</p>
+    </div>
+    <div class="step">
+      <div class="n">04 收回声</div>
+      <h4>我收到通知</h4>
+      <p>「周野 完成了你布置的任务」，带点位摘要。</p>
+    </div>
+    <div class="step">
+      <div class="n">05 地图加一</div>
+      <h4>图钉数字 +1</h4>
+      <p>不点开也知道每个点位有多少人来过。</p>
+    </div>
+  </div>
+
+  <h2>1 · 任务可以自定义咒语</h2>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="navbar">发布任务<div class="capsule"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="sep"></div><div class="ring"></div></div></div>
+          <div class="body" style="background:#f6f8fb;padding-top:10px">
+            <div class="card">
+              <div class="flabel">任务标题</div>
+              <div class="finput">今晚帮我去念一句</div>
+              <div class="flabel">任务描述（选填）</div>
+              <div class="finput ph">想补充点什么？</div>
+            </div>
+            <div class="card">
+              <div class="flabel">选择打卡点</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;background:#eef6ff;border-radius:8px;padding:9px 10px">
+                <div>
+                  <div style="font-size:12.5px;font-weight:600">文萃楼B</div>
+                  <div style="font-size:11px;color:var(--text-3);margin-top:2px">咒语：我爱文萃</div>
+                </div>
+                <div style="color:var(--brand);font-weight:700">✓</div>
+              </div>
+            </div>
+            <div class="btn">发布任务</div>
+            <p class="arrow-note">发布后出现 6 位任务码，发给对方即可。</p>
+          </div>
+        </div>
+      </div>
+      <div class="tagname">改前 · 咒语只能沿用点位</div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="navbar">发布任务<div class="capsule"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="sep"></div><div class="ring"></div></div></div>
+          <div class="body" style="background:#f6f8fb;padding-top:10px">
+            <div class="card">
+              <div class="flabel">任务标题</div>
+              <div class="finput">今晚帮我去念一句</div>
+              <div class="flabel">任务描述（选填）</div>
+              <div class="finput ph">想补充点什么？</div>
+              <div class="flabel missing">任务咒语（选填）</div>
+              <div class="finput ph">留空则念「我爱文萃」</div>
+              <div class="fhint">填一句只有你们俩懂的暗号，对方到点必须念它才算完成</div>
+            </div>
+            <div class="card">
+              <div class="flabel">选择打卡点</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;background:#eef6ff;border-radius:8px;padding:9px 10px">
+                <div>
+                  <div style="font-size:12.5px;font-weight:600">文萃楼B</div>
+                  <div style="font-size:11px;color:var(--text-3);margin-top:2px">咒语：我爱文萃</div>
+                </div>
+                <div style="color:var(--brand);font-weight:700">✓</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tagname">改后 · 占位文案跟着选中点位变</div>
+    </div>
+
+    <div class="side">
+      <div class="card2">
+        <h3><span class="n">!</span>真正补上的原来是这句</h3>
+        <p>原题：「每个用户可以给他人<b>设定</b>打卡任务」。</p>
+        <p>但代码里 <code>createTask</code> 写的是 <code>spell: point.spell</code> —— 你只能选一个现成点位，念的还是那个点位原来那句。你<b>没有在设定任何东西</b>，只是派了个跑腿的活。</p>
+        <p>现在可以给朋友出一道只有你们懂的暗号。数据层其实早就支持了（<code>voiceCheckin</code> 读的就是 <code>task.spell</code>），只是从来没人往那个字段写。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">2</span>咒语规则两处必须一致</h3>
+        <p>建点位和派任务现在各有一份长度校验（云函数不能互相 require）。上限是 8 个字，不是审美问题 —— 超过 8 字，讯飞识别错一个字的概率就高到「明明念对了却打不上卡」。</p>
+        <p>测试用同一张边界表同时跑两份实现，比结果而不是比字节。改一处忘另一处会红。</p>
+      </div>
+      <div class="card2 warn">
+        <h3>顺带修掉一个必踩的坑</h3>
+        <p>面板原本无条件显示<b>点位咒语</b>，而带任务打卡时服务端只比对<b>任务咒语</b>。两句不一致时，用户照着面板念一定被判「念错了」，屏幕上还同时有两句不同的咒语。</p>
+        <p>现在面板会优先显示任务那句，并标一行「这是布置任务的人定的暗号」。</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>2 · 完成了，设定者要知道</h2>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="navbar">消息<div class="capsule"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="sep"></div><div class="ring"></div></div></div>
+          <div class="body" style="background:#f2f6fa;padding-top:10px">
+            <div class="noti">
+              <div class="avatar">周<div class="badge-ic">
+                <svg viewBox="0 0 24 24" width="9" height="9" fill="#fff"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+              </div></div>
+              <div class="n-body">
+                <div class="n-line"><b>周野</b> <span class="muted">完成了你布置的任务</span></div>
+                <div class="n-sum">文萃楼B</div>
+                <div class="n-meta"><span class="n-time">3 分钟前</span><span class="dot-red"></span></div>
+              </div>
+            </div>
+            <div class="noti" style="margin-top:8px;box-shadow:0 1px 4px rgba(30,50,80,.05);opacity:.9">
+              <div class="avatar" style="background:linear-gradient(135deg,#6aa9e0,#4a90d9)">林</div>
+              <div class="n-body">
+                <div class="n-line"><b>林小满</b> <span class="muted">赞了你的动态</span></div>
+                <div class="n-sum">今天在图书馆后门念了三遍，终于过了</div>
+                <div class="n-meta"><span class="n-time">20 分钟前</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tagname">新增 type=task 通知</div>
+    </div>
+
+    <div class="side">
+      <div class="card2">
+        <h3><span class="n">1</span>原来这条线是断的</h3>
+        <p><code>voiceCheckin</code> 打卡成功后只把 <code>tasks.status</code> 改成 <code>completed</code>，<b>没有写任何通知</b>。全项目只有三处写通知：点赞、评论、加好友。</p>
+        <p>所以设任务的人只能自己反复去任务页刷状态。这是原题里最不该断的一环。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">2</span>点通知直接进任务页</h3>
+        <p>不走动态流高亮 —— 打卡记录在动态流里不一定存在，跳过去多半是空的。任务页默认落在「我发布的」，正好能看到已完成。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">3</span>通知失败不能让打卡失败</h3>
+        <p>写通知整段包在 try/catch 里。打卡本身已经成功，用户要立刻看到结果；为了一条通知把整个打卡请求搞挂，是拿主流程给旁路陪葬。</p>
+        <p>自己接自己的任务不发通知，否则会收到一条「自己完成了」的提醒。</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>3 · 地图上直接看得到人</h2>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="screen map-screen">
+          <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="navbar">依声游理<div class="capsule"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="sep"></div><div class="ring"></div></div></div>
+          <div style="position:relative;flex:1;overflow:hidden">
+            <div class="map">
+              <div class="road h" style="top:24%"></div>
+              <div class="road h" style="top:62%"></div>
+              <div class="road v" style="left:30%"></div>
+              <div class="road v" style="left:74%"></div>
+              <div class="block" style="left:36%;top:29%;width:30%;height:26%"></div>
+              <div class="block" style="left:8%;top:66%;width:16%;height:20%"></div>
+              <div class="block" style="left:80%;top:30%;width:14%;height:24%"></div>
+
+              <!-- 图钉 1：3 人 -->
+              <div class="pin official" style="left:44%;top:38%"></div>
+              <div class="plabel" style="left:47%;top:36%;background:var(--brand)">3人</div>
+              <div class="pname" style="left:47%;top:44%">文萃楼B</div>
+
+              <!-- 图钉 2：12 人（已点亮 + 波纹） -->
+              <div class="ripple" style="left:26%;top:26%"></div>
+              <div class="pin lit" style="left:30%;top:30%"></div>
+              <div class="plabel" style="left:33%;top:28%;background:var(--gold)">12人</div>
+              <div class="pname" style="left:33%;top:36%">图书馆后门</div>
+
+              <!-- 图钉 3：没人来过，不挂 label -->
+              <div class="pin custom" style="left:76%;top:56%"></div>
+              <div class="pname" style="left:78%;top:62%">北湖长椅</div>
+            </div>
+
+            <div class="panel">
+              <div class="pt">图书馆后门 <span class="ptag">官方</span> <span class="ptag" style="background:#fff4d8;color:#a9761f">任务</span></div>
+              <div class="ps">任务咒语：今晚谁洗碗</div>
+              <div class="pshint">这是布置任务的人定的暗号，念对了才算完成</div>
+              <div class="pu">👥 已有 12 位玩家在此打卡成功</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tagname">图钉上方常显人数 · 面板显示任务咒语</div>
+    </div>
+
+    <div class="side">
+      <div class="card2">
+        <h3><span class="n">1</span>为什么不用气泡（callout）</h3>
+        <p>气泡默认 <code>BYCLICK</code> —— 不点根本看不见。而「地图上看得到每个地点有多少人」要的就是<b>不点也能看见</b>。</p>
+        <p>所以用 marker 的 <code>label</code>，常显在图钉上方。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">2</span>0 人的点位不挂数字</h3>
+        <p>满屏「0人」既没信息量，又像是加载失败了。只有真的有人来过，才显示人数。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">3</span>口径必须和点开面板一致</h3>
+        <p>人数是<b>按 openid 去重</b>的：同一个人来十次还是一个人。聚合用两段 group 实现。</p>
+        <p>筛选条件刻意与 <code>getPointUsers</code> 完全一致 —— 否则图钉写 12 人、点开写 10 人，看起来就是个 bug。</p>
+      </div>
+      <div class="card2">
+        <h3><span class="n">4</span>打完卡本地就 +1</h3>
+        <p>不重拉整张地图。只有「此前没来过这个点」才 +1，重复打卡不会把数字刷虚。</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>改动清单</h2>
+  <table>
+    <thead>
+      <tr><th style="width:170px">位置</th><th style="width:250px">改前</th><th>改后</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="k">createTask</td>
+        <td class="old">spell: point.spell —— 只能是点位的咒语</td>
+        <td class="new">接收可选 spell，留空才回退点位咒语；标题/描述/咒语都过 msgSecCheck</td>
+      </tr>
+      <tr>
+        <td class="k">voiceCheckin</td>
+        <td class="old">只把 tasks.status 改成 completed，设定者不知道</td>
+        <td class="new">写一条 type=task 通知给 creatorOpenid（自己接自己的不发，整段吞异常）</td>
+      </tr>
+      <tr>
+        <td class="k">getPoints</td>
+        <td class="old">出参没有人数字段，要逐个点开才知道</td>
+        <td class="new">两段 group 聚合出每个点位的人数，回填 userCount</td>
+      </tr>
+      <tr>
+        <td class="k">首页面板</td>
+        <td class="old">无条件显示点位咒语</td>
+        <td class="new">有自定义任务咒语时显示任务那句，并标一行说明</td>
+      </tr>
+      <tr>
+        <td class="k">getNotifications</td>
+        <td class="old">出参只有 recordId</td>
+        <td class="new">补 pointId / taskId，任务通知可定位</td>
+      </tr>
+      <tr>
+        <td class="k">task-create</td>
+        <td class="old">只有标题、描述、点位、有效期</td>
+        <td class="new">新增咒语输入框，占位文案随选中点位变，提交前按同口径长度挡一道</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>要部署的云函数</h2>
+  <table>
+    <thead><tr><th style="width:190px">云函数</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr><td class="k">createTask</td><td>新增自定义咒语 + 内容安全。⚠️ 必须连 <code>config.json</code> 一起重传，否则没有 <code>msgSecCheck</code> 权限，建任务会直接报错。</td></tr>
+      <tr><td class="k">voiceCheckin</td><td>任务完成写通知。</td></tr>
+      <tr><td class="k">getPoints</td><td>返回每个点位的人数。不传的话图钉上没有数字（不会崩，只是没效果）。</td></tr>
+      <tr><td class="k">getNotifications</td><td>透出 pointId / taskId。不传也能用，只是任务通知拿不到这两个字段。</td></tr>
+    </tbody>
+  </table>
+
+</div>
+</body>
+</html>

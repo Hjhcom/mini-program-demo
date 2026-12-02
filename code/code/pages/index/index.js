@@ -59,6 +59,10 @@ Page({
     markers: [], // 地图图钉（由数据库数据生成）
     points: [], // 数据库里的打卡点原始数据
     selectedPoint: null, // 当前选中的打卡点
+    // F-47：面板上要显示的咒语。多数时候就是点位咒语；但如果这个点位有
+    // 「指派给我的任务」且任务用了自定义咒语，就必须显示任务那句（见 spellPatch）。
+    shownSpell: '',
+    spellFromTask: false,
     inRange: false, // 是否已在打卡点范围内（决定是否显示录音按钮）
     recording: false, // 是否正在录音
     isLoggedIn: false, // 是否已登录（未登录不能打卡）
@@ -212,7 +216,8 @@ Page({
       return
     }
     if (d.recording && d.selectedPoint) {
-      this.setData({ tip: i18n.format(lang.index.tipRecording, { spell: d.selectedPoint.spell }) })
+      // F-47：用 shownSpell 而不是 selectedPoint.spell —— 任务自定义咒语时要说的是任务那句
+      this.setData({ tip: i18n.format(lang.index.tipRecording, { spell: d.shownSpell || d.selectedPoint.spell }) })
       return
     }
     const user = app.globalData.userInfo
@@ -239,10 +244,13 @@ Page({
           ? i18n.format(this.data.lang.index.taskBarDesc, { name: pendingTask.pointName, spell: pendingTask.spell })
           : ''
       })
+      // F-47：任务变了，面板上显示的咒语可能也要跟着换（自定义任务咒语优先于点位咒语）
+      if (cur) this.setData(this.spellPatch(cur))
       console.log('待完成任务：', pendingTask)
     }).catch(err => {
       console.error('加载待完成任务失败：', err)
       this.setData({ pendingTask: null, taskBarDesc: '' })
+      if (this.data.selectedPoint) this.setData(this.spellPatch(this.data.selectedPoint))
     })
   },
 
@@ -314,6 +322,7 @@ Page({
         if (fresh) {
           this.setData({
             selectedPoint: fresh,
+            ...this.spellPatch(fresh),
             canReport: !fresh.isMine && !fresh.isOfficial
           })
         } else {
@@ -343,33 +352,69 @@ Page({
   // 切换选中点时整体重建 markers，地图重绘后上一个点的气泡自动消失，
   // 避免连续点击多个图钉时旧气泡不清除、互相遮挡。
   buildMarkers: function (points, selectedId) {
-    return points.map((p, i) => ({
-      id: i + 1,
-      longitude: p.longitude,
-      latitude: p.latitude,
-      title: p.name,
-      width: 30,
-      height: 30,
-      // 点亮地图：已打卡过的点用金色图标，未打卡的按官方/自建区分
-      iconPath: p.hasVisited ? MARKER_LIT : (p.isOfficial ? MARKER_OFFICIAL : MARKER_CUSTOM),
-      callout: {
-        content: p.name,
-        color: '#ffffff',
-        fontSize: 12,
-        borderRadius: 6,
-        borderWidth: 0,
-        bgColor: p.hasVisited ? '#d4a017' : (p.isOfficial ? '#4A90D9' : '#e8842c'),
-        padding: 6,
-        display: p._id === selectedId ? 'ALWAYS' : 'BYCLICK',
-        textAlign: 'center'
+    const lang = this.data.lang
+    return points.map((p, i) => {
+      const n = p.userCount || 0
+      const marker = {
+        id: i + 1,
+        longitude: p.longitude,
+        latitude: p.latitude,
+        title: p.name,
+        width: 30,
+        height: 30,
+        // 点亮地图：已打卡过的点用金色图标，未打卡的按官方/自建区分
+        iconPath: p.hasVisited ? MARKER_LIT : (p.isOfficial ? MARKER_OFFICIAL : MARKER_CUSTOM),
+        callout: {
+          content: p.name,
+          color: '#ffffff',
+          fontSize: 12,
+          borderRadius: 6,
+          borderWidth: 0,
+          bgColor: p.hasVisited ? '#d4a017' : (p.isOfficial ? '#4A90D9' : '#e8842c'),
+          padding: 6,
+          display: p._id === selectedId ? 'ALWAYS' : 'BYCLICK',
+          textAlign: 'center'
+        }
       }
-    }))
+      // F-47：图钉上方常显打卡人数。
+      // 为什么不写进 callout —— callout 默认 BYCLICK，不点根本看不见，
+      // 而「地图上看得到每个地点有多少人」要的就是不点也能看见。
+      // 0 人的点位不挂 label：满屏「0人」既没信息量，又像是加载失败了。
+      if (n > 0) {
+        marker.label = {
+          content: i18n.format(lang.index.markerUsers, { n }),
+          color: '#ffffff',
+          fontSize: 10,
+          bgColor: p.hasVisited ? '#d4a017' : (p.isOfficial ? '#4A90D9' : '#e8842c'),
+          padding: 3,
+          borderRadius: 8,
+          // 原点在图钉尖（经纬度点），负 Y 往上抬到图标上方，负 X 让文字居中
+          anchorX: -13,
+          anchorY: -46,
+          textAlign: 'center'
+        }
+      }
+      return marker
+    })
   },
 
   // 点击地图上的图钉：选中打卡点，显示信息和咒语
   onMarkerTap: function (e) {
     // markerId 是下标+1，倒推回数据库数组下标
     this.selectPointAt(e.detail.markerId - 1)
+  },
+
+  // F-47：面板上该显示哪一句咒语。
+  // 打卡时如果带了 taskId，服务端**只**比对 task.spell —— 所以当任务用了自定义咒语，
+  // 面板必须显示任务那句。否则用户照着面板念点位原咒语，一定判定为「念错了」，
+  // 而他完全不知道为什么：屏幕上两句咒语，一句在提示条、一句在面板。
+  spellPatch: function (p) {
+    const t = this.data.pendingTask
+    const fromTask = !!(t && p && t.pointId === p._id && t.spell && t.spell !== p.spell)
+    return {
+      shownSpell: fromTask ? t.spell : (p ? (p.spell || '') : ''),
+      spellFromTask: fromTask
+    }
   },
 
   // 按数组下标选中点位
@@ -386,6 +431,8 @@ Page({
       : ''
     this.setData({
       selectedPoint: p,
+      // F-47：面板咒语跟着任务走（有自定义任务咒语时显示那句）
+      ...this.spellPatch(p),
       // 重建 markers：当前点气泡常显，上一个点回到点击才显示，旧气泡随重绘清除
       markers: this.buildMarkers(this.data.points, p._id),
       inRange: false,
@@ -898,7 +945,10 @@ Page({
     const points = this.data.points.map(p => {
       if (p._id !== pointId) return p
       if (p.hasVisited) return p // 已是点亮态（重复打卡）无需处理
-      return Object.assign({}, p, { hasVisited: true })
+      // F-47：首次在这个点位打卡成功 → 人数 +1。
+      // 服务端的人数口径是「按 openid 去重」，我此前没来过这里，所以确实多了一个人；
+      // 重复打卡走上面那行早退，不会把数字刷虚。
+      return Object.assign({}, p, { hasVisited: true, userCount: (p.userCount || 0) + 1 })
     })
     const visitedCount = points.filter(p => p.hasVisited).length
     this.setData({

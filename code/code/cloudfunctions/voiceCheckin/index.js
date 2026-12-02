@@ -423,6 +423,31 @@ exports.main = async (event, context) => {
         recordId: addRes._id              // 对应 tasks 字段表里的 recordId
       }
     })
+
+    // F-47：通知「布置任务的人」。
+    // 原来只把 status 改成 completed 就完事了 —— 设任务的人永远不会知道对方完成了，
+    // 只能自己反复去任务页刷。「给他人设定打卡任务」这条线上最该有的反馈环是断的。
+    // 通知失败不能让打卡失败（打卡本身已经成功，用户要立刻看到结果），所以整段吞异常。
+    // 自己接自己的任务不发（creatorOpenid === OPENID），否则会收到一条自己完成的提醒。
+    if (task.creatorOpenid && task.creatorOpenid !== OPENID) {
+      try {
+        await db.collection('notifications').add({
+          data: {
+            toOpenid: task.creatorOpenid,
+            fromOpenid: OPENID,
+            type: 'task',
+            recordId: addRes._id,   // 点通知能跳到那条打卡
+            pointId: pointId,
+            taskId: taskId,
+            text: '',
+            read: false,
+            createTime: db.serverDate()
+          }
+        })
+      } catch (e) {
+        console.error('写任务完成通知失败（打卡已成功，不影响结果）：', e)
+      }
+    }
   }
 
   return {
