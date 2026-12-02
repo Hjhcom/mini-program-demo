@@ -19,7 +19,7 @@
     <!-- 打卡照片墙 -->
     <view class="section-title" wx:if="{{photoWall.length > 0}}">{{lang.pointDetail.photoWall}}</view>
     <view class="photo-grid" wx:if="{{photoWall.length > 0}}">
-      <image wx:for="{{photoWall}}" wx:key="fileID" class="photo-item"
+      <image wx:for="{{photoWall}}" wx:key="fileID" class="photo-item" lazy-load
              src="{{item.url}}" mode="aspectFill"
              data-src="{{item.url}}" bindtap="onPhotoPreview" />
     </view>
@@ -30,7 +30,7 @@
     <view class="rank-list" wx:if="{{rankList.length > 0}}">
       <view class="rank-item" wx:for="{{rankList}}" wx:key="nickname">
         <view class="rank-avatar" wx:if="{{item.avatarUrl}}">
-          <image class="rank-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <image class="rank-avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />
         </view>
         <view class="rank-avatar rank-avatar-ph" wx:else>{{item.nickname[0]}}</view>
         <text class="rank-name">{{item.nickname}}</text>

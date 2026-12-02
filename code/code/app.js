@@ -214,5 +214,34 @@ App({
     }).catch(err => {
       console.error('绑定邀请失败：', err)
     })
+  },
+
+  // 页面不存在兜底。
+  // 触发场景：① 旧版本分享出去的卡片，链接指向已重构/删除的路径；② 用户输入的无效路径。
+  // 没有这个回调时的表现是**整屏白屏**，连返回按钮都没有——微信把它列为必须实现的回调。
+  // 这里统一回首页；switchTab 万一也失败（首页路径本身变了）再用 reLaunch 兜一层。
+  onPageNotFound: function (res) {
+    console.warn('页面不存在：', res && res.path)
+
+    // 不在 onPageNotFound 里弹 toast 会显得莫名其妙，弹一句又可能盖住首页首屏提示，
+    // 所以只在日志里留痕，直接回首页——用户看到的是熟悉的首页，而不是白屏。
+    wx.switchTab({
+      url: '/pages/index/index',
+      fail: function () {
+        wx.reLaunch({ url: '/pages/index/index' })
+      }
+    })
+  },
+
+  // 全局兜底：未捕获的同步异常。小程序不会因为这里没写就崩溃，但线上出问题会完全没有日志，
+  // 只剩用户一句「用不了」。留在 console 里，接云日志后可直接检索。
+  onError: function (err) {
+    console.error('[全局错误]', err)
+  },
+
+  // 全局兜底：未捕获的 Promise 异常。项目里云函数调用大量使用 .then 链，
+  // 漏写 catch 时这里能兜住，至少不静默。
+  onUnhandledRejection: function (res) {
+    console.error('[未捕获 Promise]', res && res.reason)
   }
 })

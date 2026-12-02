@@ -23,7 +23,7 @@
             bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" bindlongpress="onItemLongPress">
         <!-- 头像 + 类型徽标（F-19：点赞红 / 评论蓝 / 好友绿） -->
         <view class="avatar">
-          <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />
           <text wx:else class="avatar-ph">{{item.avatarText}}</text>
           <view class="type-badge type-{{item.type}}">
             <text wx:if="{{item.type === 'like'}}">👍</text>

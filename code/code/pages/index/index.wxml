@@ -123,7 +123,7 @@
         <text class="users-title" wx:if="{{usersTitle}}">{{usersTitle}}</text>
         <view class="avatar-row" wx:if="{{recentUsers.length > 0}}">
           <view class="avatar-item" wx:for="{{recentUsers}}" wx:key="index">
-            <image class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}" />
+            <image class="avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" wx:if="{{item.avatarUrl}}" />
             <view class="avatar-ph" wx:else>{{item.initial}}</view>
             <text class="avatar-name">{{item.nickname}}</text>
           </view>

@@ -69,7 +69,7 @@
     <view class="member-list">
       <view class="member" wx:for="{{team.members}}" wx:key="memberId">
         <view class="avatar">
-          <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />
           <text wx:else class="avatar-text">{{item.avatarText}}</text>
         </view>
         <view class="member-info">

@@ -3,5 +3,12 @@
     "openapi": [
       "subscribeMessage.send"
     ]
-  }
+  },
+  "triggers": [
+    {
+      "name": "dailyReminder",
+      "type": "timer",
+      "config": "0 0 20 * * * *"
+    }
+  ]
 }

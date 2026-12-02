@@ -40,7 +40,7 @@
           <view class="recent-spell" wx:if="{{item.spell}}">「{{item.spell}}」</view>
           <view class="recent-time">{{item.timeText}}</view>
         </view>
-        <image wx:if="{{item.photoUrl}}" class="recent-photo" src="{{item.photoUrl}}" mode="aspectFill"
+        <image wx:if="{{item.photoUrl}}" class="recent-photo" src="{{item.photoUrl}}" lazy-load mode="aspectFill"
                data-src="{{item.photoUrl}}" bindtap="onPhotoPreview" />
       </view>
     </view>

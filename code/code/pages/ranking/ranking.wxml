@@ -42,7 +42,7 @@
             style="animation-delay: {{index * 60}}ms"
             bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
         <view class="rank-badge {{item.rankClass}}">{{item.rankMedal || item.rank}}</view>
-        <image class="rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}" />
+        <image class="rank-avatar" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" wx:if="{{item.avatarUrl}}" />
         <view class="rank-avatar rank-ph" wx:else>{{item.initial}}</view>
         <view class="rank-main">
           <view class="name-row">
