@@ -88,7 +88,8 @@
 
   <!-- F-18 UI：单列信息流卡片（头像左 + 内容右） -->
   <template name="feedItem">
-    <view class="feed-item {{item.highlight ? 'highlight' : ''}}">
+    <!-- F-45：id 供 wx.pageScrollTo 定位。没有它，从通知点进来只能高亮 —— 卡片在屏幕外时等于没跳 -->
+    <view class="feed-item {{item.highlight ? 'highlight' : ''}}" id="feed-{{item._id}}">
       <!-- 头像（点击进入他人主页） -->
       <view class="avatar" wx:if="{{item.avatarUrl}}" data-id="{{item._id}}" bindtap="onAvatarTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
         <image class="avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />

@@ -328,10 +328,16 @@ Page({
     if (i >= 0) Object.assign(this.raw[i], patch)
   },
 
-  // N2：消费通知带来的待高亮 recordId，高亮 2.5 秒后自动取消
+  // N2：消费通知带来的待高亮 recordId，滚动定位 + 高亮 2.5 秒后自动取消。
+  //
+  // F-45：原来这里只 setData 一个 highlight 类，**从不滚动**。
+  // 动态流一屏放得下两三条，目标落在第 3 屏时，用户从通知点进来看到的是列表顶部，
+  // 高亮在屏幕外闪了 2.5 秒又没了 —— 表现出来就是「点了消息没跳转」。
+  // 现在改成：找到 → 滚到卡片 → 再高亮；找不到 → 往后翻一页再找 → 仍没有才提示。
   applyPendingHighlight() {
     const targetId = app.globalData.pendingHighlightRecordId
     if (!targetId) return
+
     // 从通知点进来的那条动态可能正被搜索过滤掉了：先清空关键词，
     // 否则用户「点了通知却看不到内容」，只会以为通知是坏的
     const visible = this.data.list.some(it => it._id === targetId)
@@ -340,14 +346,50 @@ Page({
       this.setData({ keyword: '' })
       this.applySearch()
     }
-    app.globalData.pendingHighlightRecordId = ''
+
     const index = this.data.list.findIndex(item => item._id === targetId)
-    if (index < 0) return
-    this.setData({ [`list[${index}].highlight`]: true })
+    if (index < 0) {
+      // 目标不在这几页里：通知指向的可能是好几天前的动态，落在第 2、3 页。
+      // 这里再往后翻一页（只多翻一次，避免一路翻到底），仍找不到才明确告诉用户。
+      //
+      // 用实例变量而不是参数控制「只翻一次」：fetchList 成功后自己也会回调本方法，
+      // 用参数的话递归进来时参数就丢了，会一路翻到底（甚至反复触发）。
+      if (!this._highlightRetried && this.data.hasMore && !this.data.loadingMore) {
+        this._highlightRetried = true
+        return this.fetchList(false)
+      }
+      this._highlightRetried = false
+      app.globalData.pendingHighlightRecordId = ''
+      wx.showToast({ title: this.data.lang.nearby.highlightMissing, icon: 'none' })
+      return
+    }
+
+    this._highlightRetried = false
+    app.globalData.pendingHighlightRecordId = ''
+    this.setData({ [`list[${index}].highlight`]: true }, () => {
+      // setData 回调在渲染完成后执行，这时节点已在树上，selector 才找得到。
+      // 再让出一帧：tabBar 切换后的滚动位置复位也发生在这之后。
+      setTimeout(() => this.scrollToFeed(targetId), 30)
+    })
     setTimeout(() => {
       const i = this.data.list.findIndex(item => item._id === targetId)
       if (i >= 0) this.setData({ [`list[${i}].highlight`]: false })
     }, 2500)
+  },
+
+  // F-45：把目标卡片滚到可视区。
+  // 只加高亮不滚动，在「目标在屏幕外」时和没跳转没有任何区别。
+  scrollToFeed(id, retried) {
+    if (!wx.pageScrollTo) return
+    wx.pageScrollTo({
+      selector: '#feed-' + id,
+      duration: 300,
+      fail: () => {
+        // 冷启动从通知直达时节点可能还没渲染完，selector 找不到就先失败。
+        // 隔一拍再试一次，比直接放弃（用户看到列表顶部）好得多。
+        if (!retried) setTimeout(() => this.scrollToFeed(id, true), 200)
+      }
+    })
   },
 
   // 照片大图预览

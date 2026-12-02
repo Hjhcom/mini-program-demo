@@ -313,15 +313,22 @@ Page({
 
     // F-19：好友通知 → 直接进 PK 页（带好友句柄自动开战）
     if (item.type === 'friend') {
-      if (!item.friendRecordId) return
+      // F-45：早期通知没有句柄，静默 return 会让用户以为「点了没反应」
+      if (!item.friendRecordId) {
+        wx.showToast({ title: this.data.lang.notifications.noTarget, icon: 'none' })
+        return
+      }
       wx.navigateTo({
         url: `/pages/pk/pk?friendRecordId=${item.friendRecordId}`
       })
       return
     }
 
-    // 点赞 / 评论通知：回到动态流并高亮对应那条
-    if (!item.recordId) return
+    // 点赞 / 评论通知：回到动态流并滚动定位到该条
+    if (!item.recordId) {
+      wx.showToast({ title: this.data.lang.notifications.noTarget, icon: 'none' })
+      return
+    }
     app.globalData.pendingHighlightRecordId = item.recordId
     wx.switchTab({ url: '/pages/nearby/nearby' })
   },

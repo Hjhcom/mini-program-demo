@@ -622,7 +622,8 @@ const zh = {
     deleteDone: '已删除',
     loadMore: '加载更多',
     loadingMore: '加载中...',
-    noMore: '没有更多消息了'
+    noMore: '没有更多消息了',
+    noTarget: '这条消息没有关联的内容'
   },
   // ===== 点位详情（F-20 清硬编码） =====
   pointDetail: {
@@ -808,6 +809,7 @@ const zh = {
     loadMoreFail: '加载更多失败，请稍后重试',
     loadFailSub: '请检查网络后重试',
     retryLoad: '重新加载',
+    highlightMissing: '这条动态可能已被删除',
     commentFail: '评论加载失败',
     commentRetry: '重新加载',
     delete: '删除',
@@ -1580,7 +1582,8 @@ const en = {
     deleteDone: 'Deleted',
     loadMore: 'Load more',
     loadingMore: 'Loading...',
-    noMore: 'No more messages'
+    noMore: 'No more messages',
+    noTarget: 'This message has no linked content'
   },
   // ===== point detail =====
   pointDetail: {
@@ -1762,6 +1765,7 @@ const en = {
     loadMoreFail: 'Failed to load more, please retry later',
     loadFailSub: 'Please check your network and retry',
     retryLoad: 'Reload',
+    highlightMissing: 'This feed may have been deleted',
     commentFail: 'Failed to load comments',
     commentRetry: 'Reload',
     delete: 'Delete',

@@ -65,8 +65,10 @@ function makePage(file) {
   require(file)
   const page = Object.assign({}, captured)
   page.data = JSON.parse(JSON.stringify(captured.data || {}))
-  page.setData = function (patch) {
+  // 回调必须支持：F-45 的通知跳转靠 setData 回调确认节点已上树，再滚过去
+  page.setData = function (patch, cb) {
     Object.keys(patch).forEach(k => setPath(this.data, k, patch[k]))
+    if (typeof cb === 'function') cb()
   }
   return page
 }
@@ -343,6 +345,94 @@ function finish() {
   process.exit(fail > 0 ? 1 : 0)
 }
 
+// ============ 12. 通知跳转：必须滚到目标卡片 ============
+// F-45：原来的 applyPendingHighlight 只给卡片加 highlight 类，从不滚动。
+// 一屏只放得下两三条，目标落在第 3 屏时用户看到的是列表顶部，
+// 高亮在屏幕外闪 2.5 秒就没了 —— 表现出来就是「点了消息没跳转」。
+async function testHighlightScroll() {
+  console.log('\n[12] 通知跳转定位')
+
+  const scrolls = []
+  global.wx.pageScrollTo = o => scrolls.push(o)
+
+  // --- 12.1 目标在已加载列表里：滚过去 + 高亮 ---
+  nb.raw = [item('r1', 0), item('r2', 5), item('r3', 10)]
+  nb.data.list = nb.raw.map(it => Object.assign({}, it, { highlight: false }))
+  nb.data.keyword = ''
+  nb.data.hasMore = false
+  nb.data.loadingMore = false
+  scrolls.length = 0
+  APP.globalData.pendingHighlightRecordId = 'r3'
+
+  nb.applyPendingHighlight()
+  await new Promise(r => setTimeout(r, 60))
+
+  ok('滚动了（原来只有高亮，不滚动）', scrolls.length === 1)
+  ok('滚到的是目标卡片的 id', scrolls[0] && scrolls[0].selector === '#feed-r3')
+  ok('目标卡片被高亮', nb.data.list[2].highlight === true)
+  ok('非目标卡片不高亮', nb.data.list[0].highlight === false)
+  ok('消费后清空全局句柄（否则每次 onShow 都重放）', APP.globalData.pendingHighlightRecordId === '')
+
+  // --- 12.2 目标不在已加载列表，但还有下一页：自动翻一页再找 ---
+  let calls = 0
+  global.wx.cloud.callFunction = opts => {
+    calls++
+    if (opts.data.cursor) {
+      // 第二页正好包含目标
+      return Promise.resolve({
+        result: { code: 0, hasMore: false, list: [item('r9', 40), item('r10', 45)] }
+      })
+    }
+    return Promise.resolve({ result: { code: 0, hasMore: true, list: [item('r1', 0)] } })
+  }
+  nb.raw = [item('r1', 0)]
+  nb.data.list = nb.raw.map(it => Object.assign({}, it, { highlight: false }))
+  nb.data.hasMore = true
+  nb.data.loadingMore = false
+  nb.data.keyword = ''
+  scrolls.length = 0
+  toasts.length = 0
+  APP.globalData.pendingHighlightRecordId = 'r10'
+
+  nb.applyPendingHighlight()
+  await new Promise(r => setTimeout(r, 120))
+
+  ok('目标没在前几页时自动翻了一页', calls === 1)
+  ok('翻到的页里找到目标并滚过去', scrolls.some(s => s.selector === '#feed-r10'))
+  ok('找到后不再提示「已被删除」', toasts.length === 0)
+
+  // --- 12.3 翻到底还是没有：明确提示，且只翻一次 ---
+  let calls2 = 0
+  global.wx.cloud.callFunction = () => {
+    calls2++
+    return Promise.resolve({ result: { code: 0, hasMore: true, list: [item('x' + calls2, 50)] } })
+  }
+  nb.raw = [item('r1', 0)]
+  nb.data.list = nb.raw.map(it => Object.assign({}, it, { highlight: false }))
+  nb.data.hasMore = true
+  nb.data.loadingMore = false
+  nb.data.keyword = ''
+  scrolls.length = 0
+  toasts.length = 0
+  APP.globalData.pendingHighlightRecordId = 'gone'
+
+  nb.applyPendingHighlight()
+  await new Promise(r => setTimeout(r, 150))
+
+  ok('只多翻一页就放弃（不会一路翻到底）', calls2 === 1)
+  ok('明确提示动态可能已删除，而不是静默什么都不做',
+    toasts.indexOf(i18n.zh.nearby.highlightMissing) >= 0)
+  ok('句柄已清空，不会卡在反复重试', APP.globalData.pendingHighlightRecordId === '')
+}
+
+// ============ 13. 模板必须给了可定位的 id ============
+function testFeedItemId() {
+  console.log('\n[13] 卡片可定位')
+  const wxml = fs.readFileSync(path.join(__dirname, '..', 'code', 'code', 'pages', 'nearby', 'nearby.wxml'), 'utf8')
+  ok('feed-item 带 id="feed-{{_id}}"（pageScrollTo 的 selector 靠它）',
+    /id="feed-\{\{item\._id\}\}"/.test(wxml))
+}
+
 testFirstPageFail()
   .then(testRetry)
   .then(testLoadMoreFail)
@@ -351,5 +441,6 @@ testFirstPageFail()
   .then(testOnShowNoRefetch)
   .then(testTimeRefresh)
   .then(testLikeDebounce)
-  .then(finish)
+  .then(testHighlightScroll)
+  .then(() => { testFeedItemId(); finish() })
   .catch(e => { console.error(e); process.exit(1) })
