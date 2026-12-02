@@ -1,8 +1,9 @@
 // 云函数：voiceCheckin 声控打卡
 // 流程：下载录音 → 讯飞语音识别 → 与打卡点咒语比对 → 写入 records 打卡记录
 const cloud = require('wx-server-sdk')
-const crypto = require('crypto') // Node 内置：签名用
 const WebSocket = require('ws') // WebSocket 客户端（云端安装依赖时自动安装）
+// F-36：讯飞凭证改读环境变量，签名逻辑抽到 lib/auth.js（纯函数，可本地单测）
+const { readCreds, buildAuthUrl } = require('./lib/auth')
 // 判定核心（归一化 + 相似度 + 匹配判定）在同目录 lib/match.js：纯函数、不依赖 wx-server-sdk，
 // 所以能直接 require 出来跑本地单测（node tools/test-voice-match.js）。
 // ⚠️ 云函数各自独立打包，只能 require 自己目录内的文件 —— code/code/utils/spell.js 是**前端**
@@ -18,32 +19,21 @@ const { extractPcm, buildFrames, recognizeTimeoutMs, FRAME_INTERVAL_MS } = requi
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
-// ========== 讯飞凭证（把你们申请到的三个值填进来）==========
-const XF_APPID = '6b3af9a7'
-const XF_API_KEY = 'bdb886586f54fa8500e9e29933065a28'
-const XF_API_SECRET = 'OTUxNzYyMmJmYTJmYmQxODA1YjAwOGM1'
-const XF_URL = 'wss://iat-api.xfyun.cn/v2/iat'
+// ========== 讯飞凭证：一律读环境变量，禁止写死在代码里 ==========
+// 配置位置：云开发控制台 → 云函数 → voiceCheckin → 配置 → 环境变量
+// 三个键：XF_APPID / XF_API_KEY / XF_API_SECRET
+// 代码里**不留任何默认值**：一旦明文提交进 git（哪怕是私有仓库），密钥就等于泄露，
+// 只能去讯飞控制台吊销重办，改代码是擦不掉的。缺配置时由 main 早退并给出明确错误，
+// 而不是拿空字符串去签名——那样只会得到一句含糊的 401。
+const XF = readCreds(process.env)
+const XF_APPID = XF.appid
+const XF_MISSING = !XF.ok
 
 // ========== 工具函数 ==========
 
 // 1. 生成讯飞鉴权 URL（RFC1123 时间 + HMAC-SHA256 签名）
 function getAuthUrl() {
-  const date = new Date().toUTCString() // 例：Mon, 21 Sep 2026 10:00:00 GMT
-  const host = 'iat-api.xfyun.cn'
-  const signatureOrigin = 'host: ' + host + '\ndate: ' + date + '\nGET /v2/iat HTTP/1.1'
-  const signature = crypto
-    .createHmac('sha256', XF_API_SECRET)
-    .update(signatureOrigin)
-    .digest('base64')
-  const authorizationOrigin =
-    'api_key="' + XF_API_KEY + '", algorithm="hmac-sha256", headers="host date request-line", signature="' + signature + '"'
-  const authorization = Buffer.from(authorizationOrigin).toString('base64')
-  return (
-    XF_URL +
-    '?authorization=' + encodeURIComponent(authorization) +
-    '&date=' + encodeURIComponent(date) +
-    '&host=' + host
-  )
+  return buildAuthUrl(XF)
 }
 
 // 2. 调用讯飞语音听写：传入 wav Buffer，返回识别文本（没听清时返回空串）
@@ -229,6 +219,16 @@ exports.main = async (event, context) => {
   const fileID = event.fileID
   const pointId = event.pointId
   const taskId = event.taskId || ''
+
+  // 0. 凭证没配就直接早退：放在下载录音之前，避免白下载一个音频文件再失败。
+  //    返回专用 errCode，前端据 i18n 显示本地化文案（不露服务端中文）。
+  if (XF_MISSING) {
+    console.error(
+      '❌ 讯飞凭证缺失：' + XF.missing.join('、') +
+      '。请在云开发控制台 → 云函数 → voiceCheckin → 配置 → 环境变量中补齐'
+    )
+    return { code: -1, msg: '语音识别服务未配置，请联系管理员', errCode: 'xf_not_configured' }
+  }
 
   // 1. 下载用户录音
   const dl = await cloud.downloadFile({ fileID })

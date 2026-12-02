@@ -125,6 +125,7 @@ const zh = {
     checkinTooFar: '离打卡点太远，请靠近后再试',
     checkinTodayDone: '今天已经在这个点位打卡过了，明天再来吧',
     checkinRecognizeFailed: '语音识别服务暂时不可用，请稍后重试',
+    checkinNotConfigured: '语音识别服务还没配置好，请先联系管理员',
     // 照片内容安全兜底（文字内容违规在 nearby/feedPublish 分区各有词条）
     photoRejected: '照片未通过审核，请更换后重试',
     // ===== 打卡照片 =====
@@ -1036,6 +1037,7 @@ const en = {
     checkinTooFar: 'Too far from this point, move closer and try again',
     checkinTodayDone: 'Already checked in here today, come back tomorrow',
     checkinRecognizeFailed: 'Voice recognition is temporarily unavailable, please retry',
+    checkinNotConfigured: 'Voice recognition is not configured yet, please contact the admin',
     // photo moderation fallback (text moderation in nearby/feedPublish sections)
     photoRejected: 'Photo rejected by moderation, please try another',
     // ===== check-in photo =====

@@ -23,7 +23,8 @@ const TESTS = [
   'test-search.js',        // F-32 全局搜索：归一化/分词/跨字段 AND/高亮切片/raw-list 分离/分页偏移
   'test-favorite.js',      // F-33 点位收藏：确定性 _id/失效点位过滤/出参白名单/分页边界
   'test-shop.js',          // F-34 积分商城：余额/补签日期边界/幂等键/两份积分规则同源
-  'test-team.js'           // F-35 组队打卡：邀请码字符集/成员 _id 幂等/队长继任/今日判定/出参白名单
+  'test-team.js',          // F-35 组队打卡：邀请码字符集/成员 _id 幂等/队长继任/今日判定/出参白名单
+  'test-secret-guard.js'   // F-36 凭证安全：环境变量读取/签名格式/全仓（含文档）密钥扫描
 ]
 
 let passed = 0
@@ -58,7 +59,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 897 条）')
+  console.log('  断言总数：见上方各脚本末行（共 945 条）')
   console.log('==========================================')
   process.exit(0)
 } else {

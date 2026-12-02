@@ -995,7 +995,9 @@ Page({
           too_far: lang.index.checkinTooFar,
           duplicate_today: lang.index.checkinTodayDone,
           // F-24：讯飞超时 / 断连专用文案（切英文不露服务端中文 msg）
-          recognize_failed: lang.index.checkinRecognizeFailed
+          recognize_failed: lang.index.checkinRecognizeFailed,
+          // F-36：云端没配讯飞环境变量时给一句能落地的话，别让用户反复重试
+          xf_not_configured: lang.index.checkinNotConfigured
         }
         const msg = errMap[r.errCode] || r.msg || lang.index.failTitleGeneric
         this.setData({ tip: '⚠️ ' + msg })
