@@ -10,5 +10,16 @@
   <view class="subtitle">{{lang.index.welcomeSlogan}}</view>
   <view class="desc">{{lang.index.welcomeSub}}</view>
 
-  <view class="skip" bindtap="onSkip">{{countdown > 0 ? '跳过 ' + countdown + 's' : '进入'}}</view>
+  <view class="skip" bindtap="onSkip" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{countdown > 0 ? '跳过 ' + countdown + 's' : '进入'}}</view>
+
+  <!-- F-24 微信隐私授权浮层：仅在 needAuthorization=true 时显示 -->
+  <view class="privacy-mask" wx:if="{{showPrivacy}}" catchtap="noop">
+    <view class="privacy-card">
+      <view class="privacy-title">{{lang.privacy.title}}</view>
+      <view class="privacy-desc">{{lang.privacy.desc}}</view>
+      <view class="privacy-link" bindtap="onOpenPrivacyContract" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.privacy.link}}</view>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" id="agree-btn" class="privacy-agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onPrivacyAgree">{{lang.privacy.agree}}</button>
+      <view class="privacy-disagree" bindtap="onPrivacyDisagree" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.privacy.disagree}}</view>
+    </view>
+  </view>
 </view>

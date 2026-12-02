@@ -29,6 +29,7 @@ Page({
   },
 
   onShow() {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     const lang = isEn ? i18n.en : i18n.zh
     this.setData({
@@ -140,6 +141,12 @@ Page({
 
   // 加好友：弹窗输入 6 位邀请码
   onAdd() {
+    // 游客没有云端账号，加好友只会在 PK/列表里得到空数据
+    const user = app.globalData.userInfo
+    if (!user || user.source === 'guest') {
+      wx.showToast({ title: this.data.lang.mine.guestNoPk, icon: 'none' })
+      return
+    }
     const lang = this.data.lang.userProfile
     wx.showModal({
       title: lang.addTitle,
@@ -161,14 +168,17 @@ Page({
             data: { action: 'add', inviteCode }
           })
           wx.hideLoading()
-          if (res.result && res.result.code === 0) {
-            wx.showToast({ title: lang.addDone, icon: 'success' })
-            this.loadProfile()
-          } else if (res.result && res.result.already) {
+          const result = res.result || {}
+          // 先判 already：已是好友时云函数返回 { code: 0, already: true }，
+          // 放在 code === 0 之后会变成永远走不到的死分支。
+          if (result.already) {
             wx.showToast({ title: lang.alreadyFriend, icon: 'none' })
             this.loadProfile()
+          } else if (result.code === 0) {
+            wx.showToast({ title: lang.addDone, icon: 'success' })
+            this.loadProfile()
           } else {
-            wx.showToast({ title: (res.result && res.result.msg) || lang.addFail, icon: 'none' })
+            wx.showToast({ title: result.msg || lang.addFail, icon: 'none' })
           }
         } catch (err) {
           wx.hideLoading()

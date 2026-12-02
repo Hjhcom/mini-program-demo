@@ -40,6 +40,7 @@ Page({
   },
 
   onShow: function () {
+    getApp().applyNavBar()
     const lang = this.getLang()
     this.setData({
       dark: app.globalData.darkMode,

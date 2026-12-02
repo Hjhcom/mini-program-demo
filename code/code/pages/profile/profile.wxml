@@ -5,7 +5,7 @@
   <view class="empty" wx:if="{{!user}}">
     <view class="empty-icon">人</view>
     <view class="empty-text">{{lang.profile.loginFirst}}</view>
-    <button class="empty-btn" bindtap="goLogin">{{lang.profile.goLogin}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" bindtap="goLogin">{{lang.profile.goLogin}}</button>
   </view>
 
   <!-- 游客：本地身份没有云端档案，不能改 -->
@@ -23,12 +23,12 @@
         <view wx:else class="avatar-fallback">{{avatarText}}</view>
       </view>
       <!-- 编辑态：点头像弹菜单（微信头像 / 相册） -->
-      <view wx:else class="avatar-circle avatar-btn" bindtap="onAvatarEditTap">
+      <view wx:else class="avatar-circle avatar-btn" bindtap="onAvatarEditTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
         <image wx:if="{{avatarPreview}}" class="avatar-img" src="{{avatarPreview}}" mode="aspectFill" />
         <view wx:else class="avatar-fallback">{{avatarText}}</view>
       </view>
       <view wx:if="{{editing}}" class="head-tip">{{lang.profile.changeAvatar}}</view>
-      <button wx:if="{{editing}}" class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">{{lang.profile.wxAvatar}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" wx:if="{{editing}}" class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">{{lang.profile.wxAvatar}}</button>
     </view>
 
     <!-- 昵称 -->
@@ -65,12 +65,12 @@
     </view>
 
     <!-- 操作按钮 -->
-    <button wx:if="{{!editing}}" class="primary-btn" bindtap="startEdit">{{lang.profile.edit}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" wx:if="{{!editing}}" class="primary-btn" bindtap="startEdit">{{lang.profile.edit}}</button>
     <block wx:else>
-      <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="onSave">
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="onSave">
         {{saving ? lang.profile.saving : lang.profile.save}}
       </button>
-      <button class="ghost-btn" bindtap="cancelEdit">{{lang.profile.cancel}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="ghost-btn" bindtap="cancelEdit">{{lang.profile.cancel}}</button>
     </block>
   </block>
 

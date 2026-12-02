@@ -32,8 +32,8 @@
 .loading {
   text-align: center;
   padding: 200rpx 0;
-  color: #666;
-  font-size: 28rpx;
+  color: var(--text-2);
+  font-size: calc(28rpx * var(--fs));
 }
 
 .empty {
@@ -43,8 +43,8 @@
   padding: 200rpx 0;
 }
 .empty-icon { font-size: 80rpx; margin-bottom: 20rpx; }
-.empty-text { font-size: 30rpx; color: #333; margin-bottom: 10rpx; }
-.empty-sub { font-size: 24rpx; color: #666; }
+.empty-text { font-size: calc(30rpx * var(--fs)); color: #333; margin-bottom: 10rpx; }
+.empty-sub { font-size: calc(24rpx * var(--fs)); color: #666; }
 
 .list {
   display: flex;
@@ -55,12 +55,12 @@
 .item {
   display: flex;
   align-items: center;
-  background: rgba(255,255,255,0.92);
+  background: var(--card-float);
   backdrop-filter: blur(10rpx);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 24rpx 28rpx;
   position: relative;
-  box-shadow: 0 4rpx 16rpx rgba(44,106,168,0.08);
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
 .avatar {
@@ -68,14 +68,14 @@
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: #eef3f8;
+  background: var(--brand-weak);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .avatar-img { width: 100%; height: 100%; }
-.avatar-ph { font-size: 32rpx; font-weight: bold; color: #4A90D9; }
+.avatar-ph { font-size: calc(32rpx * var(--fs)); font-weight: bold; color: #4A90D9; }
 
 .body {
   flex: 1;
@@ -83,16 +83,16 @@
   min-width: 0;
 }
 .line1 {
-  font-size: 28rpx;
-  color: #333;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text);
   line-height: 1.4;
 }
 .name { font-weight: 500; color: #1a1a1a; margin-right: 8rpx; }
 .action { color: #555; }
 .time {
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #888;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
 }
 
 /* F-19 顶部工具条：一键全部已读 */
@@ -103,8 +103,8 @@
   padding: 4rpx 4rpx 16rpx;
 }
 .btn-mark {
-  font-size: 24rpx;
-  color: #4A90D9;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
   background: rgba(255, 255, 255, 0.92);
   padding: 10rpx 26rpx;
   border-radius: 999rpx;
@@ -121,4 +121,23 @@
   background: #e64340;
   flex-shrink: 0;
   margin-left: 16rpx;
+}
+
+/* ===== 深色模式 ===== */
+.page.dark .page-bg,
+.page.dark .page-mask { display: none; }
+.page.dark .content { z-index: auto; }
+.page.dark .loading { color: #9a9a9c; }
+.page.dark .empty-text { color: #e5e5e5; }
+.page.dark .empty-sub { color: #9a9a9c; }
+.page.dark .item { background: #2c2c2e; }
+.page.dark .avatar { background: #3a3a3c; }
+.page.dark .avatar-ph { color: #8ab4e8; }
+.page.dark .line1 { color: #e5e5e5; }
+.page.dark .name { color: #f0f0f0; }
+.page.dark .action { color: #b0b0b2; }
+.page.dark .time { color: #8a8a8c; }
+.page.dark .btn-mark {
+  background: #3a3a3c;
+  color: #8ab4e8;
 }

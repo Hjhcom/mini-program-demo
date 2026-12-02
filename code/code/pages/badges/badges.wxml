@@ -4,7 +4,7 @@
   <!-- 未登录：引导登录 -->
   <view class="login-box" wx:if="{{!loggedIn}}">
     <text class="login-text">{{lang.badges.loginFirst}}</text>
-    <button class="btn-primary" bindtap="goLogin">{{lang.badges.goLogin}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="btn-primary" bindtap="goLogin">{{lang.badges.goLogin}}</button>
   </view>
 
   <block wx:else>
@@ -46,7 +46,7 @@
       <view class="section-title">{{gotTitleText}}</view>
       <view class="grid">
         <view class="badge {{item.got ? 'got' : 'locked'}}" wx:for="{{badges}}" wx:key="id"
-              bindtap="onBadgeTap" data-index="{{index}}">
+              bindtap="onBadgeTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
           <view class="badge-icon">{{item.icon}}</view>
           <text class="badge-name">{{item.name}}</text>
           <text class="badge-foot" wx:if="{{item.got}}">{{item.gotAtText}}</text>
@@ -57,7 +57,7 @@
     </block>
 
     <!-- 去首页打卡 -->
-    <button class="btn-primary btn-home" wx:if="{{showEmpty && !loading}}" bindtap="goHome">{{lang.badges.goHome}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="btn-primary btn-home" wx:if="{{showEmpty && !loading}}" bindtap="goHome">{{lang.badges.goHome}}</button>
 
     <!-- 加载中 -->
     <view class="loading-box" wx:if="{{loading}}">
@@ -73,7 +73,7 @@
       <view class="pop-status {{detail.got ? 'got' : ''}}">{{detail.got ? lang.badges.gotAt + detail.gotAtFull : lang.badges.locked}}</view>
       <view class="pop-cond">{{detail.cond}}</view>
       <view class="pop-progress" wx:if="{{!detail.got && detail.progress}}">{{lang.badges.progressPrefix}}{{detail.progress}}</view>
-      <button class="pop-btn" bindtap="closeDetail">{{lang.badges.close}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="pop-btn" bindtap="closeDetail">{{lang.badges.close}}</button>
     </view>
   </view>
 

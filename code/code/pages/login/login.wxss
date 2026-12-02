@@ -1,7 +1,7 @@
 /* 登录页样式（风格与全局一致：主色 #4A90D9） */
 .page {
   min-height: 100vh;
-  background: #f5f6f7;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
 }
@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #4A90D9;
+  background: var(--brand);
 }
 
 .logo {
@@ -21,22 +21,22 @@
   line-height: 140rpx;
   text-align: center;
   border-radius: 32rpx;
-  background: #ffffff;
-  color: #4A90D9;
+  background: var(--card);
+  color: var(--brand);
   font-size: 64rpx;
   font-weight: bold;
   margin-bottom: 24rpx;
 }
 
 .brand-title {
-  color: #ffffff;
-  font-size: 40rpx;
+  color: var(--on-brand);
+  font-size: calc(40rpx * var(--fs));
   font-weight: bold;
 }
 
 .brand-sub {
   color: rgba(255, 255, 255, 0.75);
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   margin-top: 12rpx;
 }
 
@@ -52,8 +52,8 @@
   height: 96rpx;
   border-radius: 48rpx;
   margin-bottom: 30rpx;
-  font-size: 32rpx;
-  color: #ffffff;
+  font-size: calc(32rpx * var(--fs));
+  color: var(--on-brand);
 }
 
 .way::after {
@@ -67,7 +67,7 @@
   text-align: center;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.25);
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   margin-right: 16rpx;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .phone {
-  background: #4A90D9;
+  background: var(--brand);
 }
 
 .guest {
@@ -89,8 +89,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
-  color: #666666;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
 }
 
 .checkbox {
@@ -102,27 +102,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--card);
   box-sizing: border-box;
 }
 
 .checkbox.checked {
-  background: #4A90D9;
-  border-color: #4A90D9;
+  background: var(--brand);
+  border-color: var(--brand);
 }
 
 .check-mark {
-  color: #ffffff;
-  font-size: 22rpx;
+  color: var(--on-brand);
+  font-size: calc(24rpx * var(--fs));
 }
 
 .agree-text {
-  font-size: 24rpx;
-  color: #666666;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
 }
 
 .link {
-  color: #4A90D9;
+  color: var(--brand);
   margin: 0 4rpx;
 }
 
@@ -142,7 +142,7 @@
 
 .profile-pop {
   width: 600rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 50rpx 40rpx 40rpx;
   display: flex;
@@ -152,14 +152,14 @@
 }
 
 .pop-title {
-  font-size: 36rpx;
+  font-size: calc(36rpx * var(--fs));
   font-weight: bold;
-  color: #333333;
+  color: var(--text);
 }
 
 .pop-sub {
-  font-size: 24rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-top: 12rpx;
 }
 
@@ -194,18 +194,18 @@
 }
 
 .avatar-tip {
-  font-size: 22rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-bottom: 30rpx;
 }
 
 .nick-input {
   width: 100%;
   height: 80rpx;
-  background: #f5f6f7;
-  border-radius: 12rpx;
+  background: var(--bg);
+  border-radius: 16rpx;
   padding: 0 24rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   box-sizing: border-box;
 }
 
@@ -220,7 +220,7 @@
   flex: 1;
   height: 84rpx;
   line-height: 84rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   border-radius: 42rpx;
 }
 
@@ -230,12 +230,12 @@
 
 .cancel {
   background: #f0f2f5;
-  color: #666666;
+  color: var(--text-2);
 }
 
 .confirm {
-  background: #4A90D9;
-  color: #ffffff;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 /* 手机号验证码登录弹窗 */
@@ -250,10 +250,10 @@
 .sms-input {
   flex: 1;
   height: 80rpx;
-  background: #f5f6f7;
-  border-radius: 12rpx;
+  background: var(--bg);
+  border-radius: 16rpx;
   padding: 0 24rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   box-sizing: border-box;
   width: 100%;
 }
@@ -266,10 +266,10 @@
   width: 220rpx;
   height: 80rpx;
   line-height: 80rpx;
-  font-size: 26rpx;
-  color: #4A90D9;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
   background: #eaf1f8;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   padding: 0;
 }
 
@@ -278,6 +278,25 @@
 }
 
 .code-disabled {
-  color: #999999;
+  color: var(--text-3);
   background: #f0f2f5;
 }
+
+/* ===== 深色模式（通用类由 app.wxss 覆盖，这里只补本页特有元素） ===== */
+.page.dark .agree-row { color: #9a9a9c; }
+.page.dark .checkbox {
+  background: #3a3a3c;
+  border-color: #5a5a5c;
+}
+.page.dark .checkbox.checked {
+  background: #4A90D9;
+  border-color: #4A90D9;
+}
+.page.dark .avatar-btn { background: #3a3a3c; }
+.page.dark .avatar-placeholder { color: #6a6a6c; }
+.page.dark .cancel {
+  background: #3a3a3c;
+  color: #9a9a9c;
+}
+.page.dark .code-btn { color: #8ab4e8; }
+.page.dark .code-disabled { color: #8a8a8c; }

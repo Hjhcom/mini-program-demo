@@ -9,8 +9,8 @@
 .loading {
   text-align: center;
   padding: 200rpx 0;
-  color: #888;
-  font-size: 28rpx;
+  color: var(--text-3);
+  font-size: calc(28rpx * var(--fs));
 }
 
 /* 头部卡片 */
@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #fff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 48rpx 24rpx 32rpx;
   margin-bottom: 24rpx;
@@ -29,7 +29,7 @@
   width: 140rpx;
   height: 140rpx;
   border-radius: 50%;
-  background: #eef3f8;
+  background: var(--brand-weak);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -45,20 +45,20 @@
 .avatar-fallback {
   font-size: 52rpx;
   font-weight: bold;
-  color: #4A90D9;
+  color: var(--brand);
 }
 
 .nickname {
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--text);
 }
 
 /* 统计卡片 */
 .stats-card {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 32rpx 0;
   margin-bottom: 24rpx;
@@ -79,37 +79,37 @@
 }
 
 .stat-num {
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
   color: #2c6aa8;
   margin-bottom: 8rpx;
 }
 
 .stat-num.last {
-  font-size: 26rpx;
-  color: #333;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text);
 }
 
 .stat-label {
-  font-size: 22rpx;
-  color: #888;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
 }
 
 /* 最近打卡 */
 .group-title {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: bold;
-  color: #333;
+  color: var(--text);
   margin: 8rpx 8rpx 16rpx;
 }
 
 .recent-empty {
   text-align: center;
-  color: #999;
-  font-size: 26rpx;
+  color: var(--text-3);
+  font-size: calc(26rpx * var(--fs));
   padding: 60rpx 0;
-  background: #fff;
-  border-radius: 20rpx;
+  background: var(--card);
+  border-radius: 24rpx;
 }
 
 .recent-list {
@@ -121,10 +121,10 @@
 .recent-item {
   display: flex;
   align-items: center;
-  background: #fff;
-  border-radius: 20rpx;
+  background: var(--card);
+  border-radius: 24rpx;
   padding: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(74,144,217,0.06);
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
 .recent-main {
@@ -133,30 +133,30 @@
 }
 
 .recent-point {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: 500;
   color: #2c6aa8;
   margin-bottom: 6rpx;
 }
 
 .recent-spell {
-  font-size: 24rpx;
-  color: #888;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   font-style: italic;
   margin-bottom: 6rpx;
 }
 
 .recent-time {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #aaa;
 }
 
 .recent-photo {
   width: 120rpx;
   height: 120rpx;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   margin-left: 20rpx;
-  background: #f0f0f0;
+  background: var(--line);
 }
 
 /* 操作区 */
@@ -165,12 +165,12 @@
 }
 
 .primary-btn {
-  background: #4A90D9;
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   border-radius: 44rpx;
   height: 88rpx;
   line-height: 88rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
 }
 
 .primary-btn::after { border: none; }
@@ -182,14 +182,36 @@
   border-radius: 44rpx;
   height: 88rpx;
   line-height: 88rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
 }
 
 .danger-btn::after { border: none; }
 
 .self-tip {
   text-align: center;
-  color: #999;
-  font-size: 26rpx;
+  color: var(--text-3);
+  font-size: calc(26rpx * var(--fs));
   padding: 24rpx 0;
 }
+
+/* ===== 深色模式（.nickname / .group-title / .stat-label 已由 app.wxss 覆盖） ===== */
+.page.dark .head-card,
+.page.dark .stats-card,
+.page.dark .recent-item,
+.page.dark .recent-empty { background: #2c2c2e; }
+.page.dark .loading { color: #9a9a9c; }
+.page.dark .avatar-circle { background: #3a3a3c; }
+.page.dark .avatar-fallback { color: #8ab4e8; }
+.page.dark .stat-num { color: #8ab4e8; }
+.page.dark .stat-num.last { color: #e5e5e5; }
+.page.dark .stat-divider { background: #3a3a3c; }
+.page.dark .recent-point { color: #8ab4e8; }
+.page.dark .recent-spell { color: #9a9a9c; }
+.page.dark .recent-time { color: #7a7a7c; }
+.page.dark .recent-photo { background: #3a3a3c; }
+.page.dark .recent-empty { color: #9a9a9c; }
+.page.dark .danger-btn {
+  background: #3a2224;
+  color: #f09595;
+}
+.page.dark .self-tip { color: #7a7a7c; }

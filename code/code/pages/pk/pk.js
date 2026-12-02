@@ -23,6 +23,7 @@ Page({
   },
 
   onShow: function () {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     const lang = isEn ? i18n.en : i18n.zh
     this.setData({
@@ -173,6 +174,55 @@ Page({
           wx.hideLoading()
           console.error('解除好友失败：', err)
           wx.showToast({ title: lang.removeFail, icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // ③ 输入邀请码加好友：分享链接没走通、或只拿到一串 6 位码时的兜底入口
+  onAddByCode: function () {
+    const user = app.globalData.userInfo
+    // 游客没有云端账号（users 里没有记录），加了也会在 PK 时被判「请先登录」
+    if (!user || user.source === 'guest') {
+      wx.showToast({ title: this.data.lang.mine.guestNoPk, icon: 'none' })
+      return
+    }
+    const lang = this.data.lang.pk
+    wx.showModal({
+      title: lang.addTitle,
+      editable: true,
+      placeholderText: lang.addPlaceholder,
+      confirmText: lang.addByCode,
+      cancelText: this.data.lang.common.cancel,
+      success: async (r) => {
+        if (!r.confirm) return
+        const inviteCode = String(r.content || '').toUpperCase().trim()
+        if (!inviteCode) {
+          wx.showToast({ title: lang.addEmpty, icon: 'none' })
+          return
+        }
+        wx.showLoading({ title: lang.addByCode })
+        try {
+          const res = await wx.cloud.callFunction({
+            name: 'friends',
+            data: { action: 'add', inviteCode }
+          })
+          wx.hideLoading()
+          const result = res.result || {}
+          // ⚠️ 先判 already：已是好友时云函数返回的是 { code: 0, already: true }，
+          //    若把 code === 0 写在前头，already 这条就成了永远走不到的死分支。
+          if (result.already) {
+            wx.showToast({ title: lang.alreadyFriend, icon: 'none' })
+          } else if (result.code === 0) {
+            wx.showToast({ title: lang.addDone, icon: 'success' })
+            this.loadFriends()
+          } else {
+            wx.showToast({ title: result.msg || lang.addFail, icon: 'none' })
+          }
+        } catch (err) {
+          wx.hideLoading()
+          console.error('添加好友失败：', err)
+          wx.showToast({ title: lang.addFail, icon: 'none' })
         }
       }
     })

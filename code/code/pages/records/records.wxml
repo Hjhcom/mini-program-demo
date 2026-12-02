@@ -15,7 +15,7 @@
 
   <!-- 记录列表（分页累加：触底加载更多） -->
   <view class="list" wx:if="{{records.length > 0}}">
-    <view class="record-item" wx:for="{{records}}" wx:key="_id" bindtap="onItemTap" data-index="{{index}}">
+    <view class="record-item" wx:for="{{records}}" wx:key="_id" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
       <view class="status-dot {{item.matched ? 'ok' : 'fail'}}"></view>
       <view class="record-main">
         <text class="record-name">{{item.pointName}}</text>
@@ -43,7 +43,7 @@
       <text class="empty-illus-icon">📭</text>
     </view>
     <text class="empty-text">{{lang.records.empty}}</text>
-    <button class="empty-btn" bindtap="goHome">{{lang.records.goHome}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" bindtap="goHome">{{lang.records.goHome}}</button>
   </view>
 
   <!-- 详情弹窗 -->
@@ -75,7 +75,7 @@
                catchtap="onPhotoPreview" data-src="{{detail.photoUrl}}" />
       </view>
 
-      <button class="detail-close" bindtap="closeDetail">{{lang.records.close}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="detail-close" bindtap="closeDetail">{{lang.records.close}}</button>
     </view>
   </view>
 

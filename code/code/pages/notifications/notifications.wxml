@@ -15,12 +15,12 @@
   <view wx:else>
     <!-- F-19：顶部工具条：一键全部已读 -->
     <view class="toolbar">
-      <view class="btn-mark" wx:if="{{hasUnread}}" bindtap="onMarkAllRead">{{lang.notifications.markAllRead}}</view>
+      <view class="btn-mark" wx:if="{{hasUnread}}" bindtap="onMarkAllRead" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.notifications.markAllRead}}</view>
     </view>
 
     <view class="list">
       <view class="item" wx:for="{{list}}" wx:key="_id" data-id="{{item._id}}"
-            bindtap="onItemTap" bindlongpress="onItemLongPress">
+            bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" bindlongpress="onItemLongPress">
         <!-- 头像 + 类型徽标（F-19：点赞红 / 评论蓝 / 好友绿） -->
         <view class="avatar">
           <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />

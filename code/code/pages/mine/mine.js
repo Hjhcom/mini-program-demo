@@ -16,6 +16,7 @@ Page({
 
   // 每次显示都同步最新的登录态（登录/退出后回到本页会刷新）
   onShow() {
+    getApp().applyNavBar()
     const user = app.globalData.userInfo
     const isEn = app.globalData.language === 'en'
     this.setData({

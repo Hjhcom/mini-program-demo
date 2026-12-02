@@ -43,20 +43,20 @@ page {
 }
 .title {
   display: block;
-  font-size: 40rpx;
+  font-size: calc(40rpx * var(--fs));
   font-weight: 700;
   color: #ffffff;
   letter-spacing: 2rpx;
 }
 .sub {
   display: block;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #8FA8C4;
   margin-top: 6rpx;
   letter-spacing: 1rpx;
 }
 .badge {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   font-weight: bold;
   padding: 10rpx 24rpx;
   border-radius: 999rpx;
@@ -72,7 +72,7 @@ page {
   box-shadow: 0 0 16rpx rgba(245, 194, 107, 0.6);
 }
 .update {
-  font-size: 20rpx;
+  font-size: calc(22rpx * var(--fs));
   color: #8FA8C4;
   padding: 10rpx 8rpx 4rpx;
 }
@@ -89,7 +89,7 @@ page {
   box-sizing: border-box;
   background: linear-gradient(135deg, rgba(74, 144, 217, 0.12), rgba(74, 144, 217, 0.03));
   border: 1rpx solid rgba(74, 144, 217, 0.3);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 24rpx;
   position: relative;
   overflow: hidden;
@@ -105,7 +105,7 @@ page {
 .metric.gold { border-color: rgba(245, 194, 107, 0.45); }
 .metric.gold::before { background: linear-gradient(90deg, transparent, #F5C26B, transparent); }
 .m-label {
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #8FA8C4;
 }
 .m-value {
@@ -117,18 +117,18 @@ page {
   text-shadow: 0 0 30rpx rgba(127, 192, 255, 0.5);
 }
 .metric.gold .m-value { text-shadow: 0 0 30rpx rgba(245, 194, 107, 0.5); }
-.m-unit { font-size: 32rpx; color: #8FA8C4; font-weight: 400; margin-left: 4rpx; }
+.m-unit { font-size: calc(32rpx * var(--fs)); color: #8FA8C4; font-weight: 400; margin-left: 4rpx; }
 
 /* 面板 */
 .panel {
   margin-top: 24rpx;
   background: rgba(10, 28, 52, 0.6);
   border: 1rpx solid rgba(74, 144, 217, 0.25);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 24rpx;
 }
 .p-title {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   color: #EAF2FA;
   letter-spacing: 2rpx;
   margin-bottom: 16rpx;
@@ -149,20 +149,20 @@ page {
   background: rgba(74, 144, 217, 0.08);
   border: 1rpx solid rgba(74, 144, 217, 0.2);
   border-left: 6rpx solid #4A90D9;
-  border-radius: 14rpx;
+  border-radius: 16rpx;
   padding: 18rpx;
   margin-bottom: 14rpx;
 }
-.f-who { font-size: 24rpx; color: #7FC0FF; font-weight: 600; }
-.f-what { font-size: 26rpx; color: #EAF2FA; margin-top: 6rpx; }
-.f-when { font-size: 20rpx; color: #8FA8C4; margin-top: 6rpx; }
+.f-who { font-size: calc(24rpx * var(--fs)); color: #7FC0FF; font-weight: 600; }
+.f-what { font-size: calc(26rpx * var(--fs)); color: #EAF2FA; margin-top: 6rpx; }
+.f-when { font-size: calc(22rpx * var(--fs)); color: #8FA8C4; margin-top: 6rpx; }
 
 /* 排行榜 */
 .rank-row {
   display: flex;
   align-items: center;
   padding: 16rpx 20rpx;
-  border-radius: 14rpx;
+  border-radius: 16rpx;
   background: rgba(74, 144, 217, 0.06);
   border: 1rpx solid rgba(74, 144, 217, 0.15);
   margin-bottom: 12rpx;
@@ -178,7 +178,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   font-weight: 800;
   background: rgba(255, 255, 255, 0.08);
   color: #8FA8C4;
@@ -187,19 +187,19 @@ page {
 .rank-row.top3 .r-no {
   background: linear-gradient(135deg, #F5C26B, #E0A84A);
   color: #3A2400;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
 }
 .r-name {
   flex: 1;
   margin-left: 20rpx;
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   color: #EAF2FA;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.r-count { font-size: 34rpx; font-weight: 700; color: #7FC0FF; }
-.r-unit { font-size: 20rpx; color: #8FA8C4; font-weight: 400; margin-left: 4rpx; }
+.r-count { font-size: calc(34rpx * var(--fs)); font-weight: 700; color: #7FC0FF; }
+.r-unit { font-size: calc(22rpx * var(--fs)); color: #8FA8C4; font-weight: 400; margin-left: 4rpx; }
 
 /* 点位热度 */
 .heat-row {
@@ -209,7 +209,7 @@ page {
 }
 .h-name {
   width: 200rpx;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #EAF2FA;
   overflow: hidden;
   white-space: nowrap;
@@ -226,11 +226,11 @@ page {
 }
 .h-fill {
   height: 100%;
-  border-radius: 11rpx;
+  border-radius: 16rpx;
   background: linear-gradient(90deg, rgba(74, 144, 217, 0.35), #4A90D9);
   transition: width 0.6s ease;
 }
-.h-count { font-size: 24rpx; color: #7FC0FF; font-weight: 600; }
+.h-count { font-size: calc(24rpx * var(--fs)); color: #7FC0FF; font-weight: 600; }
 
 /* 剧本完成率 */
 .route-wrap { display: flex; flex-direction: column; align-items: center; padding: 8rpx 0; }
@@ -252,10 +252,10 @@ page {
   justify-content: center;
 }
 .route-num { font-size: 56rpx; font-weight: 800; color: #F5C26B; }
-.route-tip { font-size: 22rpx; color: #8FA8C4; margin-top: 16rpx; }
+.route-tip { font-size: calc(24rpx * var(--fs)); color: #8FA8C4; margin-top: 16rpx; }
 
 .empty {
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #8FA8C4;
   text-align: center;
   padding: 30rpx 0;

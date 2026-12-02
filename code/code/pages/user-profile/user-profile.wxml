@@ -48,10 +48,10 @@
     <!-- 操作区 -->
     <view class="action-bar">
       <block wx:if="{{relation == 'friend'}}">
-        <button class="primary-btn" bindtap="onGoPk">{{lang.userProfile.btnPk}}</button>
-        <button class="danger-btn" bindtap="onRemove">{{lang.userProfile.btnRemove}}</button>
+        <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="primary-btn" bindtap="onGoPk">{{lang.userProfile.btnPk}}</button>
+        <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="danger-btn" bindtap="onRemove">{{lang.userProfile.btnRemove}}</button>
       </block>
-      <button wx:elif="{{relation == 'stranger'}}" class="primary-btn" bindtap="onAdd">{{lang.userProfile.btnAdd}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" wx:elif="{{relation == 'stranger'}}" class="primary-btn" bindtap="onAdd">{{lang.userProfile.btnAdd}}</button>
       <view wx:else class="self-tip">{{lang.userProfile.selfTip}}</view>
     </view>
   </block>

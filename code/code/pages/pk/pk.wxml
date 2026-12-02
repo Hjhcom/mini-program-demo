@@ -7,20 +7,26 @@
       <view class="banner-title">{{lang.pk.bannerTitle}}</view>
       <view class="banner-sub">{{lang.pk.bannerSub}}</view>
     </view>
-    <button class="banner-btn" open-type="share">{{lang.pk.invite}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="banner-btn" open-type="share">{{lang.pk.invite}}</button>
+  </view>
+
+  <!-- 输入邀请码加好友（③）：分享卡片没走通、或只拿到一串 6 位码时用 -->
+  <view class="code-entry" bindtap="onAddByCode" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+    <text class="code-entry-text">{{lang.pk.addByCodeHint}}</text>
+    <text class="code-entry-arrow">›</text>
   </view>
 
   <!-- 好友列表 -->
   <view class="friend-list" wx:if="{{friends.length > 0}}">
-    <view class="friend-item" wx:for="{{friends}}" wx:key="recordId" bindtap="onFriendTap" data-index="{{index}}">
+    <view class="friend-item" wx:for="{{friends}}" wx:key="recordId" bindtap="onFriendTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
       <view class="friend-avatar">{{ item.avatarText }}</view>
       <view class="friend-info">
         <view class="friend-name">{{item.nickname}}</view>
         <view class="friend-stats">{{item.statsText}}</view>
       </view>
       <view class="friend-actions">
-        <text class="friend-link" catchtap="onProfileTap" data-index="{{index}}">{{lang.pk.viewProfile}}</text>
-        <text class="friend-remove" catchtap="onRemoveTap" data-index="{{index}}">{{lang.pk.remove}}</text>
+        <view class="friend-link" catchtap="onProfileTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">{{lang.pk.viewProfile}}</view>
+        <view class="friend-remove" catchtap="onRemoveTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">{{lang.pk.remove}}</view>
       </view>
       <text class="friend-arrow">PK ›</text>
     </view>
@@ -64,7 +70,7 @@
         </view>
       </view>
 
-      <button class="pk-close" bindtap="closePk">{{lang.pk.close}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="pk-close" bindtap="closePk">{{lang.pk.close}}</button>
     </view>
   </view>
 

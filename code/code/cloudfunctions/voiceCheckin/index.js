@@ -11,6 +11,9 @@ const { matchSpell, REASON, starsOf } = require('./lib/match')
 // F-23：防作弊判定抽成纯函数（geo 距离 + guard 门槛），index.js 只做编排调用，
 // 这样边界值（299/300/301 米、UTC+8 跨零点）可以在本地跑 tools/test-guard.js 验证。
 const { dayKeyBJ, judgeDistance, judgeDuplicate } = require('./lib/guard')
+// F-24：打卡写入幂等 + 讯飞音频预处理（都是纯函数，可在本地直接跑单测）
+const { checkinDocId, isDuplicateIdError } = require('./lib/idempotency')
+const { extractPcm, buildFrames, recognizeTimeoutMs, FRAME_INTERVAL_MS } = require('./lib/audio')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -43,31 +46,59 @@ function getAuthUrl() {
   )
 }
 
-// 2. 调用讯飞语音听写：传入音频 Buffer，返回识别文本（没听清时返回空串）
+// 2. 调用讯飞语音听写：传入 wav Buffer，返回识别文本（没听清时返回空串）
+//    F-24：剥 WAV 头 → 按 40ms/1280B 逐帧发送 → 超时 / 断连兜底，
+//          保证任何异常下 Promise 都会结束，云函数不会挂死、录音不会留成孤儿文件。
 function recognize(audioBuffer) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(getAuthUrl())
+    const pcm = extractPcm(audioBuffer)
+    const frames = buildFrames(pcm)
+    const timeoutMs = recognizeTimeoutMs(frames.length)
+    console.log('讯飞 PCM 字节数：', pcm.length, '帧数：', frames.length, '超时(ms)：', timeoutMs)
+
     let text = ''
+    let settled = false
+    let ws = null
+    let timeoutTimer = null
+    let frameTimer = null
+
+    // 统一收口：清定时器、关连接、只 resolve/reject 一次
+    const finish = (err, value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timeoutTimer)
+      clearTimeout(frameTimer)
+      try { if (ws) ws.close() } catch (e) {}
+      if (err) reject(err)
+      else resolve(value)
+    }
+
+    try {
+      ws = new WebSocket(getAuthUrl())
+    } catch (e) {
+      finish(e)
+      return
+    }
+
+    timeoutTimer = setTimeout(() => {
+      finish(new Error('讯飞识别超时（' + timeoutMs + 'ms）'))
+    }, timeoutMs)
 
     ws.on('open', () => {
-      // 把音频切成小块，逐帧发送（首帧带鉴权信息）
-      const chunkSize = 8000 // 每帧最多 8000 字节
-      const frames = []
-      for (let i = 0; i < audioBuffer.length; i += chunkSize) {
-        frames.push(audioBuffer.slice(i, i + chunkSize))
-      }
-      if (frames.length === 0) frames.push(Buffer.alloc(0))
+      // 0=首帧(带参数) / 1=中间帧 / 2=末帧。
+      // 只有一帧时补一个空的 status=2 帧，否则服务端不知道音频已经发完。
+      const steps = frames.map((chunk, i) => ({
+        status: frames.length === 1 ? 0 : (i === frames.length - 1 ? 2 : (i === 0 ? 0 : 1)),
+        audio: chunk.toString('base64'),
+        first: i === 0
+      }))
+      if (frames.length === 1) steps.push({ status: 2, audio: '', first: false })
 
-      frames.forEach((chunk, i) => {
-        const status = i === 0 ? 0 : i === frames.length - 1 ? 2 : 1
-        const frame = {
-          data: {
-            status: status,
-            audio: chunk.toString('base64')
-          }
-        }
-        // 第一帧带上应用信息和音频格式
-        if (i === 0) {
+      const sendAt = (i) => {
+        if (settled || i >= steps.length) return
+        const s = steps[i]
+        const frame = { data: { status: s.status, audio: s.audio } }
+        if (s.first) {
           frame.common = { app_id: XF_APPID }
           frame.business = {
             language: 'zh_cn',
@@ -76,17 +107,30 @@ function recognize(audioBuffer) {
             vad_eos: 10000 // 静音 10 秒自动结束
           }
           frame.data.format = 'audio/L16;rate=16000'
-          frame.data.encoding = 'wav'
+          frame.data.encoding = 'raw' // 已剥掉 WAV 头，送的是裸 PCM
         }
-        ws.send(JSON.stringify(frame))
-      })
+        try {
+          ws.send(JSON.stringify(frame))
+        } catch (e) {
+          finish(e)
+          return
+        }
+        if (i + 1 < steps.length) {
+          frameTimer = setTimeout(() => sendAt(i + 1), FRAME_INTERVAL_MS)
+        }
+      }
+      sendAt(0)
     })
 
     ws.on('message', data => {
-      const msg = JSON.parse(data.toString())
+      let msg
+      try {
+        msg = JSON.parse(data.toString())
+      } catch (e) {
+        return // 单条脏消息忽略，等最终结果或超时兜底
+      }
       if (msg.code !== 0) {
-        reject(new Error('讯飞返回错误 ' + msg.code + ': ' + msg.message))
-        ws.close()
+        finish(new Error('讯飞返回错误 ' + msg.code + ': ' + msg.message))
         return
       }
       // 拼接识别出的文字片段
@@ -98,13 +142,14 @@ function recognize(audioBuffer) {
         })
       }
       // 最后一帧（status=2）：识别完成
-      if (msg.data && msg.data.status === 2) {
-        ws.close()
-        resolve(text)
-      }
+      if (msg.data && msg.data.status === 2) finish(null, text)
     })
 
-    ws.on('error', err => reject(err))
+    ws.on('error', err => finish(err))
+    ws.on('close', () => {
+      // 服务端主动断连但没给最终结果：不让 Promise 挂死
+      if (!settled) finish(new Error('讯飞连接已关闭，未返回识别结果'))
+    })
   })
 }
 
@@ -257,7 +302,19 @@ exports.main = async (event, context) => {
   //    直接把识别结果当空串，交给下面统一按「没听清」处理。
   const isSilentWav = audio.length <= 44
   if (isSilentWav) console.log('录音仅 44 字节文件头（无音频数据），跳过讯飞识别')
-  const recognizedText = isSilentWav ? '' : await recognize(audio)
+
+  // F-24：识别服务异常（超时 / 鉴权失败 / 断连）必须清掉本次录音。
+  //       这条分支不写 records，cleanVoice 反查不到文件，会变成永远清不掉的孤儿文件。
+  let recognizedText = ''
+  if (!isSilentWav) {
+    try {
+      recognizedText = await recognize(audio)
+    } catch (e) {
+      console.error('讯飞识别失败（已删除本次录音）：', e)
+      await dropFile(fileID, '识别服务异常')
+      return { code: -1, msg: '语音识别服务暂时不可用，请稍后重试', errCode: 'recognize_failed' }
+    }
+  }
 
   // 4. 与目标咒语比对（规则见 lib/match.js：相似度 ≥ 0.8，或互为包含且较短一方 ≥ 2 字）
   //    F-13 隐藏咒语：主咒语没念对时，若该点位配了 hiddenSpell，再比一次。
@@ -299,27 +356,53 @@ exports.main = async (event, context) => {
   // 6. 写入打卡记录
   //    dayKey（上方 F-20 已按 UTC+8 算好）：供 F-04 连续打卡统计使用，
   //    也是将来给 records 建「同一用户同一点位同一天唯一」索引的前提。
-  const addRes = await db.collection('records').add({
-    data: {
-      openid: OPENID,
-      type: 'checkin',                    // 区分打卡记录与 type='text' 的心情动态（早期记录无此字段，统计口径按缺失兼容）
-      pointId: pointId,
-      pointName: point.name,
-      spell: targetSpell,                 // 原来是 point.spell，改成实际比对用的咒语
-      recognizedText: recognizedText,
-      similarity: sim,
-      matched: matched,
-      stars: matched ? starsOf(sim) : 0,  // F-13：星级评价（仅成功打卡有星级）
-      isHidden: isHidden,                 // F-13：是否靠隐藏咒语打卡成功
-      taskId: taskId || null,             // 新增
-      dayKey: dayKey,                     // 新增：F-04 连续打卡统计用
-      // 新增（F-11）：把云存储句柄留在记录上，供 cleanVoice 定时删录音时反查。
-      // 云开发没有「列目录」API，只能靠记录指回文件；删完 cleanVoice 会把这里清成 ''。
-      // 注意 getRecords 的 pickRecord() 是白名单出参，这个字段不会下发给前端。
-      fileID: fileID || '',
-      createTime: db.serverDate()
-    }
+  const recordData = {
+    openid: OPENID,
+    type: 'checkin',                    // 区分打卡记录与 type='text' 的心情动态（早期记录无此字段，统计口径按缺失兼容）
+    pointId: pointId,
+    pointName: point.name,
+    spell: targetSpell,                 // 原来是 point.spell，改成实际比对用的咒语
+    recognizedText: recognizedText,
+    similarity: sim,
+    matched: matched,
+    stars: matched ? starsOf(sim) : 0,  // F-13：星级评价（仅成功打卡有星级）
+    isHidden: isHidden,                 // F-13：是否靠隐藏咒语打卡成功
+    taskId: taskId || null,             // 新增
+    dayKey: dayKey,                     // 新增：F-04 连续打卡统计用
+    // 新增（F-11）：把云存储句柄留在记录上，供 cleanVoice 定时删录音时反查。
+    // 云开发没有「列目录」API，只能靠记录指回文件；删完 cleanVoice 会把这里清成 ''。
+    // 注意 getRecords 的 pickRecord() 是白名单出参，这个字段不会下发给前端。
+    fileID: fileID || '',
+    createTime: db.serverDate()
+  }
+
+  // F-24 并发幂等：成功打卡用确定性 _id，把「同人同点同日唯一」交给数据库主键保证。
+  // 前置的 count() 查重保留（能省掉一次讯飞调用），这里兜住两个请求同时通过查重的窗口。
+  const docId = checkinDocId({
+    openid: OPENID, pointId: pointId, dayKey: dayKey, taskId: taskId, matched: matched
   })
+  if (docId) recordData._id = docId
+
+  let addRes
+  try {
+    addRes = await db.collection('records').add({ data: recordData })
+  } catch (e) {
+    // 主键冲突 = 另一个并发请求已经写成功了。不同 SDK 版本错误码文案不一致，
+    // 所以再查一次成功记录做兜底，识别不到错误码也不会把普通写入失败误判成重复打卡。
+    let already = isDuplicateIdError(e)
+    if (!already && docId) {
+      const again = await db.collection('records')
+        .where({ openid: OPENID, pointId: pointId, dayKey: dayKey, matched: true })
+        .count()
+      already = again.total > 0
+    }
+    if (already) {
+      console.warn('并发重复打卡已拦截：', pointId, dayKey)
+      await dropFile(fileID, '并发重复打卡')
+      return { code: -1, msg: '今天已经在这个点位打卡过了，明天再来吧', errCode: 'duplicate_today' }
+    }
+    throw e
+  }
 
   // F-17：打卡成功后推进剧本任务线进度（失败静默，不影响打卡结果）
   let routeProgress = null

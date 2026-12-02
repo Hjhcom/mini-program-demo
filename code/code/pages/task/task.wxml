@@ -4,21 +4,21 @@
   <!-- 顶部：Tab 切换 + 输入任务码入口 -->
   <view class="head">
     <view class="tabs">
-      <view class="tab {{tab == 'created' ? 'on' : ''}}" bindtap="onTabTap" data-tab="created">{{lang.task.tabCreated}}</view>
-      <view class="tab {{tab == 'assigned' ? 'on' : ''}}" bindtap="onTabTap" data-tab="assigned">{{lang.task.tabAssigned}}</view>
+      <view class="tab {{tab == 'created' ? 'on' : ''}}" bindtap="onTabTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-tab="created">{{lang.task.tabCreated}}</view>
+      <view class="tab {{tab == 'assigned' ? 'on' : ''}}" bindtap="onTabTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-tab="assigned">{{lang.task.tabAssigned}}</view>
     </view>
-    <view class="code-entry" bindtap="onAcceptTap">{{lang.task.enterCode}}</view>
+    <view class="code-entry" bindtap="onAcceptTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.task.enterCode}}</view>
   </view>
 
   <!-- 未登录 -->
   <view class="empty" wx:if="{{!loggedIn && !loading}}">
     <text class="empty-text">{{lang.task.loginFirst}}</text>
-    <button class="empty-btn" bindtap="goLogin">{{lang.task.goLogin}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" bindtap="goLogin">{{lang.task.goLogin}}</button>
   </view>
 
   <!-- 任务列表 -->
   <view class="list" wx:elif="{{tasks.length > 0}}">
-    <view class="task-item" wx:for="{{tasks}}" wx:key="_id" bindtap="onTaskTap" data-index="{{index}}">
+    <view class="task-item" wx:for="{{tasks}}" wx:key="_id" bindtap="onTaskTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
       <view class="task-top">
         <text class="task-title">{{item.title}}</text>
         <view class="task-badge {{item.statusCls}}">{{item.statusText}}</view>
@@ -31,7 +31,7 @@
           <text class="task-code" wx:if="{{item.canCopyCode}}">{{item.codeText}}</text>
           <!-- F-10：把这条任务分享给好友。open-type="share" 才会走到 onShareAppMessage 的 button 分支；
                catchtap 是拦住冒泡，否则点分享会连带触发卡片的「复制任务码」 -->
-          <button class="share-btn" wx:if="{{item.canCopyCode}}" open-type="share"
+          <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="share-btn" wx:if="{{item.canCopyCode}}" open-type="share"
                   catchtap="noop"
                   data-code="{{item.inviteCode}}" data-title="{{item.title}}">{{lang.task.share}}</button>
         </view>
@@ -42,11 +42,11 @@
   <!-- 空状态 -->
   <view class="empty" wx:elif="{{!loading}}">
     <text class="empty-text">{{tab == 'created' ? lang.task.emptyCreated : lang.task.emptyAssigned}}</text>
-    <button class="empty-btn" wx:if="{{tab == 'created'}}" bindtap="goCreate">{{lang.task.createTask}}</button>
-    <button class="empty-btn" wx:else bindtap="onAcceptTap">{{lang.task.enterCode}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" wx:if="{{tab == 'created'}}" bindtap="goCreate">{{lang.task.createTask}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" wx:else bindtap="onAcceptTap">{{lang.task.enterCode}}</button>
   </view>
 
   <!-- 右下角悬浮按钮：发布任务 -->
-  <view class="fab" bindtap="goCreate">＋</view>
+  <view class="fab" bindtap="goCreate" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">＋</view>
 
 </view>

@@ -2,7 +2,7 @@
 .page {
   min-height: 100vh;
   position: relative;
-  background: #f5f6f7;
+  background: var(--bg);
 }
 
 /* 校园插画背景（仅浅色模式） */
@@ -36,7 +36,7 @@
   align-items: center;
   padding: 90rpx 40rpx 70rpx;
   background: linear-gradient(135deg, rgba(107,182,255,0.92) 0%, rgba(74,144,217,0.92) 100%);
-  border-radius: 0 0 40rpx 40rpx;
+  border-radius: 0 0 32rpx 32rpx;
   position: relative;
   overflow: hidden;
 }
@@ -57,7 +57,7 @@
 /* 未登录头像 */
 .avatar-guest {
   background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  color: var(--on-brand);
 }
 
 /* 未登录：登录按钮区域（页面下方） */
@@ -73,12 +73,12 @@
   width: 100%;
   height: 88rpx;
   line-height: 88rpx;
-  font-size: 32rpx;
+  font-size: calc(32rpx * var(--fs));
   font-weight: bold;
-  color: #ffffff;
+  color: var(--on-brand);
   background: linear-gradient(135deg, #6BB6FF 0%, #4A90D9 100%);
   border-radius: 44rpx;
-  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.35);
+  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.30);
 }
 
 .login-btn::after {
@@ -91,8 +91,8 @@
   line-height: 120rpx;
   text-align: center;
   border-radius: 50%;
-  background: #ffffff;
-  color: #4A90D9;
+  background: var(--card);
+  color: var(--brand);
   font-size: 52rpx;
   font-weight: bold;
   margin-right: 30rpx;
@@ -111,9 +111,9 @@
   padding: 0 30rpx;
   height: 60rpx;
   line-height: 60rpx;
-  font-size: 24rpx;
-  color: #4A90D9;
-  background: #ffffff;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
+  background: var(--card);
   border-radius: 30rpx;
 }
 
@@ -127,50 +127,58 @@
 }
 
 .nickname {
-  color: #ffffff;
-  font-size: 36rpx;
+  color: var(--on-brand);
+  font-size: calc(36rpx * var(--fs));
   font-weight: bold;
 }
 
 .status {
   color: rgba(255, 255, 255, 0.75);
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   margin-top: 8rpx;
+}
+
+/* 分组标题 */
+.group-title {
+  margin: 36rpx 32rpx 12rpx;
+  font-size: calc(24rpx * var(--fs));
+  color: #8a94a0;
+  letter-spacing: 2rpx;
 }
 
 /* 功能列表 */
 .cell-group {
-  margin: 24rpx;
-  background: rgba(255,255,255,0.92);
+  margin: 0 24rpx;
+  background: var(--card-float);
   backdrop-filter: blur(10rpx);
   border-radius: 24rpx;
   overflow: hidden;
-  box-shadow: 0 6rpx 20rpx rgba(74,144,217,0.08);
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
 /* 我的邀请码卡片 */
 .invite-card {
   margin: 24rpx;
   padding: 28rpx 30rpx;
-  background: rgba(255,255,255,0.92);
+  background: var(--card-float);
   backdrop-filter: blur(10rpx);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
-  box-shadow: 0 6rpx 20rpx rgba(74,144,217,0.08);
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
 .invite-label {
-  font-size: 26rpx;
-  color: #999999;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-3);
   white-space: nowrap;
 }
 
 .invite-code {
   flex: 1;
   margin: 0 16rpx;
-  font-size: 32rpx;
-  color: #4A90D9;
+  font-size: calc(32rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
   letter-spacing: 4rpx;
 }
@@ -180,7 +188,7 @@
   padding: 0 24rpx;
   height: 56rpx;
   line-height: 56rpx;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   border-radius: 28rpx;
 }
 
@@ -189,14 +197,14 @@
 }
 
 .invite-btn.copy {
-  background: #ffffff;
-  color: #4A90D9;
+  background: var(--card);
+  color: var(--brand);
   border: 2rpx solid #4A90D9;
 }
 
 .invite-btn.share {
-  background: #4A90D9;
-  color: #ffffff;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 /* 深色模式 */
@@ -224,7 +232,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 32rpx 36rpx;
-  border-bottom: 2rpx solid #f5f6f7;
+  border-bottom: 2rpx solid var(--line);
   transition: background 0.2s;
 }
 
@@ -237,12 +245,12 @@
 }
 
 .cell-label {
-  font-size: 30rpx;
-  color: #333333;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text);
 }
 
 .cell-arrow {
-  font-size: 36rpx;
+  font-size: calc(36rpx * var(--fs));
   color: #cccccc;
 }
 
@@ -252,12 +260,12 @@
 }
 
 .logout {
-  background: rgba(255,255,255,0.92);
+  background: var(--card-float);
   backdrop-filter: blur(10rpx);
-  color: #d33a31;
-  font-size: 30rpx;
+  color: var(--danger);
+  font-size: calc(30rpx * var(--fs));
   border-radius: 24rpx;
-  box-shadow: 0 6rpx 20rpx rgba(74,144,217,0.08);
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 
 .logout::after {
@@ -268,15 +276,15 @@
 .heatmap-card {
   margin: 24rpx;
   padding: 28rpx 30rpx;
-  background: rgba(255,255,255,0.92);
+  background: var(--card-float);
   backdrop-filter: blur(10rpx);
-  border-radius: 20rpx;
-  box-shadow: 0 6rpx 20rpx rgba(74,144,217,0.08);
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 217, 0.08);
 }
 .heatmap-title {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: 500;
-  color: #333;
+  color: var(--text);
   margin-bottom: 20rpx;
 }
 .heatmap-grid {
@@ -300,6 +308,6 @@
   align-items: center;
   gap: 6rpx;
   margin-top: 16rpx;
-  font-size: 20rpx;
-  color: #999;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
 }

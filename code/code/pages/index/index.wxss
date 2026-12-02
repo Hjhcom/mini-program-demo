@@ -6,10 +6,17 @@
   position: relative; /* F-05：给地图上的图例做定位基准 */
 }
 
-/* 地图占满上部 */
-.map {
+/* 地图占满上部。迷雾层放在这一层内部，定位基准才是「地图区域」而不是整个页面 */
+.map-wrap {
   flex: 1;
   width: 100%;
+  min-height: 0;
+  position: relative;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
 }
 
 /* ===== 顶部品牌横幅 ===== */
@@ -31,13 +38,13 @@
 }
 
 .top-brand-title {
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   font-weight: bold;
-  color: #ffffff;
+  color: var(--on-brand);
 }
 
 .top-brand-slogan {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: rgba(255, 255, 255, 0.8);
   margin-top: 4rpx;
   letter-spacing: 2rpx;
@@ -69,7 +76,7 @@
 }
 
 .dot-official {
-  background: #4A90D9;
+  background: var(--brand);
 }
 
 .dot-custom {
@@ -77,12 +84,12 @@
 }
 
 .dot-lit {
-  background: #d4a017;
+  background: var(--warn);
 }
 
 .legend-text {
-  font-size: 22rpx;
-  color: #333333;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text);
 }
 
 /* ===== 点亮地图进度条 ===== */
@@ -94,7 +101,7 @@
   display: flex;
   align-items: center;
   background: rgba(255, 255, 255, 0.92);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 10rpx 20rpx;
   gap: 12rpx;
 }
@@ -115,8 +122,8 @@
 }
 
 .lit-progress-text {
-  font-size: 22rpx;
-  color: #666;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
   white-space: nowrap;
 }
 
@@ -197,14 +204,14 @@
 }
 
 .map-tool-icon {
-  font-size: 24rpx;
-  color: #4A90D9;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
   margin-right: 6rpx;
 }
 
 .map-tool-text {
-  font-size: 22rpx;
-  color: #333333;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text);
 }
 
 /* 待完成任务提示条（在地图与底部面板之间） */
@@ -225,13 +232,13 @@
 }
 
 .task-bar-title {
-  font-size: 27rpx;
+  font-size: calc(28rpx * var(--fs));
   color: #8a6100;
   font-weight: bold;
 }
 
 .task-bar-desc {
-  font-size: 25rpx;
+  font-size: calc(26rpx * var(--fs));
   color: #a67c1a;
   margin-top: 6rpx;
 }
@@ -239,7 +246,7 @@
 .task-bar-arrow {
   flex-shrink: 0;
   margin-left: 20rpx;
-  font-size: 40rpx;
+  font-size: calc(40rpx * var(--fs));
   color: #c9a227;
 }
 
@@ -258,18 +265,22 @@
 }
 
 /* 字体大小 */
-.page.font-lg .task-bar-title { font-size: 30rpx; }
-.page.font-lg .task-bar-desc { font-size: 28rpx; }
+.page.font-lg .task-bar-title { font-size: calc(30rpx * var(--fs)); }
+.page.font-lg .task-bar-desc { font-size: calc(28rpx * var(--fs)); }
 
-.page.font-xl .task-bar-title { font-size: 33rpx; }
-.page.font-xl .task-bar-desc { font-size: 31rpx; }
+.page.font-xl .task-bar-title { font-size: calc(32rpx * var(--fs)); }
+.page.font-xl .task-bar-desc { font-size: calc(30rpx * var(--fs)); }
 
 /* 底部信息栏 */
 .panel {
+  /* 建立自己的层叠上下文：地图上任何绝对定位的浮层（迷雾 2 / 波纹 8 / 图例 10）
+     都不该盖住底部面板。z-index 只要高于迷雾层即可，浮层本身仍在地图区域内。 */
+  position: relative;
+  z-index: 3;
   min-height: 180rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 32rpx 32rpx 0 0;
-  box-shadow: 0 -8rpx 30rpx rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -278,13 +289,27 @@
   box-sizing: border-box;
 }
 
-/* 选中点位后：面板变成「半屏卡片」，内容多了可以滚动（文档 3.2.3） */
+/* 选中点位后：面板变成「半屏卡片」，内容超出时在内部滚动（文档 3.2.3）
+   C 包：主按钮行不再跟着滚——panel-scroll 独立滚动，按钮区固定在面板底部，
+   小屏上「念咒」始终可见，不会被点位信息 / 头像墙 / 宫格挤到屏幕外。 */
 .panel-sheet {
   max-height: 45vh;
-  overflow-y: auto;
   align-items: stretch;
   justify-content: flex-start;
   padding-top: 24rpx;
+}
+
+/* 面板内可滚动的内容区（点位信息 / 玩家墙 / 提示 / 举报） */
+.panel-scroll {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-sheet .panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* ===== 北理工品牌条 ===== */
@@ -309,13 +334,13 @@
 }
 
 .brand-title {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   font-weight: bold;
   color: #1a3a5c;
 }
 
 .brand-slogan {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #2E7D32;
   margin-top: 4rpx;
   letter-spacing: 2rpx;
@@ -349,24 +374,24 @@
 }
 
 .point-name {
-  font-size: 32rpx;
+  font-size: calc(32rpx * var(--fs));
   font-weight: bold;
-  color: #4A90D9;
+  color: var(--brand);
   margin-right: 12rpx;
 }
 
 /* F-05：点位来源标签 */
 .point-tag {
   flex-shrink: 0;
-  font-size: 20rpx;
-  border-radius: 20rpx;
+  font-size: calc(22rpx * var(--fs));
+  border-radius: 24rpx;
   padding: 4rpx 14rpx;
   line-height: 1.4;
 }
 
 .tag-official {
-  color: #4A90D9;
-  background: #eef3f8;
+  color: var(--brand);
+  background: var(--brand-weak);
 }
 
 .tag-mine {
@@ -382,8 +407,8 @@
 .point-stars {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #d4a017;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--warn);
   background: #fff7e0;
   padding: 4rpx 16rpx;
   border-radius: 16rpx;
@@ -393,7 +418,7 @@
 .point-hidden {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #9c27b0;
   background: #f7ecfa;
   padding: 4rpx 16rpx;
@@ -401,14 +426,14 @@
 }
 
 .point-spell {
-  font-size: 26rpx;
-  color: #666;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-2);
   margin-top: 6rpx;
 }
 
 .point-creator {
-  font-size: 22rpx;
-  color: #999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-top: 6rpx;
 }
 
@@ -419,8 +444,8 @@
 }
 
 .point-navigate {
-  font-size: 24rpx;
-  color: #4A90D9;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
   border: 2rpx solid #4A90D9;
   border-radius: 999rpx;
   padding: 6rpx 20rpx;
@@ -434,8 +459,8 @@
 }
 
 .report-link {
-  font-size: 22rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   padding: 8rpx 12rpx;
   text-decoration: underline;
 }
@@ -447,7 +472,7 @@
 
 .users-title {
   display: block;
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   color: #8a6100;
   margin-bottom: 12rpx;
 }
@@ -470,7 +495,7 @@
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: #eef3f8;
+  background: var(--brand-weak);
 }
 
 /* 无头像时的昵称首字占位 */
@@ -478,16 +503,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
-  color: #4A90D9;
+  font-size: calc(32rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
 }
 
 .avatar-name {
   width: 96rpx;
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #666;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
   text-align: center;
   overflow: hidden;
   white-space: nowrap;
@@ -496,13 +521,13 @@
 
 .users-empty {
   display: block;
-  font-size: 26rpx;
-  color: #999;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-3);
 }
 
 .tip {
-  font-size: 28rpx;
-  color: #333;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text);
   text-align: center;
   margin-bottom: 12rpx;
   line-height: 1.5;
@@ -522,12 +547,12 @@
   height: 88rpx;
   line-height: 88rpx;
   padding: 0;
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
   background: linear-gradient(135deg, #6BB6FF 0%, #4A90D9 100%);
-  color: #ffffff;
+  color: var(--on-brand);
   border-radius: 44rpx;
-  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.35);
+  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.30);
 }
 
 .btn::after {
@@ -547,11 +572,11 @@
   line-height: 68rpx;
   padding: 0 !important;
   margin: 0 !important;
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   font-weight: normal;
   text-align: center;
   background: #f2f5f9;
-  color: #4A90D9;
+  color: var(--brand);
   border-radius: 34rpx;
   box-shadow: none;
 }
@@ -585,7 +610,8 @@
   /* flex 拉伸占满所在行，避免右侧留白 */
   flex: 1 1 calc(50% - 16rpx);
   min-width: 0;
-  height: 150rpx;
+  /* C 包：150 → 104rpx，2×3 方阵整体矮 138rpx，把高度让给主按钮 */
+  height: 104rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -593,10 +619,14 @@
   padding: 0 !important;
   margin: 0 !important;
   line-height: 1.2;
-  background: linear-gradient(160deg, #ffffff, #f0f6fd);
+  /* 原来的白→#f0f6fd 渐变起点与白色面板同色，只在底部差十几个色阶，四个格子里
+     三个等于隐形，只剩强调格浮着。改成淡品牌底 + 细描边：四个入口是同一层次的卡片，
+     「剧本任务线」再用实色渐变做强调，层级才读得出来。 */
+  background: var(--brand-weak);
+  border: 2rpx solid rgba(74, 144, 217, 0.24);
   border-radius: 24rpx;
-  box-shadow: 0 4rpx 14rpx rgba(74, 144, 217, 0.08);
-  color: #333333;
+  box-shadow: none;
+  color: var(--text);
   text-align: center;
   box-sizing: border-box;
 }
@@ -606,29 +636,32 @@
 }
 
 .grid-icon {
-  font-size: 44rpx;
-  margin-bottom: 12rpx;
+  font-size: 36rpx;
+  margin-bottom: 6rpx;
+  line-height: 1;
 }
 
 .grid-text {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   color: #4a5a6a;
 }
 
-/* 剧本任务线：渐变高亮格 */
+/* 剧本任务线：渐变高亮格（不自带描边，靠实色底 + 阴影区分） */
 .grid-btn-route {
   background: linear-gradient(135deg, #4A90D9, #45b7a6);
-  box-shadow: 0 6rpx 18rpx rgba(74, 144, 217, 0.30);
+  border-color: transparent;
+  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.30);
 }
 
 .grid-btn-route .grid-text {
-  color: #ffffff;
+  color: var(--on-brand);
   font-weight: bold;
 }
 
 /* 深色模式 */
 .page.dark .grid-btn {
-  background: linear-gradient(160deg, #2c2c2e, #252a33);
+  background: var(--brand-weak);
+  border-color: rgba(127, 192, 255, 0.16);
   box-shadow: none;
 }
 
@@ -663,7 +696,7 @@
 .page.dark .point-stars {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #d4a017;
   background: #fff7e0;
   padding: 4rpx 16rpx;
@@ -674,7 +707,7 @@
 .point-hidden {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #9c27b0;
   background: #f7ecfa;
   padding: 4rpx 16rpx;
@@ -773,12 +806,12 @@
 }
 
 /* ===== 字体大小：点位信息与打卡玩家 ===== */
-.page.font-lg .point-name { font-size: 35rpx; }
+.page.font-lg .point-name { font-size: calc(34rpx * var(--fs)); }
 .page.font-lg .point-stars {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #d4a017;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--warn);
   background: #fff7e0;
   padding: 4rpx 16rpx;
   border-radius: 16rpx;
@@ -788,30 +821,30 @@
 .point-hidden {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #9c27b0;
   background: #f7ecfa;
   padding: 4rpx 16rpx;
   border-radius: 16rpx;
 }
 
-.point-spell { font-size: 29rpx; }
-.page.font-lg .users-title { font-size: 29rpx; }
-.page.font-lg .users-empty { font-size: 29rpx; }
-.page.font-lg .avatar-name { font-size: 24rpx; }
-.page.font-lg .point-tag { font-size: 22rpx; }
-.page.font-lg .point-creator { font-size: 24rpx; }
-.page.font-lg .legend-text { font-size: 24rpx; }
-.page.font-lg .report-link { font-size: 24rpx; }
-.page.font-lg .map-tool-text { font-size: 24rpx; }
-.page.font-lg .point-navigate { font-size: 26rpx; }
+.point-spell { font-size: calc(28rpx * var(--fs)); }
+.page.font-lg .users-title { font-size: calc(28rpx * var(--fs)); }
+.page.font-lg .users-empty { font-size: calc(28rpx * var(--fs)); }
+.page.font-lg .avatar-name { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .point-tag { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .point-creator { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .legend-text { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .report-link { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .map-tool-text { font-size: calc(24rpx * var(--fs)); }
+.page.font-lg .point-navigate { font-size: calc(26rpx * var(--fs)); }
 
-.page.font-xl .point-name { font-size: 38rpx; }
+.page.font-xl .point-name { font-size: calc(38rpx * var(--fs)); }
 .page.font-xl .point-stars {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #d4a017;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--warn);
   background: #fff7e0;
   padding: 4rpx 16rpx;
   border-radius: 16rpx;
@@ -821,23 +854,23 @@
 .point-hidden {
   display: inline-block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #9c27b0;
   background: #f7ecfa;
   padding: 4rpx 16rpx;
   border-radius: 16rpx;
 }
 
-.point-spell { font-size: 32rpx; }
-.page.font-xl .users-title { font-size: 32rpx; }
-.page.font-xl .users-empty { font-size: 32rpx; }
-.page.font-xl .avatar-name { font-size: 26rpx; }
-.page.font-xl .point-tag { font-size: 24rpx; }
-.page.font-xl .point-creator { font-size: 26rpx; }
-.page.font-xl .legend-text { font-size: 26rpx; }
-.page.font-xl .report-link { font-size: 26rpx; }
-.page.font-xl .map-tool-text { font-size: 26rpx; }
-.page.font-xl .point-navigate { font-size: 28rpx; }
+.point-spell { font-size: calc(32rpx * var(--fs)); }
+.page.font-xl .users-title { font-size: calc(32rpx * var(--fs)); }
+.page.font-xl .users-empty { font-size: calc(32rpx * var(--fs)); }
+.page.font-xl .avatar-name { font-size: calc(26rpx * var(--fs)); }
+.page.font-xl .point-tag { font-size: calc(24rpx * var(--fs)); }
+.page.font-xl .point-creator { font-size: calc(26rpx * var(--fs)); }
+.page.font-xl .legend-text { font-size: calc(26rpx * var(--fs)); }
+.page.font-xl .report-link { font-size: calc(26rpx * var(--fs)); }
+.page.font-xl .map-tool-text { font-size: calc(26rpx * var(--fs)); }
+.page.font-xl .point-navigate { font-size: calc(28rpx * var(--fs)); }
 
 /* ============================================================
    F-07 打卡结果反馈动效
@@ -886,8 +919,8 @@
   min-width: 400rpx;
   padding: 40rpx 50rpx;
   background: rgba(255, 255, 255, 0.97);
-  border-radius: 28rpx;
-  box-shadow: 0 12rpx 48rpx rgba(0, 0, 0, 0.18);
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);
   animation: result-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -902,7 +935,7 @@
   height: 110rpx;
   border-radius: 50%;
   background: #1f9d6b;
-  color: #ffffff;
+  color: var(--on-brand);
   font-size: 64rpx;
   line-height: 110rpx;
   text-align: center;
@@ -911,16 +944,16 @@
 
 .result-title {
   margin-top: 22rpx;
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
-  color: #4A90D9;
+  color: var(--brand);
 }
 
 /* 「+10 分」用打卡按钮那套橙红，视觉上把"得分"和"操作"关联起来 */
 .result-stars {
   font-size: 44rpx;
   letter-spacing: 6rpx;
-  color: #d4a017;
+  color: var(--warn);
   margin-bottom: 12rpx;
   line-height: 1.2;
 }
@@ -934,8 +967,8 @@
 
 .result-sub {
   margin-top: 10rpx;
-  font-size: 24rpx;
-  color: #666666;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-2);
   text-align: center;
 }
 
@@ -953,7 +986,7 @@
   background: #fdeceb;
   border: 2rpx solid #f3bdb8;
   border-radius: 16rpx;
-  box-shadow: 0 8rpx 30rpx rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);
   pointer-events: none;
   animation: feedback-in 0.28s ease-out both;
 }
@@ -969,9 +1002,9 @@
   height: 40rpx;
   margin-right: 16rpx;
   border-radius: 50%;
-  background: #d33a31;
-  color: #ffffff;
-  font-size: 24rpx;
+  background: var(--danger);
+  color: var(--on-brand);
+  font-size: calc(24rpx * var(--fs));
   line-height: 40rpx;
   text-align: center;
 }
@@ -984,14 +1017,14 @@
 }
 
 .feedback-title {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: bold;
   color: #a8271f;
 }
 
 .feedback-sub {
   margin-top: 4rpx;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #b8544c;
   line-height: 1.45;
 }
@@ -1037,15 +1070,15 @@
 }
 
 /* 字体大小 */
-.page.font-lg .result-title { font-size: 38rpx; }
-.page.font-lg .result-sub { font-size: 26rpx; }
-.page.font-lg .feedback-title { font-size: 30rpx; }
-.page.font-lg .feedback-sub { font-size: 26rpx; }
+.page.font-lg .result-title { font-size: calc(38rpx * var(--fs)); }
+.page.font-lg .result-sub { font-size: calc(26rpx * var(--fs)); }
+.page.font-lg .feedback-title { font-size: calc(30rpx * var(--fs)); }
+.page.font-lg .feedback-sub { font-size: calc(26rpx * var(--fs)); }
 
-.page.font-xl .result-title { font-size: 42rpx; }
-.page.font-xl .result-sub { font-size: 28rpx; }
-.page.font-xl .feedback-title { font-size: 32rpx; }
-.page.font-xl .feedback-sub { font-size: 28rpx; }
+.page.font-xl .result-title { font-size: calc(40rpx * var(--fs)); }
+.page.font-xl .result-sub { font-size: calc(28rpx * var(--fs)); }
+.page.font-xl .feedback-title { font-size: calc(32rpx * var(--fs)); }
+.page.font-xl .feedback-sub { font-size: calc(28rpx * var(--fs)); }
 
 
 /* ===== 首次进入欢迎引导浮层 ===== */
@@ -1059,7 +1092,7 @@
 }
 .guide-sheet {
   width: 100%;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 32rpx 32rpx 0 0;
   padding: 50rpx 40rpx 60rpx;
   box-sizing: border-box;
@@ -1082,14 +1115,14 @@
   margin-bottom: 30rpx;
 }
 .guide-title {
-  font-size: 36rpx;
+  font-size: calc(36rpx * var(--fs));
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--text);
   margin-bottom: 16rpx;
 }
 .guide-desc {
-  font-size: 28rpx;
-  color: #666;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text-2);
   text-align: center;
   line-height: 1.6;
 }
@@ -1108,14 +1141,14 @@
 .guide-dot.active {
   width: 32rpx;
   border-radius: 6rpx;
-  background: #4A90D9;
+  background: var(--brand);
 }
 .guide-btn {
   height: 88rpx;
   line-height: 88rpx;
-  background: #4A90D9;
-  color: #ffffff;
-  font-size: 30rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(30rpx * var(--fs));
   border-radius: 44rpx;
 }
 .guide-btn::after { border: none; }
@@ -1124,7 +1157,7 @@
 .welcome-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: #4A90D9;
+  background: var(--brand);
   z-index: 300;
   overflow: hidden;
 }
@@ -1157,7 +1190,7 @@
 
 .welcome-title {
   font-size: 64rpx;
-  color: #ffffff;
+  color: var(--on-brand);
   font-weight: bold;
   letter-spacing: 12rpx;
   margin-bottom: 16rpx;
@@ -1165,7 +1198,7 @@
 }
 
 .welcome-slogan {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   color: rgba(255,255,255,0.9);
   letter-spacing: 6rpx;
   margin-bottom: 20rpx;
@@ -1173,7 +1206,7 @@
 }
 
 .welcome-sub {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   color: rgba(255,255,255,0.75);
   text-align: center;
   line-height: 1.6;
@@ -1188,21 +1221,21 @@
   justify-content: center;
   width: 420rpx;
   height: 96rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 48rpx;
   box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.25);
 }
 .welcome-btn::after { border: none; }
 
 .welcome-btn-text {
-  font-size: 32rpx;
+  font-size: calc(32rpx * var(--fs));
   color: #2c6aa8;
   font-weight: 500;
   letter-spacing: 2rpx;
 }
 .welcome-btn-arrow {
-  font-size: 40rpx;
-  color: #4A90D9;
+  font-size: calc(40rpx * var(--fs));
+  color: var(--brand);
   margin-left: 12rpx;
   line-height: 1;
 }
@@ -1237,7 +1270,7 @@
   width: 88%;
   height: 82vh;
   max-height: 82vh;
-  background: #f5f7fa;
+  background: var(--bg);
   border-radius: 24rpx;
   overflow: hidden;
   display: flex;
@@ -1263,8 +1296,8 @@
 .route-loading {
   padding: 160rpx 0;
   text-align: center;
-  color: #999;
-  font-size: 28rpx;
+  color: var(--text-3);
+  font-size: calc(28rpx * var(--fs));
 }
 
 .route-empty {
@@ -1280,8 +1313,8 @@
 }
 
 .route-empty-text {
-  font-size: 28rpx;
-  color: #666;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text-2);
   margin-bottom: 40rpx;
 }
 
@@ -1291,14 +1324,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 24rpx 28rpx;
-  background: #fff;
-  border-bottom: 1rpx solid #eee;
+  background: var(--card);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .route-head-title {
-  font-size: 32rpx;
+  font-size: calc(32rpx * var(--fs));
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--text);
 }
 
 .route-head-close {
@@ -1306,9 +1339,9 @@
   height: 52rpx;
   line-height: 48rpx;
   text-align: center;
-  font-size: 32rpx;
-  color: #888;
-  background: #f0f0f0;
+  font-size: calc(32rpx * var(--fs));
+  color: var(--text-3);
+  background: var(--line);
   border-radius: 50%;
 }
 
@@ -1324,9 +1357,9 @@
 /* 剧本封面 */
 .route-cover {
   background: linear-gradient(135deg, #4A90D9, #2E7D32);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 28rpx 26rpx;
-  color: #fff;
+  color: var(--on-brand);
   margin-bottom: 24rpx;
 }
 
@@ -1337,8 +1370,8 @@
 .route-cover-seal {
   display: inline-block;
   background: rgba(224, 90, 58, 0.92);
-  color: #fff;
-  font-size: 22rpx;
+  color: var(--on-brand);
+  font-size: calc(24rpx * var(--fs));
   padding: 6rpx 18rpx;
   border-radius: 6rpx;
   margin-bottom: 16rpx;
@@ -1352,7 +1385,7 @@
 .route-cover-divider {
   display: block;
   text-align: center;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   opacity: 0.85;
   margin-top: 8rpx;
   letter-spacing: 2rpx;
@@ -1360,7 +1393,7 @@
 
 .route-cover-desc {
   display: block;
-  font-size: 25rpx;
+  font-size: calc(26rpx * var(--fs));
   line-height: 1.7;
   white-space: pre-line;
   margin-bottom: 20rpx;
@@ -1382,7 +1415,7 @@
 
 .route-progress-fill {
   height: 100%;
-  background: #fff;
+  background: var(--card);
   border-radius: 7rpx;
   transition: width 0.4s ease;
 }
@@ -1400,19 +1433,19 @@
 
 .route-progress-text {
   margin-left: 16rpx;
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   white-space: nowrap;
 }
 
 .route-cover-bonus {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   opacity: 0.9;
 }
 
 .route-cover-done-text {
   display: block;
   text-align: center;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   font-weight: bold;
 }
 
@@ -1423,8 +1456,8 @@
 }
 
 .route-act {
-  background: #fff;
-  border-radius: 18rpx;
+  background: var(--card);
+  border-radius: 16rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
   border-left: 8rpx solid #ddd;
@@ -1436,7 +1469,7 @@
 }
 
 .route-act-current {
-  border-left-color: #4A90D9;
+  border-left-color: var(--brand);
 }
 
 .route-act-locked {
@@ -1457,24 +1490,24 @@
 }
 
 .route-act-icon {
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   margin-right: 10rpx;
 }
 
 .route-act-index {
-  font-size: 22rpx;
-  color: #4A90D9;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
-  background: #eef3f8;
+  background: var(--brand-weak);
   padding: 4rpx 14rpx;
-  border-radius: 14rpx;
+  border-radius: 16rpx;
   margin-right: 12rpx;
 }
 
 .route-act-name {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--text);
 }
 
 .route-act-done .route-act-index {
@@ -1487,33 +1520,33 @@
 }
 
 .route-act-current .route-act-name {
-  color: #4A90D9;
+  color: var(--brand);
 }
 
 .route-act-status {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #2E7D32;
 }
 
 .route-act-status-current {
-  color: #4A90D9;
+  color: var(--brand);
 }
 
 .route-act-status-locked {
-  color: #999;
+  color: var(--text-3);
 }
 
 .route-act-point {
   display: block;
-  font-size: 29rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--text);
   margin-bottom: 10rpx;
 }
 
 .route-act-story {
   display: block;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #555;
   line-height: 1.7;
   white-space: pre-line;
@@ -1521,43 +1554,43 @@
 
 .route-act-spell {
   margin-top: 14rpx;
-  background: #f5f7fa;
+  background: var(--bg);
   padding: 10rpx 18rpx;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   display: inline-block;
 }
 
 .route-act-spell-label {
-  font-size: 23rpx;
-  color: #888;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
 }
 
 .route-act-spell-text {
-  font-size: 25rpx;
-  color: #4A90D9;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
 }
 
 .route-act-go {
   margin-top: 18rpx;
   background: linear-gradient(135deg, #4A90D9, #3a7bc8);
-  color: #fff;
+  color: var(--on-brand);
   text-align: center;
   padding: 18rpx 0;
-  border-radius: 34rpx;
-  font-size: 27rpx;
+  border-radius: 32rpx;
+  font-size: calc(28rpx * var(--fs));
   font-weight: bold;
 }
 
 /* 底部关闭按钮 */
 .route-close-btn {
   margin: 8rpx 0 12rpx;
-  background: #fff;
-  color: #666;
+  background: var(--card);
+  color: var(--text-2);
   text-align: center;
   padding: 20rpx 0;
-  border-radius: 34rpx;
-  font-size: 27rpx;
+  border-radius: 32rpx;
+  font-size: calc(28rpx * var(--fs));
   border: 1rpx solid #ddd;
 }
 
@@ -1580,15 +1613,15 @@
   left: 60rpx; right: 60rpx;
   background: #0d2a4a;
   border: 1rpx solid rgba(127, 192, 255, 0.5);
-  border-radius: 20rpx;
+  border-radius: 24rpx;
   padding: 28rpx 32rpx;
-  box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.25);
 }
 .sg-bubble.b1 { top: 64%; }
 .sg-bubble.b2 { top: 42%; }
 .sg-bubble.b3 { top: 790rpx; }
-.sg-title { display: block; font-size: 32rpx; font-weight: 700; color: #ffffff; }
-.sg-desc { display: block; font-size: 26rpx; color: #C9D9EC; margin-top: 10rpx; line-height: 1.65; }
+.sg-title { display: block; font-size: calc(32rpx * var(--fs)); font-weight: 700; color: #ffffff; }
+.sg-desc { display: block; font-size: calc(26rpx * var(--fs)); color: #C9D9EC; margin-top: 10rpx; line-height: 1.65; }
 .sg-foot {
   position: absolute;
   left: 0; right: 0; bottom: 120rpx;
@@ -1599,7 +1632,7 @@
 .sg-dot.on { width: 36rpx; border-radius: 8rpx; background: #7FC0FF; }
 .sg-skip {
   position: fixed; top: 70rpx; right: 40rpx;
-  font-size: 26rpx; color: rgba(255, 255, 255, 0.85);
+  font-size: calc(26rpx * var(--fs)); color: rgba(255, 255, 255, 0.85);
   padding: 10rpx 24rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.35);
   border-radius: 999rpx;
@@ -1610,21 +1643,22 @@
   height: 88rpx;
   line-height: 88rpx;
   border-radius: 999rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--fs));
   font-weight: 600;
-  color: #ffffff;
+  color: var(--on-brand);
   background: linear-gradient(90deg, #4A90D9, #2E6FAD);
-  box-shadow: 0 10rpx 30rpx rgba(74, 144, 217, 0.45);
+  box-shadow: 0 8rpx 20rpx rgba(74, 144, 217, 0.30);
 }
 
 /* ===== F-23 探索迷雾 ===== */
-/* 中心透明、四周渐浓的径向雾：图钉始终看得见，边缘保留「未探索」的氛围 */
+/* 中心透明、四周渐浓的径向雾：图钉始终看得见，边缘保留「未探索」的氛围。
+   定位基准是 .map-wrap（不是整个页面），所以雾只在地图区域内，不会压到底部面板上。 */
 .map-fog {
   position: absolute;
   left: 0;
   right: 0;
-  top: 96rpx;
-  bottom: 300rpx;
+  top: 0;
+  bottom: 0;
   z-index: 2; /* 地图之上、点亮波纹(8)/图例(10) 之下 */
   pointer-events: none;
   background: radial-gradient(ellipse 78% 62% at 50% 42%,
@@ -1652,7 +1686,7 @@
   border: 1rpx solid rgba(74, 144, 217, 0.24);
 }
 .fog-hint-text {
-  font-size: 20rpx;
+  font-size: calc(22rpx * var(--fs));
   color: #4A6E96;
 }
 .page.dark .fog-hint {

@@ -6,12 +6,12 @@
   <view class="content">
   <!-- 顶部 tab：附近 / 关注 -->
   <view class="feed-tabs">
-    <view class="feed-tab {{feedType == 'nearby' ? 'active' : ''}}" bindtap="switchTab" data-type="nearby">{{lang.nearby.tabNearby}}</view>
-    <view class="feed-tab {{feedType == 'friends' ? 'active' : ''}}" bindtap="switchTab" data-type="friends">{{lang.nearby.tabFriends}}</view>
+    <view class="feed-tab {{feedType == 'nearby' ? 'active' : ''}}" bindtap="switchTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="nearby">{{lang.nearby.tabNearby}}</view>
+    <view class="feed-tab {{feedType == 'friends' ? 'active' : ''}}" bindtap="switchTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="friends">{{lang.nearby.tabFriends}}</view>
   </view>
 
   <!-- 发动态入口 -->
-  <view class="publish-entry" bindtap="goPublish">
+  <view class="publish-entry" bindtap="goPublish" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
     <text class="publish-icon">✏️</text>
     <text class="publish-text">{{lang.nearby.publishEntry}}</text>
   </view>
@@ -43,18 +43,18 @@
   <template name="feedItem">
     <view class="feed-item {{item.highlight ? 'highlight' : ''}}">
       <!-- 头像（点击进入他人主页） -->
-      <view class="avatar" wx:if="{{item.avatarUrl}}" data-id="{{item._id}}" bindtap="onAvatarTap">
+      <view class="avatar" wx:if="{{item.avatarUrl}}" data-id="{{item._id}}" bindtap="onAvatarTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
         <image class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
       </view>
-      <view class="avatar avatar-ph" wx:else data-id="{{item._id}}" bindtap="onAvatarTap">{{item.avatarText}}</view>
+      <view class="avatar avatar-ph" wx:else data-id="{{item._id}}" bindtap="onAvatarTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{item.avatarText}}</view>
 
       <!-- 内容 -->
       <view class="feed-content">
         <view class="feed-head">
-          <text class="feed-name" data-id="{{item._id}}" bindtap="onAvatarTap">{{item.nickname}}</text>
+          <view class="feed-name" data-id="{{item._id}}" bindtap="onAvatarTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{item.nickname}}</view>
           <text class="feed-time">{{item.timeText}}</text>
           <!-- 自己的动态：删除按钮 -->
-          <text wx:if="{{item.isMine}}" class="feed-del" data-id="{{item._id}}" bindtap="onDeleteTap">{{lang.nearby.delete}}</text>
+          <view wx:if="{{item.isMine}}" class="feed-del" data-id="{{item._id}}" bindtap="onDeleteTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.delete}}</view>
         </view>
 
         <!-- 文字心情：直接展示内容 -->
@@ -63,7 +63,7 @@
         <!-- 打卡记录：展示打卡点 + 咒语 -->
         <block wx:else>
           <view class="feed-point-tag {{item.pointId ? 'tag-go' : ''}}" wx:if="{{item.pointName}}"
-                data-point="{{item.pointId}}" bindtap="onPointGoTap">
+                data-point="{{item.pointId}}" bindtap="onPointGoTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
             <text class="feed-point-pin">📍</text>
             <text class="feed-point-name">{{item.pointName}}</text>
             <text class="feed-point-go" wx:if="{{item.pointId}}">› {{lang.nearby.goHere}}</text>
@@ -73,16 +73,18 @@
           </view>
         </block>
 
-        <!-- 打卡照片：4:3 圆角 -->
-        <image class="feed-photo" wx:if="{{item.photoFileID}}" src="{{item.photoFileID}}" mode="aspectFill" data-src="{{item.photoFileID}}" bindtap="onPhotoPreview" />
+        <!-- 打卡照片：4:3 圆角。image 不支持 hover-class，点击态挂到包裹层 -->
+        <view class="photo-tap" wx:if="{{item.photoFileID}}" data-src="{{item.photoFileID}}" bindtap="onPhotoPreview" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+          <image class="feed-photo" src="{{item.photoFileID}}" mode="aspectFill" />
+        </view>
 
         <!-- 操作按钮 -->
         <view class="feed-actions">
-          <view class="like-btn {{item.isLiked ? 'liked' : ''}}" data-id="{{item._id}}" bindtap="onLikeTap">
+          <view class="like-btn {{item.isLiked ? 'liked' : ''}}" data-id="{{item._id}}" bindtap="onLikeTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
             <text class="like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
             <text class="like-count">{{item.likesCount || 0}}</text>
           </view>
-          <view class="comment-btn" data-id="{{item._id}}" bindtap="onCommentTap">
+          <view class="comment-btn" data-id="{{item._id}}" bindtap="onCommentTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
             <text class="comment-icon">💬</text>
             <text class="comment-count">{{item.commentCount || 0}}</text>
           </view>
@@ -97,7 +99,7 @@
   <view class="comment-panel {{showCommentPanel ? 'show' : ''}}">
     <view class="comment-panel-head">
       <text class="comment-panel-title">{{lang.nearby.commentTitle}}</text>
-      <text class="comment-panel-close" bindtap="closeCommentPanel">✕</text>
+      <view class="comment-panel-close" bindtap="closeCommentPanel" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
     </view>
     <scroll-view class="comment-list" scroll-y bindscrolltolower="loadMoreComments">
       <view class="comment-empty" wx:if="{{commentList.length === 0}}">
@@ -112,26 +114,26 @@
           <view class="comment-head">
             <text class="comment-name">{{item.nickname}}</text>
             <text class="comment-time">{{item.timeText}}</text>
-            <text wx:if="{{item.isMine}}" class="comment-del" data-id="{{item._id}}" bindtap="onDeleteComment">{{lang.nearby.commentDelete}}</text>
+            <view wx:if="{{item.isMine}}" class="comment-del" data-id="{{item._id}}" bindtap="onDeleteComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.commentDelete}}</view>
           </view>
           <text class="comment-text">
             <text wx:if="{{item.replyToNickname}}" class="comment-reply-to">@{{item.replyToNickname}} </text>{{item.content}}
           </text>
-          <view class="comment-like" data-id="{{item._id}}" bindtap="onLikeComment">
+          <view class="comment-like" data-id="{{item._id}}" bindtap="onLikeComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
             <text class="comment-like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
             <text class="comment-like-count">{{item.likesCount || 0}}</text>
           </view>
-          <view class="comment-reply" data-id="{{item._id}}" data-name="{{item.nickname}}" bindtap="onReplyComment">{{lang.records.reply}}</view>
+          <view class="comment-reply" data-id="{{item._id}}" data-name="{{item.nickname}}" bindtap="onReplyComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.records.reply}}</view>
         </view>
       </view>
     </scroll-view>
     <view class="comment-input-bar">
-      <view class="comment-reply-tag" wx:if="{{replyTarget}}" bindtap="clearReplyTarget">
+      <view class="comment-reply-tag" wx:if="{{replyTarget}}" bindtap="clearReplyTarget" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
         <text class="comment-reply-tag-text">{{lang.records.replyTo}}: @{{replyTarget.nickname}}</text>
         <text class="comment-reply-tag-x">✕</text>
       </view>
       <input class="comment-input" placeholder="{{replyTarget ? replyTarget.placeholder : lang.nearby.commentPlaceholder}}" value="{{commentText}}" bindinput="onCommentInput" confirm-type="send" bindconfirm="onSendComment" />
-      <view class="comment-send-btn" bindtap="onSendComment">{{lang.nearby.send}}</view>
+      <view class="comment-send-btn" bindtap="onSendComment" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.nearby.send}}</view>
     </view>
   </view>
 </view>

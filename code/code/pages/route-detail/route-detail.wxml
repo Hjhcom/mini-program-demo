@@ -58,7 +58,7 @@
           <text class="act-spell-text">{{item.spell}}</text>
         </view>
         <!-- 去打卡（当前步骤） -->
-        <view class="act-go" wx:if="{{item.status === 'current'}}" bindtap="onGoCheckin" data-point="{{item.pointId}}">
+        <view class="act-go" wx:if="{{item.status === 'current'}}" bindtap="onGoCheckin" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-point="{{item.pointId}}">
           {{lang.goCheckin}}
         </view>
       </view>

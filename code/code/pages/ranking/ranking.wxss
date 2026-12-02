@@ -3,7 +3,7 @@
    这里不重复，只补本页新增元素（深色色板与 app.wxss 一致：主文字 #e5e5e5 / 次级 #9a9a9c） */
 .page {
   min-height: 100vh;
-  background: #f5f6f7;
+  background: var(--bg);
   padding-bottom: 40rpx;
   box-sizing: border-box;
 }
@@ -11,7 +11,7 @@
 /* ===== 顶部 Tab ===== */
 .tabs {
   display: flex;
-  background: #ffffff;
+  background: var(--card);
   border-bottom: 2rpx solid #ececec;
 }
 
@@ -19,13 +19,13 @@
   flex: 1;
   text-align: center;
   padding: 26rpx 0;
-  font-size: 30rpx;
-  color: #666666;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text-2);
   position: relative;
 }
 
 .tab.on {
-  color: #4A90D9;
+  color: var(--brand);
   font-weight: bold;
 }
 
@@ -38,7 +38,7 @@
   width: 90rpx;
   height: 6rpx;
   border-radius: 3rpx;
-  background: #4A90D9;
+  background: var(--brand);
 }
 
 /* ===== 我的排名卡 ===== */
@@ -47,13 +47,13 @@
   align-items: center;
   margin: 24rpx 30rpx 0;
   padding: 26rpx 30rpx;
-  background: #4A90D9;
+  background: var(--brand);
   border-radius: 16rpx;
 }
 
 .me-card.empty-card {
   justify-content: center;
-  background: #eef3f8;
+  background: var(--brand-weak);
 }
 
 .me-rank {
@@ -62,9 +62,9 @@
   line-height: 64rpx;
   text-align: center;
   border-radius: 50%;
-  background: #ffffff;
-  color: #4A90D9;
-  font-size: 28rpx;
+  background: var(--card);
+  color: var(--brand);
+  font-size: calc(28rpx * var(--fs));
   font-weight: bold;
   flex-shrink: 0;
 }
@@ -82,13 +82,13 @@
 }
 
 .me-name {
-  font-size: 30rpx;
-  color: #ffffff;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--on-brand);
   font-weight: bold;
 }
 
 .me-sub {
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   color: rgba(255, 255, 255, 0.8);
   margin-top: 8rpx;
 }
@@ -110,7 +110,7 @@
 }
 
 .me-unit {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: rgba(255, 255, 255, 0.8);
   margin-left: 6rpx;
 }
@@ -123,7 +123,7 @@
 .rank-item {
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 16rpx;
   padding: 22rpx 28rpx;
   margin-bottom: 18rpx;
@@ -152,9 +152,9 @@
   line-height: 52rpx;
   text-align: center;
   border-radius: 50%;
-  background: #eef3f8;
+  background: var(--brand-weak);
   color: #7a8b9c;
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--fs));
   font-weight: bold;
   flex-shrink: 0;
 }
@@ -168,7 +168,7 @@
   height: 76rpx;
   border-radius: 50%;
   margin-left: 22rpx;
-  background: #eef3f8;
+  background: var(--brand-weak);
   flex-shrink: 0;
 }
 
@@ -177,8 +177,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
-  color: #4A90D9;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
 }
 
@@ -191,8 +191,8 @@
 }
 
 .rank-name {
-  font-size: 30rpx;
-  color: #333333;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text);
   font-weight: bold;
   overflow: hidden;
   white-space: nowrap;
@@ -200,8 +200,8 @@
 }
 
 .rank-sub {
-  font-size: 23rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-top: 8rpx;
 }
 
@@ -213,21 +213,21 @@
 }
 
 .rank-points {
-  font-size: 38rpx;
-  color: #4A90D9;
+  font-size: calc(38rpx * var(--fs));
+  color: var(--brand);
   font-weight: bold;
 }
 
 .rank-unit {
-  font-size: 22rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-left: 6rpx;
 }
 
 .list-note {
   text-align: center;
-  font-size: 23rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   padding: 10rpx 0 20rpx;
 }
 
@@ -244,9 +244,9 @@
   width: 300rpx;
   height: 80rpx;
   line-height: 80rpx;
-  font-size: 28rpx;
-  color: #ffffff;
-  background: #4A90D9;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--on-brand);
+  background: var(--brand);
   border-radius: 40rpx;
 }
 
@@ -260,16 +260,16 @@
 }
 
 .loading-text {
-  font-size: 26rpx;
-  color: #999999;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-3);
 }
 
 /* ===== 积分规则入口 ===== */
 .rules-link {
   margin-top: 30rpx;
   text-align: center;
-  font-size: 26rpx;
-  color: #4A90D9;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
   text-decoration: underline;
 }
 
@@ -291,7 +291,7 @@
   width: 620rpx;
   max-height: 70vh;
   overflow-y: auto;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 46rpx 40rpx 40rpx;
   display: flex;
@@ -300,15 +300,15 @@
 }
 
 .pop-title {
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
-  color: #333333;
+  color: var(--text);
   text-align: center;
 }
 
 .pop-sub {
-  font-size: 24rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   text-align: center;
   margin-top: 10rpx;
 }
@@ -318,18 +318,18 @@
   justify-content: space-between;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 2rpx solid #f0f0f0;
+  border-bottom: 2rpx solid var(--line);
 }
 
 .pop-label {
-  font-size: 26rpx;
-  color: #666666;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-2);
   flex: 1;
   min-width: 0;
 }
 
 .pop-value {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--fs));
   color: #2fae63;
   font-weight: bold;
   margin-left: 24rpx;
@@ -337,13 +337,13 @@
 }
 
 .pop-value.total {
-  color: #4A90D9;
-  font-size: 34rpx;
+  color: var(--brand);
+  font-size: calc(34rpx * var(--fs));
 }
 
 .rule-line {
-  font-size: 26rpx;
-  color: #666666;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-2);
   line-height: 1.7;
   margin-top: 14rpx;
 }
@@ -353,9 +353,9 @@
   width: 100%;
   height: 84rpx;
   line-height: 84rpx;
-  font-size: 30rpx;
-  color: #ffffff;
-  background: #4A90D9;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--on-brand);
+  background: var(--brand);
   border-radius: 42rpx;
 }
 
@@ -451,33 +451,33 @@
 }
 
 /* ===== 字体大小（跟随全局设置）===== */
-.page.font-lg .tab { font-size: 33rpx; }
+.page.font-lg .tab { font-size: calc(32rpx * var(--fs)); }
 .page.font-lg .rank-name,
-.page.font-lg .me-name { font-size: 33rpx; }
+.page.font-lg .me-name { font-size: calc(32rpx * var(--fs)); }
 .page.font-lg .rank-sub,
 .page.font-lg .me-sub,
 .page.font-lg .pop-label,
-.page.font-lg .pop-sub { font-size: 26rpx; }
-.page.font-lg .rank-points { font-size: 41rpx; }
-.page.font-lg .me-points { font-size: 47rpx; }
-.page.font-lg .pop-value { font-size: 31rpx; }
+.page.font-lg .pop-sub { font-size: calc(26rpx * var(--fs)); }
+.page.font-lg .rank-points { font-size: calc(40rpx * var(--fs)); }
+.page.font-lg .me-points { font-size: 48rpx; }
+.page.font-lg .pop-value { font-size: calc(30rpx * var(--fs)); }
 .page.font-lg .rule-line,
 .page.font-lg .loading-text,
-.page.font-lg .rules-link { font-size: 29rpx; }
+.page.font-lg .rules-link { font-size: calc(28rpx * var(--fs)); }
 
-.page.font-xl .tab { font-size: 36rpx; }
+.page.font-xl .tab { font-size: calc(36rpx * var(--fs)); }
 .page.font-xl .rank-name,
-.page.font-xl .me-name { font-size: 36rpx; }
+.page.font-xl .me-name { font-size: calc(36rpx * var(--fs)); }
 .page.font-xl .rank-sub,
 .page.font-xl .me-sub,
 .page.font-xl .pop-label,
-.page.font-xl .pop-sub { font-size: 29rpx; }
+.page.font-xl .pop-sub { font-size: calc(28rpx * var(--fs)); }
 .page.font-xl .rank-points { font-size: 44rpx; }
-.page.font-xl .me-points { font-size: 50rpx; }
-.page.font-xl .pop-value { font-size: 34rpx; }
+.page.font-xl .me-points { font-size: 48rpx; }
+.page.font-xl .pop-value { font-size: calc(34rpx * var(--fs)); }
 .page.font-xl .rule-line,
 .page.font-xl .loading-text,
-.page.font-xl .rules-link { font-size: 32rpx; }
+.page.font-xl .rules-link { font-size: calc(32rpx * var(--fs)); }
 
 /* 时间范围筛选 */
 .period-bar {
@@ -487,14 +487,14 @@
   padding: 16rpx 0 8rpx;
 }
 .period-item {
-  font-size: 24rpx;
-  color: #888;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   padding: 8rpx 28rpx;
   border-radius: 24rpx;
   background: #f0f2f5;
 }
 .period-item.on {
-  color: #fff;
-  background: #4A90D9;
+  color: var(--on-brand);
+  background: var(--brand);
   font-weight: 500;
 }

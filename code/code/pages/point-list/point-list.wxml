@@ -5,7 +5,7 @@
   <view class="head">
     <text class="head-total">{{totalText}}</text>
     <text class="head-hint" wx:if="{{locating}}">{{lang.pointList.locating}}</text>
-    <view class="head-hint" wx:elif="{{!hasLocation}}" bindtap="onRetryLocate">
+    <view class="head-hint" wx:elif="{{!hasLocation}}" bindtap="onRetryLocate" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <text class="head-hint-text">{{lang.pointList.locFail}}</text>
       <text class="head-retry">{{lang.pointList.retryLoc}}</text>
     </view>
@@ -28,7 +28,7 @@
     <view class="section" wx:for="{{sections}}" wx:for-item="sec" wx:for-index="si" wx:key="key">
       <text class="section-title">{{sec.title}}</text>
       <view class="card" wx:for="{{sec.items}}" wx:key="_id"
-            bindtap="onPointTap" data-group="{{sec.key}}" data-index="{{index}}">
+            bindtap="onPointTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-group="{{sec.key}}" data-index="{{index}}">
         <view class="card-main">
           <view class="card-title-row">
             <text class="card-name">{{item.name}}</text>
@@ -39,8 +39,8 @@
         <view class="card-side">
           <text class="card-dist">{{item.distText}}</text>
           <!-- catchtap：导航是卡片内的独立操作，不能连带触发"回首页选中" -->
-          <text class="card-nav" catchtap="onNavigateTap"
-                data-group="{{sec.key}}" data-index="{{index}}">{{lang.index.navigate}}</text>
+          <view class="card-nav" catchtap="onNavigateTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100"
+                data-group="{{sec.key}}" data-index="{{index}}">{{lang.index.navigate}}</view>
         </view>
       </view>
     </view>
@@ -48,7 +48,7 @@
   </block>
 
   <!-- F-18 UI：创建打卡点入口（从首页功能键移入本页，底部悬浮） -->
-  <view class="create-bar" bindtap="goCreatePoint">
+  <view class="create-bar" bindtap="goCreatePoint" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
     <text class="create-icon">＋</text>
     <text class="create-text">{{lang.pointList.createPoint}}</text>
   </view>

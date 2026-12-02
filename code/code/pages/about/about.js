@@ -34,6 +34,7 @@ Page({
   },
 
   onShow: function () {
+    getApp().applyNavBar()
     const lang = this.syncGlobalSettings()
     wx.setNavigationBarTitle({ title: lang.about.navTitle })
     this.renderTeam()

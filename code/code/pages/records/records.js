@@ -28,6 +28,7 @@ Page({
 
   // 页面显示：同步全局设置（深色模式 / 字体大小 / 语言）
   onShow: function () {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     this.setData({
       dark: app.globalData.darkMode,

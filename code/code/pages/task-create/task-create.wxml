@@ -15,7 +15,7 @@
   <view class="form-card">
     <view class="form-label">{{lang.taskCreate.labelPoint}}<text class="required">*</text></view>
     <view class="point-item {{pointIndex == index ? 'on' : ''}}" wx:for="{{points}}" wx:key="_id"
-          bindtap="onPointTap" data-index="{{index}}">
+          bindtap="onPointTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
       <view class="point-main">
         <text class="point-name">{{item.name}}</text>
         <text class="point-spell">{{lang.taskCreate.spellPrefix}}{{item.spell}}</text>
@@ -30,11 +30,11 @@
     <view class="form-label">{{lang.taskCreate.labelDuration}}</view>
     <view class="duration-row">
       <view class="duration-option {{durationIndex == index ? 'on' : ''}}" wx:for="{{durations}}"
-            wx:key="*this" bindtap="onDurationTap" data-index="{{index}}">{{item}}</view>
+            wx:key="*this" bindtap="onDurationTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">{{item}}</view>
     </view>
   </view>
 
-  <button class="submit-btn" bindtap="onSubmit" disabled="{{submitting}}">{{lang.taskCreate.submit}}</button>
+  <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="submit-btn" bindtap="onSubmit" disabled="{{submitting}}">{{lang.taskCreate.submit}}</button>
 
   <!-- 发布成功：大字显示任务码 -->
   <view class="mask" wx:if="{{showCode}}">
@@ -42,8 +42,8 @@
       <view class="pop-title">{{lang.taskCreate.success}}</view>
       <view class="pop-sub">{{lang.taskCreate.successSub}}</view>
       <view class="code-big">{{inviteCode}}</view>
-      <button class="code-copy" bindtap="copyCode">{{lang.taskCreate.copyCode}}</button>
-      <view class="code-close" bindtap="closeCode">{{lang.taskCreate.backToList}}</view>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="code-copy" bindtap="copyCode">{{lang.taskCreate.copyCode}}</button>
+      <view class="code-close" bindtap="closeCode" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.taskCreate.backToList}}</view>
     </view>
   </view>
 

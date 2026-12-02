@@ -13,6 +13,7 @@ Page({
 
   // 每次显示同步最新设置（设置即时生效）
   onShow: function () {
+    getApp().applyNavBar()
     this.applyLang()
     this.getCacheSize()
   },

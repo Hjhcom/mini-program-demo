@@ -131,6 +131,7 @@ Page({
 
   // 页面显示时同步登录态与全局设置（登录/退出后回来会变化）
   onShow: function () {
+    getApp().applyNavBar()
     // 同步地图语言
     const app = getApp()
     this.setData({ mapLang: app.globalData.language === 'en' ? 'en' : 'zh' })
@@ -152,8 +153,11 @@ Page({
       this.setData({ pendingTask: null, taskBarDesc: '' })
     }
 
-    // F-22：已登录且未看过实操引导、当前无 swiper 欢迎引导 → 显示锚点引导
-    if (user && !this.data.showGuide && this.data.guideStep === 0 && !this._stepGuideShown()) {
+    // F-22：已登录且未看过实操引导、当前无其他浮层 → 显示锚点引导
+    // C 包：原来只排除了 showGuide，冷启动时欢迎屏还没关就叠上了锚点引导，
+    // 锚点又是按屏幕绝对坐标写死的，等于对着欢迎屏画框。这里把在途浮层全排掉。
+    if (user && !this.data.showWelcome && !this.data.showRouteMask &&
+        !this.data.showGuide && this.data.guideStep === 0 && !this._stepGuideShown()) {
       this.setData({ guideStep: 1 })
     }
 
@@ -269,6 +273,9 @@ Page({
         tip: i18n.format(this.data.lang.index.tipWelcome, { name: user.nickname })
       })
       console.log('登录成功', user)
+      // 冷启动点分享卡片进来时，onShow 那一刻还没有登录态（码被留在了 storage），
+      // 静默登录成功后必须补一次绑定，否则邀请码会一直躺着没人消费。
+      app.bindPendingInvite()
     }).catch(err => {
       console.error('登录失败：', err)
       this.setData({ tip: this.data.lang.index.errLogin })
@@ -986,7 +993,9 @@ Page({
         const errMap = {
           no_location: lang.index.checkinNoLocation,
           too_far: lang.index.checkinTooFar,
-          duplicate_today: lang.index.checkinTodayDone
+          duplicate_today: lang.index.checkinTodayDone,
+          // F-24：讯飞超时 / 断连专用文案（切英文不露服务端中文 msg）
+          recognize_failed: lang.index.checkinRecognizeFailed
         }
         const msg = errMap[r.errCode] || r.msg || lang.index.failTitleGeneric
         this.setData({ tip: '⚠️ ' + msg })

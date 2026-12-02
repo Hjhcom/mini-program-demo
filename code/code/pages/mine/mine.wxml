@@ -21,8 +21,9 @@
   <!-- 已登录：用户卡片 -->
   <view class="user-card" wx:else>
     <text class="card-watermark">1940</text>
-    <view class="avatar" wx:if="{{user.avatarUrl}}">
-      <image class="avatar-img" src="{{avatarDisplay}}" mode="aspectFill" bindtap="onAvatarTap" />
+    <!-- image 不支持 hover-class，点击态挂到包裹层 -->
+    <view class="avatar" wx:if="{{user.avatarUrl}}" bindtap="onAvatarTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+      <image class="avatar-img" src="{{avatarDisplay}}" mode="aspectFill" />
     </view>
     <view class="avatar" wx:else>{{avatarText}}</view>
     <view class="user-info">
@@ -30,15 +31,15 @@
       <text class="status">{{ user.source == 'guest' ? lang.mine.guestHint : lang.mine.loggedIn }}</text>
     </view>
     <!-- 资料不全：提供完善入口 -->
-    <button class="profile-btn" wx:if="{{needProfile}}" bindtap="goProfile">{{lang.mine.profileBtn}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="profile-btn" wx:if="{{needProfile}}" bindtap="goProfile">{{lang.mine.profileBtn}}</button>
   </view>
 
   <!-- 我的邀请码（仅云端用户；游客本地身份无邀请码） -->
   <view class="invite-card" wx:if="{{user && user.source != 'guest'}}">
     <text class="invite-label">{{lang.mine.myInvite}}</text>
     <text class="invite-code">{{user.inviteCode || '——'}}</text>
-    <button class="invite-btn copy" bindtap="copyInvite">{{lang.mine.copy}}</button>
-    <button class="invite-btn share" open-type="share">{{lang.mine.inviteFriend}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="invite-btn copy" bindtap="copyInvite">{{lang.mine.copy}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="invite-btn share" open-type="share">{{lang.mine.inviteFriend}}</button>
   </view>
 
   <!-- 打卡热力图 -->
@@ -58,45 +59,54 @@
     </view>
   </view>
 
-  <!-- 功能列表 -->
+  <!-- 功能列表：按用途分三组 -->
+  <view class="group-title">{{lang.mine.groupMine}}</view>
   <view class="cell-group">
-    <view class="cell cell-dash" bindtap="onItemTap" data-type="dashboard">
-      <text class="cell-label">📊 {{lang.mine.dashboard}}</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="onItemTap" data-type="records">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="records">
       <text class="cell-label">{{lang.mine.records}}</text>
       <text class="cell-arrow">›</text>
     </view>
-    <view class="cell" bindtap="onItemTap" data-type="task">
-      <text class="cell-label">{{lang.mine.task}}</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="onItemTap" data-type="pointCreate">
-      <text class="cell-label">{{lang.mine.pointCreate}}</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="onItemTap" data-type="pk">
-      <text class="cell-label">{{lang.mine.pk}}</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="onItemTap" data-type="ranking">
-      <text class="cell-label">{{lang.mine.ranking}}</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="onItemTap" data-type="badges">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="badges">
       <text class="cell-label">{{lang.mine.badges}}</text>
       <text class="cell-arrow">›</text>
     </view>
-    <view class="cell" bindtap="onItemTap" data-type="settings">
-      <text class="cell-label">{{lang.mine.settings}}</text>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="task">
+      <text class="cell-label">{{lang.mine.task}}</text>
       <text class="cell-arrow">›</text>
     </view>
-    <view class="cell" bindtap="onItemTap" data-type="notify">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="dashboard">
+      <text class="cell-label">{{lang.mine.dashboard}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="group-title">{{lang.mine.groupDiscover}}</view>
+  <view class="cell-group">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="ranking">
+      <text class="cell-label">{{lang.mine.ranking}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="pk">
+      <text class="cell-label">{{lang.mine.pk}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="pointCreate">
+      <text class="cell-label">{{lang.mine.pointCreate}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="group-title">{{lang.mine.groupSettings}}</view>
+  <view class="cell-group">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="notify">
       <text class="cell-label">{{lang.mine.notify}}</text>
       <text class="cell-arrow">›</text>
     </view>
-    <view class="cell" bindtap="onItemTap" data-type="about">
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="settings">
+      <text class="cell-label">{{lang.mine.settings}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="about">
       <text class="cell-label">{{lang.mine.about}}</text>
       <text class="cell-arrow">›</text>
     </view>
@@ -104,12 +114,12 @@
 
   <!-- 未登录：登录按钮（页面下方） -->
   <view class="login-section" wx:if="{{!user}}">
-    <button class="login-btn" bindtap="goLogin">{{lang.mine.loginBtn}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="login-btn" bindtap="goLogin">{{lang.mine.loginBtn}}</button>
   </view>
 
   <!-- 退出登录（仅登录后显示） -->
   <view class="logout-wrap" wx:if="{{user}}">
-    <button class="logout" bindtap="onLogout">{{lang.mine.logout}}</button>
+    <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="logout" bindtap="onLogout">{{lang.mine.logout}}</button>
   </view>
   </view>
 

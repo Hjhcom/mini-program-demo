@@ -30,6 +30,7 @@ Page({
   },
 
   onShow: function () {
+    getApp().applyNavBar()
     this.syncUser()
     const isEn = app.globalData.language === 'en'
     const lang = isEn ? i18n.en : i18n.zh

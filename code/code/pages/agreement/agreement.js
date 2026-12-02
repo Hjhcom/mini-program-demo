@@ -21,6 +21,7 @@ Page({
 
   // 页面显示：同步全局设置 + 刷新文档标题（语言可能已切换）
   onShow: function () {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     this.setData({
       dark: app.globalData.darkMode,

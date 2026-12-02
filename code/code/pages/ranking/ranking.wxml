@@ -3,21 +3,21 @@
 
   <!-- 顶部 Tab -->
   <view class="tabs">
-    <view class="tab {{tab == 'user' ? 'on' : ''}}" bindtap="onTab" data-tab="user">{{lang.ranking.tabUser}}</view>
-    <view class="tab {{tab == 'point' ? 'on' : ''}}" bindtap="onTab" data-tab="point">{{lang.ranking.tabPoint}}</view>
+    <view class="tab {{tab == 'user' ? 'on' : ''}}" bindtap="onTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-tab="user">{{lang.ranking.tabUser}}</view>
+    <view class="tab {{tab == 'point' ? 'on' : ''}}" bindtap="onTab" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-tab="point">{{lang.ranking.tabPoint}}</view>
   </view>
 
   <!-- 时间范围筛选 -->
   <view class="period-bar">
-    <view class="period-item {{period == 'week' ? 'on' : ''}}" bindtap="onPeriod" data-period="week">{{lang.ranking.periodWeek}}</view>
-    <view class="period-item {{period == 'month' ? 'on' : ''}}" bindtap="onPeriod" data-period="month">{{lang.ranking.periodMonth}}</view>
-    <view class="period-item {{period == 'all' ? 'on' : ''}}" bindtap="onPeriod" data-period="all">{{lang.ranking.periodAll}}</view>
+    <view class="period-item {{period == 'week' ? 'on' : ''}}" bindtap="onPeriod" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-period="week">{{lang.ranking.periodWeek}}</view>
+    <view class="period-item {{period == 'month' ? 'on' : ''}}" bindtap="onPeriod" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-period="month">{{lang.ranking.periodMonth}}</view>
+    <view class="period-item {{period == 'all' ? 'on' : ''}}" bindtap="onPeriod" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-period="all">{{lang.ranking.periodAll}}</view>
   </view>
 
   <!-- ===== 玩家榜 ===== -->
   <block wx:if="{{tab == 'user'}}">
     <!-- 我的排名 -->
-    <view class="me-card" wx:if="{{me}}" bindtap="onMeTap">
+    <view class="me-card" wx:if="{{me}}" bindtap="onMeTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <view class="me-rank {{me.rankClass}}">{{me.rank}}</view>
       <view class="me-main">
         <text class="me-name">{{me.nickname}}{{lang.ranking.meTag}}</text>
@@ -37,7 +37,7 @@
     <view class="list" wx:if="{{list.length > 0}}">
       <view class="rank-item anim {{item.isMe ? 'is-me' : ''}}" wx:for="{{list}}" wx:key="rank"
             style="animation-delay: {{index * 60}}ms"
-            bindtap="onItemTap" data-index="{{index}}">
+            bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">
         <view class="rank-badge {{item.rankClass}}">{{item.rankMedal || item.rank}}</view>
         <image class="rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}" />
         <view class="rank-avatar rank-ph" wx:else>{{item.initial}}</view>
@@ -56,7 +56,7 @@
     <!-- 空状态 -->
     <view class="empty" wx:elif="{{!loading}}">
       <text class="empty-text">{{lang.ranking.emptyUser}}</text>
-      <button class="empty-btn" bindtap="goHome">{{lang.ranking.goHome}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" bindtap="goHome">{{lang.ranking.goHome}}</button>
     </view>
   </block>
 
@@ -79,7 +79,7 @@
 
     <view class="empty" wx:elif="{{!loading}}">
       <text class="empty-text">{{lang.ranking.emptyPoint}}</text>
-      <button class="empty-btn" bindtap="goHome">{{lang.ranking.goHome}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="empty-btn" bindtap="goHome">{{lang.ranking.goHome}}</button>
     </view>
   </block>
 
@@ -89,7 +89,7 @@
   </view>
 
   <!-- 底部：积分规则入口 -->
-  <view class="rules-link" bindtap="onRulesTap">{{lang.ranking.rulesBtn}}</view>
+  <view class="rules-link" bindtap="onRulesTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.ranking.rulesBtn}}</view>
 
   <!-- 积分明细弹窗 -->
   <view class="mask" wx:if="{{showDetail}}">
@@ -100,7 +100,7 @@
         <text class="pop-label">{{item.label}}</text>
         <text class="pop-value {{item.total ? 'total' : ''}}">{{item.value}}</text>
       </view>
-      <button class="pop-btn" bindtap="closeDetail">{{lang.ranking.close}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="pop-btn" bindtap="closeDetail">{{lang.ranking.close}}</button>
     </view>
   </view>
 
@@ -109,7 +109,7 @@
     <view class="pop">
       <view class="pop-title">{{lang.ranking.rulesTitle}}</view>
       <view class="rule-line" wx:for="{{rulesRows}}" wx:key="*this">· {{item}}</view>
-      <button class="pop-btn" bindtap="closeRules">{{lang.ranking.close}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="pop-btn" bindtap="closeRules">{{lang.ranking.close}}</button>
     </view>
   </view>
 

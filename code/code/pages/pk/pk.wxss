@@ -1,15 +1,15 @@
 /* 好友打卡PK页样式（风格与我的页一致：主色 #4A90D9） */
 .page {
   min-height: 100vh;
-  background: #f5f6f7;
+  background: var(--bg);
 }
 
 /* 邀请入口 */
 .invite-banner {
   margin: 24rpx;
   padding: 30rpx;
-  background: #4A90D9;
-  border-radius: 12rpx;
+  background: var(--brand);
+  border-radius: 16rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,14 +20,14 @@
 }
 
 .banner-title {
-  color: #ffffff;
-  font-size: 32rpx;
+  color: var(--on-brand);
+  font-size: calc(32rpx * var(--fs));
   font-weight: bold;
 }
 
 .banner-sub {
   color: rgba(255, 255, 255, 0.75);
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--fs));
   margin-top: 8rpx;
 }
 
@@ -36,14 +36,38 @@
   padding: 0 28rpx;
   height: 64rpx;
   line-height: 64rpx;
-  font-size: 26rpx;
-  background: #ffffff;
-  color: #4A90D9;
+  font-size: calc(26rpx * var(--fs));
+  background: var(--card);
+  color: var(--brand);
   border-radius: 32rpx;
 }
 
 .banner-btn::after {
   border: none;
+}
+
+/* 输入邀请码入口：做成一条窄卡片，挂在邀请 banner 下面，
+   比在 banner 里塞第二个按钮更宽松（小屏不会把标题挤成两行） */
+.code-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8rpx 24rpx 24rpx;
+  padding: 24rpx 30rpx;
+  background: var(--card);
+  border-radius: 16rpx;
+}
+
+.code-entry-text {
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-2);
+}
+
+.code-entry-arrow {
+  font-size: calc(32rpx * var(--fs));
+  line-height: 1;
+  color: var(--text-3);
+  margin-left: 16rpx;
 }
 
 /* 好友列表 */
@@ -52,8 +76,8 @@
   align-items: center;
   margin: 0 24rpx 24rpx;
   padding: 28rpx 30rpx;
-  background: #ffffff;
-  border-radius: 12rpx;
+  background: var(--card);
+  border-radius: 16rpx;
 }
 
 .friend-avatar {
@@ -62,9 +86,9 @@
   line-height: 88rpx;
   text-align: center;
   border-radius: 50%;
-  background: #4A90D9;
-  color: #ffffff;
-  font-size: 36rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(36rpx * var(--fs));
   font-weight: bold;
   margin-right: 24rpx;
   overflow: hidden;
@@ -75,14 +99,14 @@
 }
 
 .friend-name {
-  font-size: 30rpx;
-  color: #333333;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text);
   font-weight: bold;
 }
 
 .friend-stats {
-  font-size: 24rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
   margin-top: 6rpx;
 }
 
@@ -94,24 +118,24 @@
 }
 
 .friend-link {
-  font-size: 22rpx;
-  color: #4A90D9;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--brand);
   padding: 6rpx 16rpx;
   border: 1rpx solid #4A90D9;
-  border-radius: 20rpx;
+  border-radius: 24rpx;
 }
 
 .friend-remove {
-  font-size: 22rpx;
+  font-size: calc(24rpx * var(--fs));
   color: #e64340;
   padding: 6rpx 16rpx;
   border: 1rpx solid #f0c0c0;
-  border-radius: 20rpx;
+  border-radius: 24rpx;
 }
 
 .friend-arrow {
-  font-size: 26rpx;
-  color: #4A90D9;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--brand);
 }
 
 /* 空态 */
@@ -121,8 +145,8 @@
 }
 
 .empty-text {
-  color: #999999;
-  font-size: 28rpx;
+  color: var(--text-3);
+  font-size: calc(28rpx * var(--fs));
 }
 
 /* PK 弹窗 */
@@ -141,16 +165,16 @@
 
 .pk-pop {
   width: 80%;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 16rpx;
   padding: 40rpx;
 }
 
 .pk-title {
   text-align: center;
-  font-size: 34rpx;
+  font-size: calc(34rpx * var(--fs));
   font-weight: bold;
-  color: #4A90D9;
+  color: var(--brand);
   margin-bottom: 30rpx;
 }
 
@@ -173,64 +197,64 @@
   line-height: 100rpx;
   text-align: center;
   border-radius: 50%;
-  background: #4A90D9;
-  color: #ffffff;
-  font-size: 40rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(40rpx * var(--fs));
   font-weight: bold;
 }
 
 .vs-name {
   margin-top: 12rpx;
-  font-size: 26rpx;
-  color: #333333;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text);
 }
 
 .vs-num {
   margin-top: 8rpx;
   font-size: 48rpx;
   font-weight: bold;
-  color: #4A90D9;
+  color: var(--brand);
 }
 
 .vs-label {
-  font-size: 22rpx;
-  color: #999999;
+  font-size: calc(24rpx * var(--fs));
+  color: var(--text-3);
 }
 
 .vs-mid {
   width: 140rpx;
   text-align: center;
-  font-size: 40rpx;
+  font-size: calc(40rpx * var(--fs));
   font-weight: bold;
-  color: #999999;
+  color: var(--text-3);
 }
 
 .pk-result {
   margin: 24rpx 0;
   text-align: center;
-  font-size: 28rpx;
-  color: #333333;
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text);
 }
 
 .pk-detail {
-  background: #f5f6f7;
-  border-radius: 12rpx;
+  background: var(--bg);
+  border-radius: 16rpx;
   padding: 20rpx 30rpx;
 }
 
 .pk-row {
   display: flex;
   justify-content: space-between;
-  font-size: 26rpx;
-  color: #666666;
+  font-size: calc(26rpx * var(--fs));
+  color: var(--text-2);
   padding: 10rpx 0;
 }
 
 .pk-close {
   margin-top: 30rpx;
-  background: #4A90D9;
-  color: #ffffff;
-  font-size: 30rpx;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: calc(30rpx * var(--fs));
   border-radius: 40rpx;
 }
 

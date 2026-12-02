@@ -4,7 +4,7 @@
   <!-- 账号 -->
   <view class="group-title">{{lang.settings.account}}</view>
   <view class="cell-group">
-    <view class="cell" bindtap="onGoProfile">
+    <view class="cell" bindtap="onGoProfile" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <text class="cell-label">{{lang.settings.profile}}</text>
       <text class="cell-arrow">›</text>
     </view>
@@ -21,8 +21,8 @@
       <text class="cell-label">{{lang.settings.language}}</text>
     </view>
     <view class="lang-options">
-      <view class="lang-option {{language == 'zh' ? 'active' : ''}}" bindtap="onLanguageSelect" data-lang="zh">{{lang.settings.zh}}</view>
-      <view class="lang-option {{language == 'en' ? 'active' : ''}}" bindtap="onLanguageSelect" data-lang="en">{{lang.settings.en}}</view>
+      <view class="lang-option {{language == 'zh' ? 'active' : ''}}" bindtap="onLanguageSelect" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-lang="zh">{{lang.settings.zh}}</view>
+      <view class="lang-option {{language == 'en' ? 'active' : ''}}" bindtap="onLanguageSelect" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-lang="en">{{lang.settings.en}}</view>
     </view>
   </view>
 
@@ -33,16 +33,16 @@
       <text class="cell-label">{{lang.settings.fontSize}}</text>
     </view>
     <view class="font-options">
-      <view class="font-option {{fontScale == 'md' ? 'active' : ''}}" bindtap="onFontSelect" data-font="md">{{lang.settings.fontMd}}</view>
-      <view class="font-option {{fontScale == 'lg' ? 'active' : ''}}" bindtap="onFontSelect" data-font="lg">{{lang.settings.fontLg}}</view>
-      <view class="font-option {{fontScale == 'xl' ? 'active' : ''}}" bindtap="onFontSelect" data-font="xl">{{lang.settings.fontXl}}</view>
+      <view class="font-option {{fontScale == 'md' ? 'active' : ''}}" bindtap="onFontSelect" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-font="md">{{lang.settings.fontMd}}</view>
+      <view class="font-option {{fontScale == 'lg' ? 'active' : ''}}" bindtap="onFontSelect" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-font="lg">{{lang.settings.fontLg}}</view>
+      <view class="font-option {{fontScale == 'xl' ? 'active' : ''}}" bindtap="onFontSelect" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-font="xl">{{lang.settings.fontXl}}</view>
     </view>
   </view>
 
   <!-- 存储 -->
   <view class="group-title">{{lang.settings.storage}}</view>
   <view class="cell-group">
-    <view class="cell" bindtap="onClearCache">
+    <view class="cell" bindtap="onClearCache" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <text class="cell-label">{{lang.settings.clearCache}}</text>
       <view class="cell-right">
         <text class="cache-size">{{cacheSize}}</text>

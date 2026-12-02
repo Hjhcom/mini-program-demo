@@ -43,6 +43,7 @@ Page({
 
   // 每次显示都刷新：从首页打完卡回来，streak 与新徽章要立刻反映出来
   onShow: function () {
+    getApp().applyNavBar()
     const lang = this.syncGlobalSettings()
     wx.setNavigationBarTitle({ title: lang.badges.navTitle })
     this.load()

@@ -9,16 +9,16 @@
   <view class="photo-section">
     <view class="photo-preview" wx:if="{{photoPath}}">
       <image class="photo-img" src="{{photoPath}}" mode="aspectFill" />
-      <view class="photo-remove" bindtap="onRemovePhoto">✕</view>
+      <view class="photo-remove" bindtap="onRemovePhoto" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
     </view>
-    <view class="photo-add" wx:else bindtap="onChoosePhoto">
+    <view class="photo-add" wx:else bindtap="onChoosePhoto" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
       <text class="photo-add-icon">+</text>
       <text class="photo-add-text">{{lang.feedPublish.addPhoto}}</text>
     </view>
   </view>
 
   <!-- 发布按钮 -->
-  <button class="publish-btn" loading="{{publishing}}" disabled="{{publishing}}" bindtap="onPublish">
+  <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="publish-btn" loading="{{publishing}}" disabled="{{publishing}}" bindtap="onPublish">
     {{publishing ? lang.feedPublish.publishing : lang.feedPublish.publish}}
   </button>
 </view>

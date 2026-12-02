@@ -37,6 +37,7 @@ Page({
 
   // 每次显示都同步全局设置并刷新列表（从发布页返回时能看到新任务）
   onShow: function () {
+    getApp().applyNavBar()
     const lang = this.getLang()
     this.setData({
       loggedIn: !!app.globalData.userInfo,

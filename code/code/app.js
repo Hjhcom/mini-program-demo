@@ -32,6 +32,11 @@ App({
     this.restoreUser()
     this.restoreSettings()
   },
+
+  onShow: function () {
+    // 从后台回前台时补一次 tabBar 配色（系统可能已重置）
+    this.applyTabBar()
+  },
   // 从本地缓存恢复登录态
   restoreUser: function () {
     try {
@@ -84,6 +89,34 @@ App({
     } catch (e) {
       console.error('保存深色模式失败：', e)
     }
+    // 导航栏与 tabBar 是原生组件，不吃 WXSS 变量，必须用 API 单独同步
+    this.applyNavBar()
+    this.applyTabBar()
+  },
+
+  // 同步当前页导航栏配色（页面切换会重置为该页 json 的配置，所以每个页面 onShow 都要调）
+  // 亮色沿用品牌蓝；深色用与页面底色一致的黑，避免「蓝—黑—白」三截断层
+  applyNavBar: function () {
+    if (!wx.setNavigationBarColor) return
+    const dark = !!this.globalData.darkMode
+    wx.setNavigationBarColor({
+      frontColor: '#ffffff',
+      backgroundColor: dark ? '#1c1c1e' : '#4A90D9',
+      animation: { duration: 160, timingFunc: 'easeIn' }
+    })
+  },
+
+  // 同步底部 tabBar 配色（tabBar 是全局唯一的，设一次即可，切页面不会重置）
+  applyTabBar: function () {
+    if (!wx.setTabBarStyle) return
+    const dark = !!this.globalData.darkMode
+    wx.setTabBarStyle({
+      color: dark ? '#8a8a8c' : '#999999',
+      selectedColor: dark ? '#5b9ee0' : '#4A90D9',
+      backgroundColor: dark ? '#1c1c1e' : '#ffffff',
+      borderStyle: dark ? 'white' : 'black',
+      fail: function () {} // 非 tabBar 页调用可能失败，静默忽略
+    })
   },
 
   // 设置字体大小（全局生效）
@@ -137,18 +170,32 @@ App({
   },
 
   // 处理分享卡片带来的邀请码：登录后自动与邀请人互为好友
+  // ⚠️ 顺序很重要：**先判断登录态，再决定是否清码**。
+  //    冷启动点分享卡片时，index 的 onLoad 只把码存进 storage，login() 还在异步跑，
+  //    紧接着的 onShow 调到这里必然拿不到 userInfo（restoreUser 只对老用户有值）。
+  //    若此时先 removeStorageSync，码就被吃掉 —— 登录成功后再也没有可绑的东西，
+  //    「新人点分享卡片」这条最主要路径会静默失败。所以未登录/游客一律原样留着。
   bindPendingInvite: function () {
     let invite = ''
     try {
       invite = wx.getStorageSync('pendingInvite') || ''
     } catch (e) {}
     if (!invite) return
+
+    const user = this.globalData.userInfo
+    // 未登录 / 游客：留着，登录成功后（login.js 的 onLoginSuccess 或首页静默登录）会再调一次
+    if (!user || user.source === 'guest') return
+    // 自己的邀请码：绑了也没意义，清掉避免每次 onShow 都白跑一趟
+    if (user.inviteCode === invite) {
+      try {
+        wx.removeStorageSync('pendingInvite')
+      } catch (e) {}
+      return
+    }
+    // 真正要发请求了才清码：无论成功失败都不再重复弹提示（云函数 add 本身幂等）
     try {
       wx.removeStorageSync('pendingInvite')
     } catch (e) {}
-    const user = this.globalData.userInfo
-    // 未登录 / 游客 / 自己的邀请码 → 不处理
-    if (!user || user.source === 'guest' || user.inviteCode === invite) return
 
     wx.cloud.callFunction({
       name: 'friends',

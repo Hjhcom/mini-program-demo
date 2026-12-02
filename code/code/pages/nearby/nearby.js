@@ -27,6 +27,7 @@ Page({
   },
 
   onShow() {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     const lang = isEn ? i18n.en : i18n.zh
     this.setData({

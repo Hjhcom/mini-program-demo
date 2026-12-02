@@ -6,7 +6,7 @@
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
 - TabBar：**首页 · 动态 · 消息 · 我的**
-- 23 个页面 · 32 个云函数 · 12 张云数据库集合 · 中英双语 654 条文案
+- 23 个页面 · 32 个云函数 · 12 张云数据库集合 · 中英双语 672 条文案
 
 ---
 
@@ -17,7 +17,7 @@
 | **声控打卡** | 录音上传 → 讯飞语音听写 → 与点位咒语做归一化相似度比对（编辑距离 ≥ 0.8，或互为包含且较短一方 ≥ 2 字）→ 写打卡记录、加分、点亮图钉 |
 | **星级评价** | 相似度 ≥0.9 三星 / ≥0.7 两星 / 其余一星，给玩家「念得好不好」的即时反馈 |
 | **隐藏咒语** | 每个点位可藏一条隐藏咒语（明文只在服务端），念对额外 +10 分（双倍），线索以 `hiddenClue` 形式给出 |
-| **防作弊（服务端）** | ① 定位必须到达点位 **300 米**内（haversine，先于讯飞调用拦截）② 同日同点位只算一次（任务打卡豁免）③ `dayKey` 按 **UTC+8** 自然日切日 |
+| **防作弊（服务端）** | ① 定位必须到达点位 **300 米**内（haversine，先于讯飞调用拦截）② 同日同点位只算一次（任务打卡豁免）③ `dayKey` 按 **UTC+8** 自然日切日 ④ 成功记录用确定性 `_id` 兜住并发/重试，不会双写双计分 |
 | **地图点亮 / 探索迷雾** | 已打卡点位金色图钉；未点亮区域覆一层「中心透明、四周渐浓」的雾，点亮进度越高雾越薄，打卡瞬间波纹扩散 + 雾散开 |
 | **剧本任务线** | 四幕校史剧情《精工之魂》按顺序推进，完成整条线路 +50 分（`route_progress` 记录进度） |
 | **任务系统** | 玩家互相指派打卡任务：完成 +20，发布被完成 +5，首页底部常驻任务提示条 |
@@ -25,7 +25,7 @@
 | **消息** | 点赞/评论/好友/回复四类通知、未读角标、一键全部已读、长按单条删除 |
 | **排行 & 徽章 & PK** | 积分榜 TOP10（连击奖励 min(n,5)×5 封顶）、成就徽章、好友 PK |
 | **数据大屏** | 小程序内置 `pages/dashboard`：今日/累计打卡、活跃玩家、点亮进度、点位热度、实时打卡流、排行榜、剧本完成率环形；30s 自动刷新。另附网页版 `dashboard/index.html`（GitHub Pages，投影/答辩备用） |
-| **体验层** | 中英双语（654 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
+| **体验层** | 中英双语（672 键，0 硬编码）、暗色模式、大字体、新手引导（功能介绍 swiper + 锚点式三步实操引导）、打卡点亮动画、校徽启动页 |
 
 ---
 
@@ -41,6 +41,8 @@
 
 后端 **32 个云函数**按功能内聚拆分，公共判定逻辑抽成 `lib/` 纯函数（不依赖 `wx-server-sdk`），因此可在本地直接单测。
 
+**视觉层用一套设计变量管主题**：`app.wxss` 在 `page` 上定义 `--brand` / `--bg` / `--card` / `--text` / `--text-2` / `--text-3` / `--line` / `--danger` / `--warn` 等 11 个变量，`.page.dark` 只重定义同一组值，页面样式全部通过 `var(--x)` 取色（共 456 处），不写死色值。字号统一为 `calc(Nrpx * var(--fs))`，`.font-lg` / `.font-xl` 只调 `--fs` 系数（1.12 / 1.25），全站正文一起放大。导航栏与 tabBar 是原生组件、不吃 WXSS，由 `app.js` 的 `applyNavBar()` / `applyTabBar()` 在切换主题与各页 `onShow` 时同步，深色下不会出现「蓝导航—黑页面—白 tabBar」的断层。新增页面只要用变量取色，深色模式自动生效。**交互反馈也统一走一个类**：134 个可点元素（75 个 view + 59 个 button）挂 `hover-class="tap-active"`，样式用透明度而非背景色（渐变按钮改底色看不见），浅色 0.7、深色 0.55；`hover-start-time` 放到 80ms，避免滑动列表时整列闪高亮。
+
 ---
 
 ## 三、系统架构
@@ -55,7 +57,7 @@ flowchart TB
     P4["pages/mine / ranking / badges / pk · 个人中心"]
     P5["pages/dashboard · 数据大屏"]
     P6["pages/route-detail / task / task-create · 剧本与任务"]
-    U["utils/ · i18n（654 键中英）· geo（距离/附近）· spell（咒语归一化）"]
+    U["utils/ · i18n（672 键中英）· geo（距离/附近）· spell（咒语归一化）"]
   end
 
   subgraph CLOUD["微信云开发 · cloud1-d2gled32od1bdcb02"]
@@ -67,7 +69,7 @@ flowchart TB
     F5["publishFeed / likeFeed / addComment / getComments / likeComment / deleteComment / getNotifications / friends · 互域"]
     F6["getDashboardData / getHeatmap · 聚合与大屏"]
     F7["login / sendCode / moderation / cleanVoice / sendDailyReminder / updateRecordPhoto / deleteRecord · 支撑域"]
-    LIB["lib/ · match（相似度）· geo+guard（防作弊）· points（积分）· badges（徽章）· validate（点位校验）· clean（清理）"]
+    LIB["lib/ · match（相似度）· geo+guard（防作弊）· points（积分）· badges（徽章）· validate（点位校验）· clean（清理）· idempotency（幂等键）· audio（讯飞音频）"]
   end
 
   subgraph EXT["外部服务"]
@@ -230,8 +232,8 @@ mini-program-demo/
 7. **跑本地校验**（仓库根，纯 node，无需 `npm install`）：
 
 ```bash
-node tools/test-all.js        # 7 个测试脚本、384 条断言
-node tools/check-i18n.js      # 中英 654 键一致性 + 硬编码扫描
+node tools/test-all.js        # 10 个测试脚本、449 条断言
+node tools/check-i18n.js      # 中英 672 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -241,7 +243,7 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 八、质量保障
 
-- **纯函数单测 384 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
+- **纯函数单测 449 条断言**：咒语判定、积分/连击、徽章、点位校验、录音清理、前端距离、防作弊边界、打卡幂等键、讯飞 WAV 剥头与分片、分享邀请码绑定时序，全部 `node` 直跑，零框架依赖，答辩现场可当场演示
 - **边界值钉死**：`299.9m 通过 / 300.1m 拒绝`、`UTC 16:30 → 北京次日` 跨日、`isFinite(null)` 缺陷（空定位不能伪装成赤道坐标）都已被测试覆盖
 - **一致性校验器**：i18n 中英键、前后端咒语归一化规则、云函数依赖路径、json 合法性，四条自动化闸门
 - **云端双保险**：前端 inRange 只是"提示"，真正的判定在云函数（前端参数可被改）

@@ -643,6 +643,228 @@ P2 最后两项。一件改云函数、一件纯前端。
 ### 部署提醒
 - `voiceCheckin` 云函数**有改动**（index.js + 新增 lib/geo.js、lib/guard.js）：需右键「上传并部署：云端安装依赖」重新部署一次，否则线上仍是旧的防作弊逻辑。
 
+## F-24 打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权（2026-11-10）
+
+### 1) 打卡写入幂等（防并发重复计分）
+- 新增 `voiceCheckin/lib/idempotency.js`：给「成功打卡」记录生成确定性 `_id`（openid + pointId + dayKey，任务打卡再拼 taskId），把「同人同点同日唯一」交给数据库主键保证；**失败记录不占键**，避免「念错一次再念对」被自己挡住。
+- `voiceCheckin/index.js` 写记录时带 `_id`；`add()` 抛主键冲突 → 二次查重确认 → 返回 `duplicate_today` 并删掉本次录音。原前置 `count()` 查重保留（省一次讯飞调用）。
+- 新增 `tools/test-idempotency.js`（27 条）：稳定性、区分度、任务豁免、脏字符收敛、冲突错误识别。
+
+### 2) 讯飞 IAT 发送规范与超时兜底
+- 新增 `voiceCheckin/lib/audio.js`：按 RIFF chunk 定位 `data` 段剥出裸 PCM（不再无脑 slice(44)）、按官方 40ms/1280B 分片、自适应超时（12~20s）。
+- `recognize()` 改为 `encoding:'raw'`、逐帧按 40ms 间隔发送、单帧时补空末帧（status=2）；统一 `finish()` 收口清理定时器与连接，补 `close` 事件兜底，保证任何异常下 Promise 都会结束。
+- 识别失败（超时 / 鉴权 / 断连）在主流程捕获 → 删录音 → 返回 `recognize_failed`；前端 errMap 加双语文案（i18n index 分区 +1 键）。
+- 新增 `tools/test-voice-audio.js`（25 条）：WAV 头剥离（含 LIST chunk）、分片字节守恒、超时上下限。
+
+### 3) 启动页微信隐私授权
+- `app.json` 显式开启 `__usePrivacyCheck__`。`splash` 页用 `wx.getPrivacySetting` 查询 `needAuthorization`，需要时弹中英双语浮层（`<button open-type="agreePrivacyAuthorization">` + `wx.openPrivacyContract`），**暂停 5 秒倒计时**等用户处理；低版本基础库自动放行。
+- i18n 新增 `privacy` 分区 6 键 + `index.checkinRecognizeFailed` → 全表 **661/661**。
+- ⚠️ **代码改不了的前提**：仍需在小程序管理后台「设置 → 服务内容声明 → 用户隐私保护指引」声明麦克风 / 位置 / 相册（用途要与代码一致）并**发布**，声明约 5 分钟后生效；未声明时对应接口会被平台直接禁用（`errno 112` / `appid privacy api banned`）。不弹自定义浮层时微信会用官方弹窗兜底。
+
+### 4) 校验结果
+- `node tools/test-all.js`：9/9 脚本、**436 条断言**全绿；`check-i18n / check-json / check-require / check-sync` 四条闸门全部通过；改动 JS 全部 `node --check` 通过。
+
+### ⚠️ 需用户在控制台操作
+- **重新部署 `voiceCheckin`**（新增 lib/idempotency.js、lib/audio.js，且 index.js 有改动），否则线上仍是旧逻辑。
+- 建议把 `voiceCheckin` 云函数**执行超时调到 30s**（录满 10s 音频约需 10s 发包）。
+- 配置并发布《用户隐私保护指引》（见第 3 节）。
+- 讯飞凭据仍硬编码在 `voiceCheckin/index.js` 且已进公开 Git 历史 —— 需轮换密钥并改用环境变量（本轮未改，避免打断现有联调）。
+
+## F-25 UI 一致性修补 A 包（2026-12-02）
+
+### 1) 设计取值收敛（纯样式，无逻辑改动）
+- **字号**：39 档 → 27 档。22/23rpx 统一提到 24rpx（小字可读性），奇数档 25/27/29/31/33/35/37/41/47/66 归整到相邻偶数档，共 123 处。
+- **圆角**：25 档 → 卡片类统一 16/24/32 三档（60 处）。**35 处胶囊按钮（半径≈高度一半）与圆形（50% / 999rpx）原样保留**；3 处复合圆角对齐到 32。
+- **阴影**：32 种 → 通用卡片 / 按钮 / 浮层各 1 档（19 处）。金色光晕、点亮波纹、高亮环、暖色系卡片阴影属特效，不参与收敛。
+- 收敛后自查：496 处 `font-size` 声明中「固定高度或行高小于字号」的溢出风险 **0 处**。
+
+### 2) 深色模式补齐
+- 新增 `login` / `feed-publish` / `notifications` / `user-profile` / `nearby` 五页的页面级 `.page.dark` 规则。此前通用类由 `app.wxss` 兜底，这次补各页特有元素（输入框、弹层、卡片、评论面板等）。
+- `nearby` / `notifications` 补 `page-bg` / `page-mask` 深色隐藏（对齐 `mine` 的既有做法），`content` 同步 `z-index: auto`。
+- `agreement` 由 `app.wxss` 的 `.doc-title` / `.doc-update` / `.section-c` 覆盖已足够；`splash`（固定渐变封面）与 `dashboard`（恒为深蓝大屏）本身不随主题切换，未加规则。
+- ⚠️ 导航栏与 tabBar 仍是固定色（`app.json` 全局 `#4A90D9` / `#ffffff`），深色下头尾两条亮色，属 B 包范围。
+
+### 3)「我的」页入口分组
+- 10 个连排入口按用途拆成三组：我的（打卡记录 / 成就徽章 / 打卡任务 / 数据大屏）、发现（积分排行榜 / 好友打卡PK / 创建打卡点）、设置（消息通知 / 设置 / 关于依声游理），新增 `.group-title` 样式。
+- 移除唯一一个孤立图标（原「数据大屏」前的 📊），消除「只有首项有图标」的视觉不一致。
+- i18n 新增 `mine.groupMine` / `groupDiscover` / `groupSettings` 三键 → 全表 **661 → 664**（zh/en 一致）。
+
+### 验证
+- `node tools/test-all.js`：9/9 脚本、436 条断言全绿。
+- `check-i18n` / `check-json` / `check-require` / `check-sync` 四条闸门全绿。
+- `mine.wxml` 标签平衡（view 38/38、button 5/5），10 个 `data-type` 与 `onItemTap` 分支一一对应。
+
+### 未做（后续 B / C 包）
+- 主题变量化（CSS 变量 + `.page.dark` 只改变量）、导航栏与 tabBar 跟随主题、字号改用 `--scale` 变量。
+- 首页底部面板重排：核心「念咒」按钮当前被埋在 `45vh` 滚动区内，小屏需滚动才能点到。
+- 全局按压反馈（`hover-class` 全项目 0 处）、emoji 图标替换、背景图 WebP 化。
+
+## F-26 设计系统 B 包：主题变量化与原生配色跟随（2026-12-02）
+
+### 1) 建立设计变量层（`app.wxss`）
+- 在 `page` 上定义 11 个变量：`--brand` / `--brand-weak` / `--on-brand` / `--bg` / `--card` / `--card-float` / `--text` / `--text-2` / `--text-3` / `--line` / `--danger` / `--warn`，加缩放系数 `--fs`。
+- `.page.dark` 只重定义同一组变量值，页面里不再需要写 `.page.dark .xxx { color: #... }`。原有按类名枚举的深色规则保留作兜底，新增组件直接吃变量。
+- 语义色单独成变量：深色下 `--danger` 由 `#d33a31` 提亮到 `#ff6b6b`、`--warn` 由 `#d4a017` 提亮到 `#e8c46a`，解决深色背景上红/金文字对比度不足。
+
+### 2) 存量样式接入变量（脚本按属性语义替换，非全文正则）
+- 共 **456 处** 硬编码色值改为 `var(--x)`：`--brand` 110、`--text-3` 69、`--on-brand` 61、`--text` 53、`--card` 49、`--bg` 31、`--text-2` 23、`--brand-weak` 16 等。
+- 替换规则按属性区分语义：`color` 里的白色映射到 `--on-brand`，`background` 里的白色映射到 `--card`；渐变、`box-shadow`、`.dark` 块内的规则一律跳过，避免误伤。
+- `splash`（固定渐变封面）与 `dashboard`（恒为深色大屏）两页不参与，保持原值。
+- 自检验证：全项目 `var(--x)` 引用的变量 **全部有定义**，无拼写错误导致的颜色失效；除上述两页外**无残留白色底**。
+
+### 3) 字号改用缩放系数
+- 各页 `font-size: Nrpx` 中 ≤40rpx 的正文共 **455 处** 改为 `calc(Nrpx * var(--fs))`；>40rpx 的标题与装饰数字不参与，避免放大后溢出。
+- `app.wxss` 里 24 条逐类名硬编码的 `.font-lg` / `.font-xl` 规则（只覆盖 12 个类名）删除，改为 `.page.font-lg { --fs: 1.12 }` / `.page.font-xl { --fs: 1.25 }`。**自此「特大字体」对全站正文生效**，不再是只有设置页、协议页几个类名会变。
+
+### 4) 导航栏与 tabBar 跟随主题（`app.js`）
+- 新增 `applyNavBar()`：深色下导航栏 `#1c1c1e` + 白字，亮色维持品牌蓝 `#4A90D9`；带 160ms 过渡，避免生硬切换。
+- 新增 `applyTabBar()`：深色下背景 `#1c1c1e`、未选中 `#8a8a8c`、选中 `#5b9ee0`。
+- `setDarkMode()` 切换时两个 API 立即调用；tabBar 全局唯一，另在 `App.onShow` 补一次（系统回前台可能重置）。
+- 导航栏是页面级原生组件、切页会按各页 json 重置，因此在 **21 个页面的 onShow 入口**统一补 `getApp().applyNavBar()`（`point-detail` 原无 onShow，新增一个；`splash` 自定义导航、`dashboard` 自带深色，两页跳过）。
+- `point-detail` / `route-detail` 的 `dark` 状态原先只在 `onLoad` 读一次，从设置页返回不会刷新，已移到 `onShow` 同步。
+- 至此深色模式下「蓝导航栏—黑页面—白 tabBar」的三截断层消除。
+
+### 验证
+- `node tools/test-all.js`：9/9 脚本、436 条断言全绿。
+- `check-i18n` / `check-json` / `check-require` / `check-sync` 四条闸门全绿；全部页面 JS 通过 `node --check`；23 个 WXSS 括号平衡。
+- 变量自检：456 处引用全部有定义。
+
+### 未做（留待后续）
+- 全局按压反馈 `hover-class`（仍为 0 处）、emoji 图标替换、背景图 WebP 化。
+- 导航栏颜色仍是页面级 API，push 新页时有约 160ms 的过渡色；彻底消除需改 `navigationStyle: custom` 自绘导航栏（改动大，单独立项）。
+
+## F-27 首页面板重排 C 包：核心按钮移出滚动区（2026-12-02）
+
+### 问题
+- `.panel-sheet` 限高 `45vh`（iPhone 14 约 380pt），但选中点位后面板内容约 1072rpx（≈536pt）：点位信息 200 + 头像墙 140 + 提示 60 + 2 个主按钮 + 2×3 宫格 512 + 间距。
+- 「念咒」是全局最核心的操作，却排在宫格之前、被压在滚动区里，小屏（SE 上 45vh 仅 255pt）要滚三四下才点得到。
+
+### 改动
+- **面板拆成两层**：新增 `.panel-scroll`（可滚动内容）+ `.btn-row`（固定在面板底部）。
+  - 内容区：点位信息 / 打卡玩家 / 提示 / 功能宫格 / 举报。
+  - 固定区：只有「打卡」与「念咒」两个主按钮，高度恒定约 216rpx。
+  - `.panel-sheet` 保持 `max-height: 45vh`（不额外遮挡地图），`.panel-sheet .panel-scroll` 用 `flex: 1 1 auto; min-height: 0; overflow-y: auto` 内部滚动，按钮永远可见。
+- **宫格瘦身**：`.grid-btn` 高度 150 → 104rpx、图标 44 → 36rpx，2×3 方阵整体矮 138rpx；同时移进滚动区，让位给主按钮。
+- **修引导浮层叠加**：`onShow` 里触发锚点引导的条件原先只排除 `showGuide`，冷启动时欢迎屏（`showWelcome`）还没关就叠上了 `guideStep=1`，而锚点按屏幕绝对坐标写死，等于对着欢迎屏画框。补上 `!showWelcome && !showRouteMask`。
+- **同步引导锚点**：`guideStep == 2` 的高亮框原为 `bottom: 320rpx; height: 220rpx`（对应旧面板中部），改为 `bottom: 40rpx; height: 380rpx`，覆盖新的按钮 + 宫格区。
+
+### 验证
+- `wxml` 标签平衡（view 90/90、button 13/13），`index.wxss` 括号平衡（313/313）。
+- `test-all.js` 9/9 脚本、436 条断言全绿；四条闸门全绿；`index.js` 通过 `node --check`。
+
+### 未做
+- 全局按压反馈 `hover-class` 已由 F-28 完成；emoji 图标替换、背景图 WebP 化仍待做。
+- 首屏仍无分包 / `lazyCodeLoading`，主包约 1.2M。
+
+## F-28 全局按压反馈（hover-class）（2026-12-02）
+
+### 问题
+- 全项目 `hover-class` / `hover-stay-time` 均为 **0 处**，134 个可点元素点下去没有任何视觉变化。
+- 在声控场景里这点尤其致命：按下「念咒」后要等录音+识别，本身就有 1~2 秒延迟，没有按压反馈时用户会以为没点上而重复点击（正好撞上 F-24 修过的重复计分问题，虽然服务端已幂等，但前端体验仍是错的）。
+
+### 改动
+- **样式层**（`app.wxss`）：新增 `.tap-active.tap-active { opacity: 0.7 }`，深色下 `.page.dark .tap-active.tap-active { opacity: 0.55 }`。
+  - 用**透明度**而不是背景色：`.cell` / `.grid-btn` / 胶囊按钮都自带背景，部分还是 `linear-gradient`（`background-image`），改 `background-color` 会被渐变盖住、完全看不到变化；透明度对所有底色都成立。
+  - 双类 `.tap-active.tap-active` 是刻意的：特异性 0-2-0，压过页面 wxss 里的同名单类规则（页面样式后加载，同特异性会赢）。
+- **模板层**：给 **75 个可点 view + 59 个 button** 统一挂 `hover-class="tap-active" hover-start-time="80" hover-stay-time="100"`。
+  - `hover-start-time` 80ms：默认 50ms 太短，滑动列表（`records` / `nearby`）时会一路闪高亮。
+  - `hover-stay-time` 100ms：默认 400ms 会让点完的列表行灰着不走。
+  - button 也一起挂：button 默认点击态是 `button-hover`（改 `background-color`），在项目的渐变按钮上同样看不见。
+- **两个组件差异**（查微信文档确认，非猜测）：
+  - `text` 组件属性表里**没有** `hover-class`，加了会被静默忽略。12 处可点 text 全部改成 `view`（已逐一核对父容器均为 flex，`text`/`view` 都是 flex item，布局不变）：`point-navigate` / `report-link` / `route-head-close` / `link`×2 / `feed-name` / `feed-del` / `comment-panel-close` / `comment-del` / `friend-link` / `friend-remove` / `card-nav`。
+  - `image` 同样不支持。2 处做了结构调整：`mine` 头像把 `bindtap` 上移到外层 `.avatar`（顺带扩大点击区到整个圆头像）；`nearby` 打卡照片包了一层 `.photo-tap`。另外 4 处 `wx:for` 里的缩略图（`photo-item` / `record-thumb` / `recent-photo` / `detail-photo`）包层会打断 grid 布局，**移除属性、保持无反馈**。
+
+### 验证
+- 134 个可点元素全覆盖（75 view + 59 button），仅 2 个全屏遮罩（`comment-mask` / `privacy-mask`）刻意排除——按住时整屏变淡会很难看。
+- 标签平衡：全部页面 view / text / button / scroll-view 开闭数量一致；无属性重复。
+- `test-all.js` 9/9 脚本、436 条断言全绿；四条闸门全绿。
+
+### 未做
+- emoji 图标替换、背景图 WebP 化。
+- 4 个 `wx:for` 缩略图预览入口无按压反馈（组件限制）。
+
+## F-29 修复探索迷雾层压住底部面板（2026-12-02）
+
+### 现象
+首页底部面板上部（提示文字那一截）呈灰蓝色，与下半截纯白之间有一条笔直的硬边，看起来像"两层叠在一起"。
+
+### 定位
+截图像素采样：`y=30` 处 `rgb(230,237,245)`，向下单调变暗到 `y=100` 的 `rgb(200,215,232)`，`y=105` 突变为 `rgb(244,248,252)` 并一直保持到按钮。
+
+根因在 F-23 的探索迷雾层：
+
+```css
+.map-fog {
+  position: absolute;
+  top: 96rpx;
+  bottom: 300rpx;   /* 按"面板高 300rpx"写的 */
+  z-index: 2;
+}
+```
+
+它是相对 `.page`（`position: relative; height: 100vh`）绝对定位的。F-23 时期面板只有 300rpx 高，`bottom: 300rpx` 正好落在面板顶边；**F-27 把面板改成「滚动内容 + 固定按钮行」后，实际高度约 455rpx**，雾层底边因此落进面板内部 155rpx 处——正好是 155 × 0.484 ≈ 75px，与截图 `y=30 → y=105` 的 75px 完全吻合。雾层边缘浓度最高（alpha 0.55~0.75），所以那一段最暗，再一刀切断。
+
+### 改动
+- **结构**：新增 `.map-wrap` 包住 `map` 与 `.map-fog`，让雾层的定位基准变成「地图区域」。`.map` 从 `flex: 1` 改为 `width/height: 100%`，`.map-wrap` 承接 `flex: 1`。
+- **样式**：`.map-fog` 的 `top: 96rpx; bottom: 300rpx` 改为 `top: 0; bottom: 0`（相对地图容器），不再需要为面板猜一个高度。
+- **兜底**：`.panel` 加 `position: relative; z-index: 3`（高于迷雾 2），以后任何地图浮层都不会再压到面板上。
+
+### 顺带修：宫格四个入口只有 1 个有底色
+- `.grid-btn` 原为 `linear-gradient(160deg, #ffffff, #f0f6fd)`，起点与白色面板同色，只在底部差 15 个色阶，**三个格子等于隐形**，只剩强调格「剧本任务线」浮在白色上，层级读不出来。
+- 改为 `background: var(--brand-weak)` + `border: 2rpx solid rgba(74,144,217,0.24)`，深色为 `rgba(127,192,255,0.16)`；强调格 `border-color: transparent` 保持实色渐变。
+- 去掉原先 `0 4rpx 16rpx rgba(74,144,217,0.08)` 的卡片阴影——在白底上几乎不可见，有了描边后反而多余。
+
+### 验证
+- 标签平衡：view 94/94、map 1/1、text 84/84、button 13/13、scroll-view 1/1；`index.wxss` 括号 314/314。
+- `test-all.js` 9/9、436 条断言全绿；四条闸门全绿。
+
+### 未做
+- `.lit-ripple`（z-index 8）仍高于面板，波纹扩散到面板区时会盖住面板内容——原设计如此，暂未调整。
+
+## F-30 好友邀请链路修复 + PK 页「输入邀请码」入口（2026-12-02）
+
+### 起因
+用户问「现在添加好友的功能可以使用吗」。核查结论：`friends` 云函数本身能跑（`add` 幂等、双向关系、不传 openid），但**分享卡片邀请新用户**这条主路径必然失败，且 PK 页没有任何地方能填邀请码。
+
+### ① 邀请码被提前清除（主 bug，已修）
+`app.js bindPendingInvite()` 原顺序：
+
+```js
+try { wx.removeStorageSync('pendingInvite') } catch (e) {}   // 先删
+const user = this.globalData.userInfo
+if (!user || user.source === 'guest' || user.inviteCode === invite) return
+```
+
+冷启动点分享卡片：`index.onLoad` 只把码塞进 storage，`login()` 是异步的；紧随其后的 `index.onShow` 调到这里时 `globalData.userInfo` 必然为 `null`（`onLaunch` 的 `restoreUser()` 只对老用户有值）→ **码被删掉 + 直接 return**，而 `login()` 成功回调里又没有补调 —— 邀请码永久丢失。老用户（缓存有 userInfo）能绑，新用户绑不上，而新用户正是被邀请的主体。
+
+改法：
+- 登录态判断提到清码之前：未登录 / 游客 → **原样保留**，直接 return；
+- 自己的邀请码 → 清掉（绑了无意义，避免每次 onShow 白跑一趟）；
+- 只有**真正要发请求**时才清码（`add` 本身幂等，失败也不重复弹提示）；
+- `pages/index/index.js` 的 `login()` 成功回调补一次 `app.bindPendingInvite()`——冷启动的第二次机会，由它完成绑定。
+
+### ② 云端 `friends` 版本落后（仅核查，未改代码，待部署）
+`tcb.scfMapInEnv` 显示 `friends` 最后上传 **2026-10-26 10:55**，而仓库在 10-26 12:12（加好友通知）与 19:46（`action=remove`）改过两次。线上因此缺：`action=remove`（解除好友返回「未知操作」）、`add` 写通知（对方收不到消息）、统计排除 `type='text'`（好友总打卡偏高）。
+⇒ 需在开发者工具对 `friends` 右键「上传并部署：云端安装依赖」。本轮未动 `friends/index.js`。
+
+### ③ PK 页新增「输入邀请码」入口（已修）
+原先唯一手动入口在陌生人主页，而陌生人主页只能从动态流点头像进入——拿到一串 6 位码的人无处可填。
+- `pk.wxml`：邀请 banner 下方加一条 `.code-entry` 卡片行「已有邀请码？点这里加好友 ›」；
+- `pk.wxss`：`.code-entry` 用 `var(--card)` / `var(--text-2)` / `var(--text-3)`，圆角 16rpx 与列表卡片一致；
+- `pk.js onAddByCode()`：`wx.showModal({ editable: true })` 收码 → `friends` 的 `action=add` → 成功后 `loadFriends()`；游客先拦一道（游客在 `users` 里没有记录，加完 PK 也会判「请先登录」）。
+
+### 顺带修
+- `user-profile.js onAdd`：`already` 分支写在 `code === 0` 之后，而云函数对「已是好友」返回的正是 `{ code: 0, already: true }` → **死分支**，永远提示「已发送好友请求」。改为先判 `already`。
+- `addDone` 文案：`已发送好友请求` → `好友添加成功`（加好友是双向即时生效，没有审批流程，原文案会让人等一个不存在的通过）。
+- `mine.guestNoPk`：`游客身份暂不支持好友PK` → `游客身份暂不支持好友功能`（同一句提示现在也用于「加好友」）。
+
+### 验证
+- 新增 `tools/test-invite.js`（13 条）：未登录不吞码 / 游客不吞码 / 登录后补调才消费 / 参数 `action=add` / 只绑一次 / 自己的邀请码不发请求 / 无码静默，全绿。
+- `test-all.js` 10/10 脚本、**449 条断言**全绿；`check-i18n`（672 键中英一致，含 wxml 与 JS 引用）、`check-json`、`check-require`、`check-sync` 全绿；改动 JS 全部 `node --check` 通过。
+
+### 未做
+- `friends` 云函数未重新部署（由用户操作）。部署前「解除好友」「好友通知」「统计口径」三项仍与仓库不一致。
+
 ## 后续计划
 
 > 待补充：以下为基于当前进度的建议项，请按团队实际安排更新。
@@ -669,7 +891,8 @@ P2 最后两项。一件改云函数、一件纯前端。
 - [x] 「关于」页（F-12：版本 / 技术栈 / 团队分工 / **AI 使用说明** / 隐私 / 联系，接语言与深色）
 - [ ] 定时触发器：自动将超时任务置为 `expired`（可与 `cleanVoice` 的触发器配置方式复用）
 - [ ] 云函数敏感配置外置（讯飞 APPID / APIKey / APISecret 改为环境变量并轮换）
-- [ ] 界面样式统一与视觉优化
+- [x] 界面样式统一与视觉优化（F-25 取值收敛 + 深色补齐 + 入口分组；F-26 主题变量化 + 导航栏/tabBar 跟随；F-27 首页面板重排，核心按钮移出滚动区；F-28 全局按压反馈）
+- [x] 好友邀请链路修复（F-30：分享卡片冷启动不再丢邀请码 + PK 页「输入邀请码」入口；`friends` 云函数需重传一次才算全链闭环）
 
 ## 日志规范
 

@@ -5,7 +5,7 @@
   <view class="hero">
     <view class="logo">🎤</view>
     <view class="app-name">{{lang.common.appName}}</view>
-    <view class="version" bindtap="copyVersion">v{{version}}</view>
+    <view class="version" bindtap="copyVersion" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">v{{version}}</view>
     <view class="tagline">{{lang.about.tagline}}</view>
   </view>
 

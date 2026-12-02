@@ -48,6 +48,7 @@ Page({
 
   // 每次显示同步全局设置（深色模式 / 字体大小 / 语言）
   onShow: function () {
+    getApp().applyNavBar()
     const isEn = app.globalData.language === 'en'
     const lang = isEn ? i18n.en : i18n.zh
     this.setData({

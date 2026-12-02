@@ -30,8 +30,8 @@
     <view class="loc-empty" wx:else>{{lang.pointCreate.locEmpty}}</view>
 
     <view class="loc-btn-row">
-      <button class="loc-btn" bindtap="chooseOnMap">{{lang.pointCreate.pickOnMap}}</button>
-      <button class="loc-btn loc-btn-ghost" bindtap="useCurrentLocation">{{lang.pointCreate.useCurrent}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="loc-btn" bindtap="chooseOnMap">{{lang.pointCreate.pickOnMap}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="loc-btn loc-btn-ghost" bindtap="useCurrentLocation">{{lang.pointCreate.useCurrent}}</button>
     </view>
     <view class="hint">{{lang.pointCreate.locHint}}</view>
   </view>
@@ -41,12 +41,12 @@
     <view class="form-label">{{lang.pointCreate.labelRadius}}</view>
     <view class="radius-row">
       <view class="radius-option {{radiusIndex == index ? 'on' : ''}}" wx:for="{{radiusOptions}}"
-            wx:key="*this" bindtap="onRadiusTap" data-index="{{index}}">{{item}}{{lang.pointCreate.meterUnit}}</view>
+            wx:key="*this" bindtap="onRadiusTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-index="{{index}}">{{item}}{{lang.pointCreate.meterUnit}}</view>
     </view>
     <view class="hint">{{lang.pointCreate.radiusHint}}</view>
   </view>
 
-  <button class="submit-btn" bindtap="onSubmit" disabled="{{submitting}}">{{lang.pointCreate.submit}}</button>
+  <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="submit-btn" bindtap="onSubmit" disabled="{{submitting}}">{{lang.pointCreate.submit}}</button>
 
   <!-- 创建成功：引导去给好友设个任务 -->
   <view class="mask" wx:if="{{showSuccess}}">
@@ -56,8 +56,8 @@
       <view class="pop-sub">{{lang.pointCreate.successSub}}</view>
       <view class="pop-remain" wx:if="{{remain > 0}}">{{lang.pointCreate.remainPrefix}}{{remain}}</view>
 
-      <button class="succ-main" bindtap="goCreateTask">{{lang.pointCreate.goTask}}</button>
-      <button class="succ-ghost" bindtap="closeSuccess">{{lang.pointCreate.backHome}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="succ-main" bindtap="goCreateTask">{{lang.pointCreate.goTask}}</button>
+      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="succ-ghost" bindtap="closeSuccess">{{lang.pointCreate.backHome}}</button>
     </view>
   </view>
 

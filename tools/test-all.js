@@ -4,7 +4,7 @@
 // 设计说明：
 //   · 纯函数测试全部落在 tools/ 下，不依赖网络、云环境、小程序 IDE，node 直接跑
 //   · 每个脚本自己 exit(0/1)，这里汇总结果；任一失败整体 exit(1)，方便接 CI
-//   · 答辩现场演示「前端工具 6 类 + 云函数判定 4 类，一次跑 400+ 断言全绿」比口头说更可信
+//   · 答辩现场演示「前端工具 + 云函数判定，一次跑 400+ 断言全绿」比口头说更可信
 const { execFileSync } = require('child_process')
 const path = require('path')
 
@@ -15,7 +15,10 @@ const TESTS = [
   'test-point-create.js',  // 点位创建参数校验（名称/咒语/半径/坐标）
   'test-clean-voice.js',   // 录音过期清理 / 分片
   'test-geo.js',           // 前端 geo 工具（距离/附近筛选）
-  'test-guard.js'          // F-23 防作弊：定位 300m 边界 / UTC+8 dayKey / 任务豁免
+  'test-guard.js',         // F-23 防作弊：定位 300m 边界 / UTC+8 dayKey / 任务豁免
+  'test-idempotency.js',   // F-24 打卡并发幂等：确定性 _id / 失败记录不占键 / 冲突识别
+  'test-voice-audio.js',   // F-24 讯飞音频：WAV 头剥离 / 1280B 分片 / 自适应超时
+  'test-invite.js'         // F-30 分享邀请码：未登录不吞码 / 登录后补绑 / 只绑一次
 ]
 
 let passed = 0
@@ -50,7 +53,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（共 400+ 条）')
+  console.log('  断言总数：见上方各脚本末行（共 449 条）')
   console.log('==========================================')
   process.exit(0)
 } else {

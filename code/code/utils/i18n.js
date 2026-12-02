@@ -124,6 +124,7 @@ const zh = {
     checkinNoLocation: '请开启定位后再打卡',
     checkinTooFar: '离打卡点太远，请靠近后再试',
     checkinTodayDone: '今天已经在这个点位打卡过了，明天再来吧',
+    checkinRecognizeFailed: '语音识别服务暂时不可用，请稍后重试',
     // 照片内容安全兜底（文字内容违规在 nearby/feedPublish 分区各有词条）
     photoRejected: '照片未通过审核，请更换后重试',
     // ===== 打卡照片 =====
@@ -165,7 +166,7 @@ const zh = {
     loginBtn: '点击登录',
     logout: '退出登录',
     loginFirst: '请先登录',
-    guestNoPk: '游客身份暂不支持好友PK，请用微信/手机号登录',
+    guestNoPk: '游客身份暂不支持好友功能，请用微信/手机号登录',
     copied: '邀请码已复制',
     noInviteYet: '邀请码生成中，请稍后再试',
     logoutConfirm: '确定要退出登录吗？',
@@ -174,6 +175,9 @@ const zh = {
     heatmapTitle: '我的打卡热力图',
     heatmapLow: '少',
     heatmapHigh: '多',
+    groupMine: '我的',
+    groupDiscover: '发现',
+    groupSettings: '设置',
     tip: '提示'
   },
   login: {
@@ -251,7 +255,16 @@ const zh = {
     bannerTitle: '和好友一起打卡PK',
     bannerSub: '分享邀请好友，互相查看打卡记录',
     invite: '邀请好友',
-    empty: '还没有好友，点上方「邀请好友」分享给微信好友吧',
+    empty: '还没有好友，点上方「邀请好友」分享，或输入对方的邀请码',
+    // ③ 输入邀请码入口：分享链接没走通、只拿到一串 6 位码时的兜底
+    addByCodeHint: '已有邀请码？点这里加好友',
+    addTitle: '加好友',
+    addPlaceholder: '输入对方 6 位邀请码',
+    addByCode: '添加',
+    addEmpty: '请先输入邀请码',
+    addDone: '好友添加成功',
+    alreadyFriend: '你们已是好友',
+    addFail: '添加失败，请重试',
     pkTitle: '打卡PK',
     totalLabel: '总打卡',
     successRow: '成功次数',
@@ -692,7 +705,7 @@ const zh = {
     removeFail: '解除失败，请重试',
     addTitle: '加好友',
     addPlaceholder: '输入对方 6 位邀请码',
-    addDone: '已发送好友请求',
+    addDone: '好友添加成功',
     alreadyFriend: '你们已是好友',
     addFail: '添加失败，请重试',
     selfTip: '这是你自己的主页',
@@ -723,6 +736,15 @@ const zh = {
     spellTip: '念出',
     times: '次',
     routeTip: '通关玩家 / 参与玩家'
+  },
+  // F-24 启动页隐私授权浮层：与后台《用户隐私保护指引》声明的用途保持一致
+  privacy: {
+    title: '隐私保护提示',
+    desc: '打卡需要用到麦克风、位置信息和相册。录音仅用于当次语音识别，7 天后自动删除；位置仅用于判断你是否到达打卡点。',
+    link: '查看《隐私政策》',
+    agree: '同意并继续',
+    disagree: '暂不使用',
+    rejected: '未同意隐私政策，录音与定位功能将不可用'
   },
 }
 
@@ -846,6 +868,7 @@ const en = {
     checkinNoLocation: 'Enable location to check in',
     checkinTooFar: 'Too far from this point, move closer and try again',
     checkinTodayDone: 'Already checked in here today, come back tomorrow',
+    checkinRecognizeFailed: 'Voice recognition is temporarily unavailable, please retry',
     // photo moderation fallback (text moderation in nearby/feedPublish sections)
     photoRejected: 'Photo rejected by moderation, please try another',
     // ===== check-in photo =====
@@ -887,7 +910,7 @@ const en = {
     loginBtn: 'Log in',
     logout: 'Log out',
     loginFirst: 'Please log in first',
-    guestNoPk: 'Guest mode does not support PK. Log in with WeChat or phone',
+    guestNoPk: 'Guest mode does not support friend features. Log in with WeChat or phone',
     copied: 'Invite code copied',
     noInviteYet: 'Invite code is being generated, try again later',
     logoutConfirm: 'Are you sure to log out?',
@@ -896,6 +919,9 @@ const en = {
     heatmapTitle: 'My Check-in Heatmap',
     heatmapLow: 'Less',
     heatmapHigh: 'More',
+    groupMine: 'Mine',
+    groupDiscover: 'Discover',
+    groupSettings: 'Settings',
     tip: 'Notice'
   },
   login: {
@@ -973,7 +999,15 @@ const en = {
     bannerTitle: 'PK with friends',
     bannerSub: 'Invite friends and compare check-ins',
     invite: 'Invite',
-    empty: 'No friends yet. Tap "Invite" above to share to WeChat friends',
+    empty: 'No friends yet. Tap "Invite" above, or add someone by their invite code',
+    addByCodeHint: 'Have an invite code? Add a friend',
+    addTitle: 'Add friend',
+    addPlaceholder: 'Enter their 6-digit code',
+    addByCode: 'Add',
+    addEmpty: 'Please enter a code first',
+    addDone: 'Friend added',
+    alreadyFriend: 'You are already friends',
+    addFail: 'Failed to add, please retry',
     pkTitle: 'Check-in PK',
     totalLabel: 'Total',
     successRow: 'Success',
@@ -1414,7 +1448,7 @@ const en = {
     removeFail: 'Failed to unfriend, please retry',
     addTitle: 'Add friend',
     addPlaceholder: 'Enter their 6-char invite code',
-    addDone: 'Friend request sent',
+    addDone: 'Friend added',
     alreadyFriend: 'You are already friends',
     addFail: 'Failed to add friend, please retry',
     selfTip: 'This is your own profile',
@@ -1445,6 +1479,15 @@ const en = {
     spellTip: 'says',
     times: 'x',
     routeTip: 'Completed / Participants'
+  },
+  // F-24 privacy consent modal on the splash screen
+  privacy: {
+    title: 'Privacy notice',
+    desc: 'Check-ins need your microphone, location and photo album. Recordings are used only for this recognition and deleted after 7 days; location only verifies that you reached a spot.',
+    link: 'Read the Privacy Policy',
+    agree: 'Agree and continue',
+    disagree: 'Not now',
+    rejected: 'Privacy policy not accepted - recording and location will be unavailable'
   },
 }
 

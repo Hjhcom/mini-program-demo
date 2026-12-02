@@ -17,6 +17,9 @@ Page({
   },
 
   onShow() {
+    getApp().applyNavBar()
+    // 设置页切了深色再返回时，onLoad 不会重跑，这里补一次
+    this.setData({ dark: app.globalData.darkMode })
     this.fetchRoute()
   },
 

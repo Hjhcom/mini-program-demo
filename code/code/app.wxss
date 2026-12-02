@@ -4,12 +4,63 @@ page {
   font-size: 30rpx;
   color: #1a1a1a;
   background: #f5f7fa;
+
+  /* ============ 设计变量（B 包）============
+     全项目的颜色只走这几个变量，页面里不要再写死色值。
+     换主题 = 改这里的值；深色模式 = 下面 .page.dark 里重定义同一组变量。
+     字号 = 各页面 font-size 写成 calc(Nrpx * var(--fs))，配合 .font-lg / .font-xl 放大。 */
+  --brand: #4a90d9;        /* 品牌主色 */
+  --brand-weak: #eef3f8;   /* 品牌色的浅底块（标签、选中态） */
+  --on-brand: #ffffff;     /* 主色上的文字 */
+  --bg: #f5f7fa;           /* 页面底色 */
+  --card: #ffffff;         /* 卡片 / 面板 */
+  --card-float: rgba(255, 255, 255, 0.92); /* 半透明浮层卡片 */
+  --text: #1a1a1a;         /* 主文字 */
+  --text-2: #666666;       /* 次级文字 */
+  --text-3: #999999;       /* 弱文字 / 说明 */
+  --line: #f0f0f0;         /* 分隔线 / 边框 */
+  --danger: #d33a31;       /* 错误 / 删除 */
+  --warn: #d4a017;         /* 金色 / 奖牌 / 提醒 */
+  --fs: 1;                 /* 字号缩放系数 */
 }
 
-/* ============ 深色模式（页面根节点加 .dark 生效） ============ */
+/* ============ 深色模式（页面根节点加 .dark 生效）============ */
 .page.dark {
-  background: #1c1c1e;
+  --brand: #5b9ee0;
+  --brand-weak: #24313d;
+  --on-brand: #ffffff;
+  --bg: #1c1c1e;
+  --card: #2c2c2e;
+  --card-float: rgba(44, 44, 46, 0.92);
+  --text: #e5e5e5;
+  --text-2: #b0b0b2;
+  --text-3: #8a8a8c;
+  --line: #3a3a3c;
+  --danger: #ff6b6b;
+  --warn: #e8c46a;
+
+  background: var(--bg);
 }
+
+/* ============ 全局按压反馈 ============
+   全项目的可点 view 统一挂 hover-class="tap-active"，不再逐页写一份。
+   这里用透明度而不是背景色：页面里的 .cell / .grid-btn / 胶囊按钮自带背景，
+   部分是渐变（background-image），改 background-color 会被渐变盖住看不到；
+   透明度对所有底色都成立，浅色深色都适用。
+   .tap-active.tap-active 的双类是刻意的——把特异性提到 0-2-0，
+   压过页面里同名单类规则（页面 wxss 后加载，同特异性会赢）。
+   text / image 组件不支持 hover-class，这两类元素要包一层 view 再挂。 */
+.tap-active.tap-active {
+  opacity: 0.7;
+}
+
+/* 深色底上 0.7 的差别太弱，压得更狠一点 */
+.page.dark .tap-active.tap-active {
+  opacity: 0.55;
+}
+
+/* 下面这组 .dark 规则是变量层之前的兜底，保留给尚未改用变量的元素。
+   新增组件请直接用 var(--card) / var(--text) 等，不要往这里加。 */
 
 /* 卡片 / 面板背景 */
 .page.dark .panel,
@@ -91,29 +142,8 @@ page {
   color: #c8c8ca;
 }
 
-/* ============ 字体大小（页面根节点加 .font-lg / .font-xl 生效） ============ */
-.page.font-lg .tip { font-size: 32rpx; }
-.page.font-lg .cell-label { font-size: 34rpx; }
-.page.font-lg .nickname { font-size: 40rpx; }
-.page.font-lg .record-name { font-size: 36rpx; }
-.page.font-lg .brand-title { font-size: 44rpx; }
-.page.font-lg .way { font-size: 36rpx; }
-.page.font-lg .agree-text { font-size: 27rpx; }
-.page.font-lg .pop-title { font-size: 40rpx; }
-.page.font-lg .detail-value { font-size: 31rpx; }
-.page.font-lg .section-h { font-size: 33rpx; }
-.page.font-lg .section-c { font-size: 31rpx; }
-.page.font-lg .cell-arrow { font-size: 40rpx; }
-
-.page.font-xl .tip { font-size: 36rpx; }
-.page.font-xl .cell-label { font-size: 38rpx; }
-.page.font-xl .nickname { font-size: 44rpx; }
-.page.font-xl .record-name { font-size: 40rpx; }
-.page.font-xl .brand-title { font-size: 48rpx; }
-.page.font-xl .way { font-size: 40rpx; }
-.page.font-xl .agree-text { font-size: 30rpx; }
-.page.font-xl .pop-title { font-size: 44rpx; }
-.page.font-xl .detail-value { font-size: 34rpx; }
-.page.font-xl .section-h { font-size: 36rpx; }
-.page.font-xl .section-c { font-size: 34rpx; }
-.page.font-xl .cell-arrow { font-size: 44rpx; }
+/* ============ 字体大小（页面根节点加 .font-lg / .font-xl 生效）============
+   以前是逐类名硬编码 font-size，新增文本必然漏掉。
+   现在页面里所有 font-size 都写成 calc(Nrpx * var(--fs))，这里只调系数。 */
+.page.font-lg { --fs: 1.12; }
+.page.font-xl { --fs: 1.25; }
