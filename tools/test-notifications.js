@@ -577,6 +577,58 @@ function testTaskNotification() {
   pg.stopTimers()
 }
 
+// ============ 18. 两个 tab 的名字必须在 6 个地方同步 ============
+// tabBar 文案有静态配置（app.json）、运行时覆盖（app.js applyTabBarLang 中英各一份）、
+// 页面导航栏静态兜底（各页 json）、语言包（i18n navTitle）。
+// 改名字只改其中一处，会出现「底部写打卡广场、顶部写动态」这种半截状态，
+// 而这种不一致不会报错、不白屏，只能靠对拍守住。
+function testTabNaming() {
+  console.log('\n[18] tab 改名一致性')
+
+  const read = p => fs.readFileSync(path.join(__dirname, '..', 'code', 'code', p), 'utf8')
+  const appJson = JSON.parse(read('app.json'))
+  const tabs = appJson.tabBar.list
+  const tabByPath = p => (tabs.find(t => t.pagePath === p) || {}).text
+
+  const appSrc = read('app.js')
+  const barBlock = appSrc.slice(appSrc.indexOf('applyTabBarLang'), appSrc.indexOf('refreshNotificationBadge'))
+  const zhOf = i => {
+    const m = barBlock.match(new RegExp(`setTabBarItem\\(\\{ index: ${i}, text: isEn \\? '[^']*' : '([^']*)'`))
+    return m ? m[1] : ''
+  }
+  const enOf = i => {
+    const m = barBlock.match(new RegExp(`setTabBarItem\\(\\{ index: ${i}, text: isEn \\? '([^']*)'`))
+    return m ? m[1] : ''
+  }
+
+  // ① app.json 静态配置
+  ok('app.json：第 2 个 tab 叫「打卡广场」', tabByPath('pages/nearby/nearby') === '打卡广场')
+  ok('app.json：第 3 个 tab 叫「任务动态」', tabByPath('pages/notifications/notifications') === '任务动态')
+
+  // ② app.js 运行时覆盖（英文再单独一份，漏改英文是常见疏漏）
+  ok('app.js 运行时覆盖：中文与 app.json 一致', zhOf(1) === '打卡广场' && zhOf(2) === '任务动态')
+  ok('app.js 运行时覆盖：英文两份都在', enOf(1) === 'Plaza' && enOf(2) === 'Task Feed')
+  ok('app.js 运行时覆盖：不再残留旧名（动态 / 消息）',
+    !/setTabBarItem\(\{ index: [12], text: isEn \? '[^']*' : '(动态|消息)'/.test(barBlock))
+
+  // ③ 两个页面导航栏的静态兜底
+  ok('nearby.json 标题 = 打卡广场',
+    JSON.parse(read('pages/nearby/nearby.json')).navigationBarTitleText === '打卡广场')
+  ok('notifications.json 标题 = 任务动态',
+    JSON.parse(read('pages/notifications/notifications.json')).navigationBarTitleText === '任务动态')
+
+  // ④ 语言包（切换语言后 setNavigationBarTitle 取的是这里）
+  ok('i18n 中文：nearby / notifications 的 navTitle 与 tab 同名',
+    i18n.zh.nearby.navTitle === '打卡广场' && i18n.zh.notifications.navTitle === '任务动态')
+  ok('i18n 英文：两个 navTitle 都有对应改名', i18n.en.nearby.navTitle === 'Check-in Plaza' &&
+    i18n.en.notifications.navTitle === 'Task Feed')
+
+  // ⑤ 页内文案不应再自称「消息」（tab 已经不叫这个名字了）
+  const ns = i18n.zh.notifications
+  ok('页内不再有「这条消息 / 没有更多消息」这种和 tab 名脱节的说法',
+    !/消息/.test([ns.deleteTitle, ns.noMore, ns.noTarget, ns.loadFail].join('|')))
+}
+
 async function main() {
   await testFirstPageFail()
   await testRetry()
@@ -596,6 +648,7 @@ async function main() {
   testMenuMarkup()
   testUnreadChip()
   testTaskNotification()
+  testTabNaming()
 
   console.log('\n========================================')
   console.log('消息页：通过 ' + pass + ' 条，失败 ' + fail + ' 条' + (fail === 0 ? ' ✅' : ' ❌'))

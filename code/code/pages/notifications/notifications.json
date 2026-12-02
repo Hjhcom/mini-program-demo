@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "消息",
+  "navigationBarTitleText": "任务动态",
   "enablePullDownRefresh": true,
   "usingComponents": {
     "plus-menu": "/components/plus-menu/plus-menu"

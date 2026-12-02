@@ -768,7 +768,8 @@ Page({
   },
 
   goNearby: function () {
-    wx.navigateTo({ url: '/pages/nearby/nearby' })
+    // nearby 是 tabBar 页，navigateTo 会直接失败（can not navigateTo a tabbar page）
+    wx.switchTab({ url: '/pages/nearby/nearby' })
   },
 
   // F-17：剧本任务线入口 —— 直接在首页弹浮层（用户要求：点「开启打卡之旅」/按钮都弹浮层，手动关闭）

@@ -160,8 +160,8 @@ App({
     if (!wx.setTabBarItem) return
     const isEn = this.globalData.language === 'en'
     wx.setTabBarItem({ index: 0, text: isEn ? 'Home' : '首页' })
-    wx.setTabBarItem({ index: 1, text: isEn ? 'Feed' : '动态' })
-    wx.setTabBarItem({ index: 2, text: isEn ? 'Messages' : '消息' })
+    wx.setTabBarItem({ index: 1, text: isEn ? 'Plaza' : '打卡广场' })
+    wx.setTabBarItem({ index: 2, text: isEn ? 'Task Feed' : '任务动态' })
     wx.setTabBarItem({ index: 3, text: isEn ? 'Mine' : '我的' })
   },
 
