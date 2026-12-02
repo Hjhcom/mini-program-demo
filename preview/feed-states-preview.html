@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>动态页 · 失败态改造效果预览</title>
+<style>
+  :root{
+    --brand:#4a90d9;
+    --brand-weak:#eef3f8;
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --text:#1a1a1a;
+    --text-2:#666666;
+    --text-3:#999999;
+    --line:rgba(0,0,0,.06);
+    --warm:#8a6f4a;
+    --warm-deep:#5a4a3a;
+    --red:#e64340;
+    --green:#2f9e44;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9edf2;color:var(--text);
+    padding:48px 32px 64px;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+
+  /* ---------- 头部 ---------- */
+  .head{margin-bottom:36px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;letter-spacing:.08em;color:var(--brand);
+    background:rgba(74,144,217,.1);border-radius:999px;padding:5px 12px;margin-bottom:14px;
+  }
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  h1{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px}
+  .lead{font-size:14px;line-height:1.7;color:var(--text-2);max-width:660px}
+  .lead b{color:var(--text);font-weight:600}
+
+  /* ---------- 对比区 ---------- */
+  .stage{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+  .col{flex:1 1 320px;max-width:360px;min-width:300px}
+  .tag{
+    display:flex;align-items:center;gap:8px;margin-bottom:12px;
+    font-size:13px;font-weight:600;
+  }
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.bad{background:var(--red)}
+  .dot.good{background:var(--green)}
+  .tag small{font-weight:400;color:var(--text-3);font-size:12px}
+
+  /* ---------- 手机壳 ---------- */
+  .phone{
+    position:relative;width:100%;height:660px;border-radius:34px;
+    background:var(--bg);overflow:hidden;
+    box-shadow:0 20px 44px rgba(30,45,65,.14),0 0 0 1px rgba(0,0,0,.04);
+    display:flex;flex-direction:column;
+  }
+  /* 背景插画 + 遮罩：近似真实页的 page-bg / page-mask */
+  .phone::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(120% 60% at 80% 0%,#cfe3f6 0%,transparent 60%),
+      radial-gradient(100% 50% at 10% 100%,#e4efe2 0%,transparent 55%),
+      linear-gradient(180deg,#eaf1f7,#f6f8f9 60%);
+  }
+  .phone::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05));
+  }
+  .screen{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
+
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 22px 6px;font-size:12px;font-weight:600;color:var(--text-2);
+  }
+  .navbar{text-align:center;font-size:15px;font-weight:600;padding:6px 0 12px}
+
+  .body{padding:0 16px 16px;display:flex;flex-direction:column;flex:1;overflow:hidden}
+
+  /* tab */
+  .tabs{display:flex;gap:6px;background:rgba(255,255,255,.92);border-radius:999px;padding:4px;margin-bottom:12px}
+  .tabs span{
+    flex:1;text-align:center;font-size:13px;padding:7px 0;border-radius:999px;color:var(--text-2);
+  }
+  .tabs span.on{background:var(--brand);color:#fff;font-weight:600}
+
+  /* 搜索 */
+  .search{
+    display:flex;align-items:center;gap:8px;height:36px;border-radius:999px;
+    background:rgba(255,255,255,.9);padding:0 14px;margin-bottom:12px;
+    font-size:13px;color:var(--text-3);
+  }
+  /* 发布入口 */
+  .publish{
+    display:flex;align-items:center;gap:8px;height:40px;border-radius:14px;
+    background:rgba(255,255,255,.9);padding:0 14px;margin-bottom:8px;
+    font-size:13px;color:var(--text-2);
+  }
+
+  /* 空态 / 失败态 */
+  .state{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding-bottom:40px;
+  }
+  .illus{
+    width:96px;height:96px;border-radius:50%;
+    background:linear-gradient(135deg,#eef3f8,#e8f5e9);
+    display:flex;align-items:center;justify-content:center;
+    font-size:42px;margin-bottom:16px;
+    box-shadow:0 6px 18px rgba(74,144,217,.16);
+  }
+  .state .t{font-size:15px;color:var(--warm-deep);margin-bottom:6px}
+  .state .s{font-size:12px;color:var(--warm);text-align:center;padding:0 24px;line-height:1.6}
+  .retry{
+    margin-top:18px;padding:8px 26px;border-radius:999px;
+    background:rgba(255,255,255,.92);color:var(--brand);
+    font-size:13px;font-weight:600;border:none;cursor:pointer;
+    box-shadow:0 4px 12px rgba(74,144,217,.18);
+  }
+  .retry:active{transform:scale(.97)}
+
+  /* 骨架 & 卡片（点「重新加载」后的演示） */
+  .skel{display:flex;gap:10px;padding:12px 0}
+  .skel .a{width:38px;height:38px;border-radius:50%;background:#e3e9ef;flex:none}
+  .skel .l{flex:1;display:flex;flex-direction:column;gap:8px;padding-top:4px}
+  .skel .l i{height:10px;border-radius:6px;background:#e3e9ef;display:block}
+  .skel .l i:nth-child(2){width:70%}
+  .skel .l i:nth-child(3){width:45%}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{
+    background:rgba(255,255,255,.94);border-radius:16px;padding:12px;
+    display:flex;gap:10px;margin-bottom:10px;animation:fade .28s ease-out both;
+  }
+  .card .av{
+    width:38px;height:38px;border-radius:50%;flex:none;
+    background:linear-gradient(135deg,#bcd8f1,#8fbde6);
+    color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;
+  }
+  .card .main{flex:1;min-width:0}
+  .card .who{font-size:13px;font-weight:600;margin-bottom:4px}
+  .card .who em{font-style:normal;font-weight:400;color:var(--text-3);font-size:11px;margin-left:6px}
+  .tagpoint{
+    display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--brand);
+    background:var(--brand-weak);border-radius:6px;padding:3px 8px;margin-bottom:4px;
+  }
+  .card .txt{font-size:13px;color:var(--text-2);line-height:1.5}
+  .acts{display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--text-3)}
+  .acts b{font-weight:600;color:var(--text-2)}
+
+  /* ---------- 评论面板对比 ---------- */
+  .row2{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;margin-top:44px}
+  .sheet{
+    height:300px;border-radius:22px;background:var(--card);overflow:hidden;
+    display:flex;flex-direction:column;
+    box-shadow:0 14px 32px rgba(30,45,65,.12),0 0 0 1px rgba(0,0,0,.04);
+  }
+  .sheet .hd{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 16px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;
+  }
+  .sheet .hd span{color:var(--text-3);font-weight:400;font-size:16px}
+  .sheet .bd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 28px}
+  .sheet .bd .m{font-size:12px;color:var(--text-3);text-align:center}
+  .outline{
+    padding:7px 24px;border-radius:999px;font-size:13px;color:var(--brand);
+    background:transparent;border:1px solid var(--brand);cursor:pointer;
+  }
+  .inputbar{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--text-3);
+  }
+  .inputbar .i{flex:1;height:32px;border-radius:999px;background:var(--bg);display:flex;align-items:center;padding:0 12px}
+  .inputbar .send{color:var(--brand);font-weight:600}
+
+  /* ---------- 数字对比 ---------- */
+  .row3{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;margin-top:44px}
+  .numcard{
+    flex:1 1 300px;max-width:420px;background:var(--card);border-radius:18px;padding:20px;
+    box-shadow:0 10px 26px rgba(30,45,65,.1),0 0 0 1px rgba(0,0,0,.04);
+  }
+  .numcard h3{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .numline{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--bg);margin-bottom:8px}
+  .numline .label{font-size:12px;color:var(--text-2)}
+  .numline .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .numline .v.bad{color:var(--red)}
+  .numline .v.good{color:var(--green)}
+  .numcard .note{font-size:11.5px;color:var(--text-3);line-height:1.65;margin-top:12px}
+
+  /* ---------- 脚注 ---------- */
+  .foot{
+    margin-top:44px;padding-top:20px;border-top:1px solid rgba(0,0,0,.08);
+    font-size:11.5px;color:var(--text-3);line-height:1.8;
+  }
+  .foot b{color:var(--text-2);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="kicker">F-40 · 动态流</div>
+    <h1>加载失败，不该长得像「还没有动态」</h1>
+    <p class="lead">
+      这是一份<b>静态效果预览</b>（不是小程序本身）。左边是改之前真实会出现的画面：请求失败，
+      页面却告诉用户「还没有打卡动态，成为第一个打卡的人吧」，而且没有任何重试入口。
+      右边是改之后的失败态——说清发生了什么，并给一个出口。
+    </p>
+  </div>
+
+  <!-- ========== 第一组：整页 ========== -->
+  <div class="stage">
+    <!-- 改前 -->
+    <div class="col">
+      <div class="tag"><i class="dot bad"></i>改前<small>失败 = 空列表</small></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ⏻ ▮</span></div>
+          <div class="navbar">动态</div>
+          <div class="body">
+            <div class="tabs"><span class="on">附近</span><span>关注</span></div>
+            <div class="search">🔍 搜索动态、用户或打卡点</div>
+            <div class="publish">✏️ 分享此刻的心情...</div>
+            <div class="state">
+              <div class="illus">📍</div>
+              <div class="t">还没有打卡动态</div>
+              <div class="s">成为第一个打卡的人吧</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 改后 -->
+    <div class="col">
+      <div class="tag"><i class="dot good"></i>改后<small>失败 = 失败，可重试</small></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ⏻ ▮</span></div>
+          <div class="navbar">动态</div>
+          <div class="body">
+            <div class="tabs"><span class="on">附近</span><span>关注</span></div>
+            <div class="search">🔍 搜索动态、用户或打卡点</div>
+            <div class="publish">✏️ 分享此刻的心情...</div>
+
+            <div class="state" id="failState">
+              <div class="illus">😕</div>
+              <div class="t">动态加载失败</div>
+              <div class="s">请检查网络后重试</div>
+              <button class="retry" id="retryBtn">重新加载</button>
+            </div>
+
+            <div id="feedAfter" style="display:none;flex:1;overflow:auto">
+              <div class="skel" id="skel">
+                <div class="a"></div><div class="l"><i></i><i></i><i></i></div>
+              </div>
+              <div class="skel" id="skel2">
+                <div class="a"></div><div class="l"><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 第二组：评论面板 ========== -->
+  <div class="row2">
+    <div class="col">
+      <div class="tag"><i class="dot bad"></i>评论改前<small>失败 = 没评论</small></div>
+      <div class="sheet">
+        <div class="hd">评论<span>✕</span></div>
+        <div class="bd">
+          <div class="m">还没有评论，来抢沙发</div>
+        </div>
+        <div class="inputbar"><div class="i">说点什么...</div><div class="send">发送</div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="tag"><i class="dot good"></i>评论改后<small>说清失败，给重试</small></div>
+      <div class="sheet">
+        <div class="hd">评论<span>✕</span></div>
+        <div class="bd">
+          <div class="m">评论加载失败</div>
+          <button class="outline" id="cmtRetry">重新加载</button>
+        </div>
+        <div class="inputbar"><div class="i">说点什么...</div><div class="send">发送</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 第三组：看不见的两个数字 ========== -->
+  <div class="row3">
+    <div class="numcard">
+      <h3>💬 同一条动态的评论数</h3>
+      <div class="numline"><span class="label">改前（全量 .get()，100 条封顶）</span><span class="v bad">100</span></div>
+      <div class="numline"><span class="label">改后（聚合分组计数）</span><span class="v good">152</span></div>
+      <div class="note">云函数端 <b>.get()</b> 默认只回 100 条。这条动态有 152 条评论，以前永远显示 100，不报错、不提示。</div>
+    </div>
+
+    <div class="numcard">
+      <h3>🔁 翻页时看到的条目</h3>
+      <div class="numline"><span class="label">改前（skip 分页）</span><span class="v bad">20 条，含 2 条重复</span></div>
+      <div class="numline"><span class="label">改后（游标分页）</span><span class="v good">20 条，无重复</span></div>
+      <div class="note">翻页途中有人发新动态，skip 的位置整体后移，第 2 页会重复第 1 页末尾。改成按时间游标后，插入与删除都不影响已翻过的范围。</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>说明</b>：右侧手机里的「重新加载」可以点——它会先走一遍骨架屏，再载入三条示例动态，演示失败态如何退场。
+    真实小程序里对应的状态是 <code>loadFailed</code> / <code>commentFailed</code>，重试分别调用 <code>onRetryLoad()</code> 与 <code>onRetryComments()</code>。
+  </div>
+</div>
+
+<script>
+  // 「重新加载」演示：骨架 → 内容（仅为效果演示，不代表真实数据）
+  const B = document.getElementById('retryBtn')
+  const FS = document.getElementById('failState')
+  const FA = document.getElementById('feedAfter')
+
+  const items = [
+    { n: '林向阳', a: '林', t: '3 分钟前', tag: '📍 文萃楼B', txt: '「德以明理」——这句今天念得最顺的一次。', like: 12, cm: 4 },
+    { n: '陈屿', a: '陈', t: '20 分钟前', tag: '📍 中心教学楼', txt: '赶在闭楼前打卡成功，图书馆的灯还亮着。', like: 8, cm: 152 },
+    { n: '苏晚', a: '苏', t: '1 小时前', tag: '📍 徐特立图书馆', txt: '「学以精工」，念了三遍才过，风有点大。', like: 21, cm: 6 }
+  ]
+
+  B.addEventListener('click', () => {
+    // 先切到骨架屏（失败态立刻退场），再换真实内容
+    FS.style.display = 'none'
+    FA.style.display = 'block'
+    setTimeout(() => {
+      FA.innerHTML = items.map((it, i) => `
+        <div class="card" style="animation-delay:${i * 70}ms">
+          <div class="av">${it.a}</div>
+          <div class="main">
+            <div class="who">${it.n}<em>${it.t}</em></div>
+            <div class="tagpoint">${it.tag}</div>
+            <div class="txt">${it.txt}</div>
+            <div class="acts"><span>🤍 <b>${it.like}</b></span><span>💬 <b>${it.cm}</b></span></div>
+          </div>
+        </div>`).join('')
+    }, 650)
+  })
+
+  document.getElementById('cmtRetry').addEventListener('click', (e) => {
+    const bd = e.target.closest('.bd')
+    bd.innerHTML = '<div class="m" style="color:var(--text-2)">刚刚好，评论加载出来了</div>'
+  })
+</script>
+</body>
+</html>
