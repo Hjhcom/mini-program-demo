@@ -108,6 +108,15 @@ eq(declaredAt > -1 && deniedAt > declaredAt, true, 'declared 分支在 denied �
 eq(INDEX.slice(declaredAt, deniedAt).indexOf('requirePrivacyAuthorize'), -1,
   'declared 分支里没有 requirePrivacyAuthorize')
 
+// declared 还分两种：后台没建协议 / 协议在但没勾位置信息。
+// 靠 getPrivacySetting 回传的 privacyContractName 区分，提示里必须带上它。
+eq(INDEX.slice(declaredAt, deniedAt).indexOf('showDeclareHint') > -1, true,
+  'declared 分支走细分提示（不是一句死文案）')
+const hintAt = INDEX.indexOf('showDeclareHint: function')
+eq(hintAt > -1, true, '存在 showDeclareHint 方法')
+eq(INDEX.slice(hintAt, hintAt + 700).indexOf('privacyContractName') > -1, true,
+  '细分提示读取 privacyContractName 区分「没建协议」与「少勾位置信息」')
+
 // app.json 的两个硬性声明，缺一个就是另一句报错
 const APP = JSON.parse(fs.readFileSync(
   path.join(__dirname, '..', 'code', 'code', 'app.json'), 'utf8'))

@@ -1841,12 +1841,36 @@ if (/privacy/i.test(msg)) {            // ← 两种完全不同的原因，共�
 #### 给用户的口径
 
 调整后的提示会自己说清楚卡在哪：
-
 | 用户看到的 | 真实原因 | 该做什么 |
 |---|---|---|
 | 直接提示「后台未声明」（不再弹窗） | 平台侧没声明 | 去公众平台补声明并等审核 |
 | 弹出《用户隐私保护指引》 | 之前拒绝过或没同步 | 点同意即可，无需去后台 |
 | 提示「定位服务未开启」 | 手机系统开关 | 开系统定位，小程序设置里找不到 |
+
+#### 补记：declared 还要再分两种
+
+用户改完重新编译，反馈「直接显示后台未声明，不再弹窗」——说明 errMsg 确实命中了 `api scope is not declared`，平台侧的声明没生效，代码侧已无第二种可能。但「未声明」本身仍有两种情况，修法不同：
+
+- 后台**连协议都没生成**（没建，或建了没提交/在审核中）
+- 协议生效了，但**「位置信息」没勾进收集清单**
+
+光看「后台未声明」分不出来，用户会在这两种之间反复试。微信的 `wx.getPrivacySetting` 会回传 `privacyContractName`（当前生效的协议名），正好当判据：
+
+```js
+wx.getPrivacySetting({
+  success: res => {
+    const name = (res && res.privacyContractName) || ''
+    show(name
+      ? i18n.format(lang.index.locPrivacyNoScope, { name })  // 协议在，少勾一项
+      : lang.index.locPrivacyNoContract)                     // 连协议都没有
+  },
+  fail: () => show(base)   // 查询失败退回通用提示，别把主提示吞掉
+})
+```
+
+提示里带上协议名还有一层用处：用户能立刻确认自己改的是不是**同一个小程序**——名字对不上就是账号串了。
+
+新增 i18n 键 `locPrivacyNoScope` / `locPrivacyNoContract`（中英各一条），`test-location.js` 增至 38 条，其中三条守这个行为：`declared` 分支必须走细分提示、`showDeclareHint` 必须存在、必须读 `privacyContractName`。
 
 ## 后续计划
 > 待补充：以下为基于当前进度的建议项，请按团队实际安排更新。

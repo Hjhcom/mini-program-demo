@@ -146,7 +146,9 @@ const zh = {
     locServiceOffTitle: '手机定位未开启',
     locServiceOffContent: '请到手机「设置 → 隐私与安全 → 定位服务」确认已打开，并允许「微信」使用定位；安卓在「设置 → 位置信息」里打开。开启后返回重试。',
     locPrivacyDenied: '需要同意《用户隐私保护指引》才能使用定位',
-    locPrivacyDeclare: '小程序后台未声明「位置信息」用途，请在《用户隐私保护指引》中补充后重试'
+    locPrivacyDeclare: '小程序后台未声明「位置信息」用途，请在《用户隐私保护指引》中补充后重试',
+    locPrivacyNoScope: '后台协议里没有「位置信息」这一项（当前协议：{name}），请在公众平台补上并提交审核',
+    locPrivacyNoContract: '后台还没有生效的隐私协议，请先到公众平台创建《用户隐私保护指引》并提交审核'
   },
   mine: {
     navTitle: '我的',
@@ -1138,7 +1140,9 @@ const en = {
     locServiceOffTitle: 'Location services are off',
     locServiceOffContent: 'Turn on location services in your phone settings and allow WeChat to access your location, then try again.',
     locPrivacyDenied: 'Agree to the Privacy Policy to use location',
-    locPrivacyDeclare: 'Location purpose is not declared in the Privacy Policy, please update it in the WeChat admin console'
+    locPrivacyDeclare: 'Location purpose is not declared in the Privacy Policy, please update it in the WeChat admin console',
+    locPrivacyNoScope: 'The privacy policy has no location item (current: {name}). Add it in the WeChat admin console',
+    locPrivacyNoContract: 'No active privacy policy yet. Create one in the WeChat admin console first'
   },
   mine: {
     navTitle: 'Mine',

@@ -512,9 +512,12 @@ Page({
       return
     }
 
-    // 后台没声明：改手机没用，只能去公众平台补，所以直接给这句，不浪费一次弹窗
+    // 后台没声明：改手机没用，只能去公众平台补，所以直接给这句，不浪费一次弹窗。
+    // 但「未声明」本身还分两种，修法不同，光看这句话分不出来：
+    //   后台连协议都没生成 vs 协议在、但没勾「位置信息」。
+    // 微信侧的 getPrivacySetting 会回传当前生效的协议名，正好用来区分。
     if (code === 'declared') {
-      show(lang.index.locPrivacyDeclare)
+      this.showDeclareHint(show)
       return
     }
 
@@ -548,6 +551,29 @@ Page({
       return
     }
     show(code === 'timeout' ? lang.index.locTimeout : lang.index.locFailGeneric)
+  },
+
+  // declared 的细分提示：把微信侧实际生效的隐私协议名带出来。
+  //   协议名为空 = 后台没有生效的协议（没建，或者还在审核中）
+  //   有名字     = 协议生效了，但「位置信息」没勾进去
+  // 这两种情况用户要做的操作完全不同，光说「后台未声明」分不出来。
+  showDeclareHint: function (show) {
+    const lang = this.data.lang
+    const base = lang.index.locPrivacyDeclare
+    if (!wx.getPrivacySetting) {
+      show(base)
+      return
+    }
+    wx.getPrivacySetting({
+      success: res => {
+        const name = (res && res.privacyContractName) || ''
+        show(name
+          ? i18n.format(lang.index.locPrivacyNoScope, { name })
+          : lang.index.locPrivacyNoContract)
+      },
+      // 查询本身失败时退回通用提示，别把主提示吞掉
+      fail: () => show(base)
+    })
   },
 
   // 唤起导航：把选中的点位交给微信内置地图，用户可直接点「导航」
