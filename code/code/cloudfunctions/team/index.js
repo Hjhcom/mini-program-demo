@@ -21,6 +21,24 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
+
+// cloud:// → https 临时链接（服务端管理员身份，不受云存储读权限限制）
+// 客户端 wx.cloud.getTempFileURL 用的是当前用户身份，云存储若是「仅创建者可读写」，
+// 别人的头像取不到链接 —— 界面上就是「只看得到自己，别人的全空白」。
+async function toTempUrls(fileIDs) {
+  const uniq = [...new Set((fileIDs || []).filter(id => id && String(id).indexOf('cloud://') === 0))]
+  const map = {}
+  if (uniq.length === 0) return map
+  try {
+    const res = await cloud.getTempFileURL({ fileList: uniq })
+    ;(res.fileList || []).forEach(f => {
+      if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    console.error('getTempFileURL 失败：', e)
+  }
+  return map
+}
 const _ = db.command
 const $ = db.command.aggregate
 
@@ -77,8 +95,10 @@ async function fetchMemberStats(openids) {
   if (!ids.length) return out
 
   const uRes = await db.collection('users').where({ openid: _.in(ids) }).limit(100).get()
+  // 队伍成员头像同样要服务端换链接，否则队员列表只有自己头像是亮的
+  const urlMap = await toTempUrls(uRes.data.map(u => u.avatarUrl))
   uRes.data.forEach(u => {
-    out[u.openid] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '', title: u.title || '' }
+    out[u.openid] = { nickname: u.nickname || '', avatarUrl: urlMap[u.avatarUrl] || '', title: u.title || '' }
   })
 
   const agg = await db.collection('records').aggregate()

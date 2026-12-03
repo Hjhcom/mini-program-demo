@@ -208,27 +208,39 @@
     </view>
   </view>
 
-  <!-- 首次进入欢迎引导浮层 -->
+  <!-- 首次进入欢迎引导浮层（三页玩法介绍） -->
   <view class="guide-mask" wx:if="{{showGuide}}">
     <view class="guide-sheet">
-      <swiper class="guide-swiper" current="{{guideIndex}}" bindchange="onGuideChange">
+      <view class="guide-grab"></view>
+      <view class="guide-skip" bindtap="closeGuide" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.index.guideSkip}}</view>
+
+      <swiper class="guide-swiper" current="{{guideIndex}}" bindchange="onGuideChange" duration="280" easing-function="easeOut">
         <swiper-item>
           <view class="guide-page">
-            <text class="guide-emoji">🗺️</text>
+            <view class="guide-art art-map">
+              <text class="guide-art-emoji">🗺️</text>
+            </view>
+            <text class="guide-num">01 / 03</text>
             <text class="guide-title">{{lang.index.guide1Title}}</text>
             <text class="guide-desc">{{lang.index.guide1Desc}}</text>
           </view>
         </swiper-item>
         <swiper-item>
           <view class="guide-page">
-            <text class="guide-emoji">🎤</text>
+            <view class="guide-art art-voice">
+              <text class="guide-art-emoji">🎤</text>
+            </view>
+            <text class="guide-num">02 / 03</text>
             <text class="guide-title">{{lang.index.guide2Title}}</text>
             <text class="guide-desc">{{lang.index.guide2Desc}}</text>
           </view>
         </swiper-item>
         <swiper-item>
           <view class="guide-page">
-            <text class="guide-emoji">👥</text>
+            <view class="guide-art art-friend">
+              <text class="guide-art-emoji">👥</text>
+            </view>
+            <text class="guide-num">03 / 03</text>
             <text class="guide-title">{{lang.index.guide3Title}}</text>
             <text class="guide-desc">{{lang.index.guide3Desc}}</text>
           </view>
@@ -236,45 +248,14 @@
       </swiper>
 
       <view class="guide-dots">
-        <view class="guide-dot {{guideIndex == 0 ? 'active' : ''}}"></view>
-        <view class="guide-dot {{guideIndex == 1 ? 'active' : ''}}"></view>
-        <view class="guide-dot {{guideIndex == 2 ? 'active' : ''}}"></view>
+        <view class="guide-dot {{guideIndex == 0 ? 'active' : ''}}" data-i="0" bindtap="onGuideDotTap"></view>
+        <view class="guide-dot {{guideIndex == 1 ? 'active' : ''}}" data-i="1" bindtap="onGuideDotTap"></view>
+        <view class="guide-dot {{guideIndex == 2 ? 'active' : ''}}" data-i="2" bindtap="onGuideDotTap"></view>
       </view>
 
       <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="guide-btn" bindtap="onGuideNext">
         {{guideIndex < 2 ? lang.index.guideNext : lang.index.guideEnter}}
       </button>
-    </view>
-  </view>
-
-<!-- F-22 新手实操引导（锚点高亮：选点→念咒→点亮，可跳过） -->
-  <view class="sg" wx:if="{{guideStep > 0}}" catchtouchmove="noop">
-    <view class="sg-mask"></view>
-    <view class="sg-focus" wx:if="{{guideStep == 1}}" style="top:150rpx;left:30rpx;right:30rpx;height:480rpx;"></view>
-    <view class="sg-focus" wx:if="{{guideStep == 2}}" style="left:40rpx;right:40rpx;bottom:40rpx;height:380rpx;"></view>
-    <view class="sg-focus" wx:if="{{guideStep == 3}}" style="top:620rpx;left:40rpx;right:40rpx;height:130rpx;"></view>
-
-    <view class="sg-bubble b1" wx:if="{{guideStep == 1}}">
-      <text class="sg-title">{{lang.index.guideStep1T}}</text>
-      <text class="sg-desc">{{lang.index.guideStep1D}}</text>
-    </view>
-    <view class="sg-bubble b2" wx:if="{{guideStep == 2}}">
-      <text class="sg-title">{{lang.index.guideStep2T}}</text>
-      <text class="sg-desc">{{lang.index.guideStep2D}}</text>
-    </view>
-    <view class="sg-bubble b3" wx:if="{{guideStep == 3}}">
-      <text class="sg-title">{{lang.index.guideStep3T}}</text>
-      <text class="sg-desc">{{lang.index.guideStep3D}}</text>
-    </view>
-
-    <view class="sg-foot">
-      <view class="sg-dots">
-        <view class="sg-dot {{guideStep == 1 ? 'on' : ''}}"></view>
-        <view class="sg-dot {{guideStep == 2 ? 'on' : ''}}"></view>
-        <view class="sg-dot {{guideStep == 3 ? 'on' : ''}}"></view>
-      </view>
-      <view class="sg-skip" bindtap="onStepSkip" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.index.guideSkip}}</view>
-      <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="sg-btn" bindtap="onStepNext">{{guideStep < 3 ? lang.index.guideNext : lang.index.guideEnter}}</button>
     </view>
   </view>
 

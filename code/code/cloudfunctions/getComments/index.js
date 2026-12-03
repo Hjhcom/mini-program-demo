@@ -7,6 +7,24 @@ const db = cloud.database()
 
 const PAGE_SIZE = 20
 
+// cloud:// → https 临时链接（服务端管理员身份，不受云存储读权限限制）
+// 客户端 wx.cloud.getTempFileURL 用的是当前用户身份，别人的文件取不到链接，
+// 表现就是「只能看到自己的头像，别人的空白」。云函数里换最稳。
+async function toTempUrls(fileIDs) {
+  const uniq = [...new Set((fileIDs || []).filter(id => id && String(id).indexOf('cloud://') === 0))]
+  const map = {}
+  if (uniq.length === 0) return map
+  try {
+    const res = await cloud.getTempFileURL({ fileList: uniq })
+    ;(res.fileList || []).forEach(f => {
+      if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    console.error('getTempFileURL 失败：', e)
+  }
+  return map
+}
+
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
   const { recordId } = event
@@ -44,10 +62,11 @@ exports.main = async (event) => {
         .where({ openid: db.command.in(openids) })
         .field({ openid: true, nickname: true, avatarUrl: true })
         .get()
+      const urlMap = await toTempUrls(userRes.data.map(u => u.avatarUrl))
       userRes.data.forEach(u => {
         userMap[u.openid] = {
           nickname: u.nickname || '打卡玩家',
-          avatarUrl: u.avatarUrl || ''
+          avatarUrl: urlMap[u.avatarUrl] || ''
         }
       })
     }

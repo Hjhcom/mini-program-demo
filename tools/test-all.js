@@ -31,7 +31,8 @@ const TESTS = [
   'test-notifications.js', // F-45 消息页：失败态不伪装空态/游标分页去重/已读时序（角标不回弹）/删除本地移除
   'test-task.js',          // F-47 任务链路：两侧咒语规则一致/自定义咒语过安全/完成通知设定者/图钉人数口径
   'test-friend-request.js', // F-49 好友申请：归属校验/双向各一条/互相申请不死锁/每日上限/accept 布尔
-  'test-location.js'        // F-50 定位归因：未声明/没同意/系统关闭/授权拒绝四类不串味 + 入口重置
+  'test-location.js',       // F-50 定位归因：未声明/没同意/系统关闭/授权拒绝四类不串味 + 入口重置
+  'test-avatar.js'          // F-52 头像/照片：凡是返回「别人的」头像都必须服务端换临时链接，禁止直传 fileID
 ]
 
 let passed = 0

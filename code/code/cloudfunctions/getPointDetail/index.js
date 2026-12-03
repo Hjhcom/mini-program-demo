@@ -3,6 +3,23 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
+// cloud:// → https 临时链接（服务端管理员身份，不受云存储读权限限制）
+// 客户端 wx.cloud.getTempFileURL 只对「自己的文件」有效，别人的头像/照片取不到链接。
+async function toTempUrls(fileIDs) {
+  const uniq = [...new Set((fileIDs || []).filter(id => id && String(id).indexOf('cloud://') === 0))]
+  const map = {}
+  if (uniq.length === 0) return map
+  try {
+    const res = await cloud.getTempFileURL({ fileList: uniq })
+    ;(res.fileList || []).forEach(f => {
+      if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    console.error('getTempFileURL 失败：', e)
+  }
+  return map
+}
+
 exports.main = async (event) => {
   const { pointId } = event
   if (!pointId) return { code: -1, msg: '缺少点位ID' }
@@ -40,12 +57,17 @@ exports.main = async (event) => {
     const userMap = {}
     users.forEach(u => { userMap[u.openid] = u })
 
+    // 头像与照片一起换 https（本页都是「别人」的文件，客户端换不出来）
+    const fileMap = await toTempUrls(
+      users.map(u => u.avatarUrl).concat(recordsRes.data.map(r => r.photoFileID))
+    )
+
     // 组装照片墙
     const photos = recordsRes.data
       .filter(r => r.photoFileID)
       .slice(0, 12)
       .map(r => ({
-        fileID: r.photoFileID,
+        fileID: fileMap[r.photoFileID] || '',
         nickname: (userMap[r.openid] && userMap[r.openid].nickname) || '打卡玩家',
         createTime: r.createTime
       }))
@@ -56,7 +78,7 @@ exports.main = async (event) => {
       .slice(0, 5)
       .map(([oid, count]) => ({
         nickname: (userMap[oid] && userMap[oid].nickname) || '打卡玩家',
-        avatarUrl: (userMap[oid] && userMap[oid].avatarUrl) || '',
+        avatarUrl: fileMap[(userMap[oid] || {}).avatarUrl] || '',
         count
       }))
 

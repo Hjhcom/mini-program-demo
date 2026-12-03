@@ -96,7 +96,6 @@ Page({
     // 首次进入的欢迎引导浮层
     showGuide: false,
     guideIndex: 0,
-    guideStep: 0, // F-22 新手实操引导步骤（0=不显示，1~3 对应三步）
     showWelcome: false,
     // F-17：剧本任务线浮层（点「开启打卡之旅」/「剧本任务线」按钮弹出，手动关闭）
     showRouteMask: false,
@@ -158,14 +157,6 @@ Page({
       this.loadPendingTask()
     } else {
       this.setData({ pendingTask: null, taskBarDesc: '' })
-    }
-
-    // F-22：已登录且未看过实操引导、当前无其他浮层 → 显示锚点引导
-    // C 包：原来只排除了 showGuide，冷启动时欢迎屏还没关就叠上了锚点引导，
-    // 锚点又是按屏幕绝对坐标写死的，等于对着欢迎屏画框。这里把在途浮层全排掉。
-    if (user && !this.data.showWelcome && !this.data.showRouteMask &&
-        !this.data.showGuide && this.data.guideStep === 0 && !this._stepGuideShown()) {
-      this.setData({ guideStep: 1 })
     }
 
     // F-05：自建点位成功、或点位被举报隐藏后回到首页 → 重拉一次点位。
@@ -1244,6 +1235,11 @@ Page({
   onGuideChange(e) {
     this.setData({ guideIndex: e.detail.current })
   },
+  // 点圆点直接跳到某页（比只能「下一步」快，三页看完的人也能回头再看一遍）
+  onGuideDotTap(e) {
+    const i = Number(e.currentTarget.dataset.i)
+    if (!isNaN(i)) this.setData({ guideIndex: i })
+  },
   onGuideNext() {
     if (this.data.guideIndex < 2) {
       this.setData({ guideIndex: this.data.guideIndex + 1 })
@@ -1254,26 +1250,6 @@ Page({
   closeGuide() {
     try { wx.setStorageSync('guideShown', true) } catch (e) {}
     this.setData({ showGuide: false, guideIndex: 0 })
-    // F-22：swiper 介绍关闭后，已登录且未看过锚点引导 → 追加实操引导
-    const u = getApp().globalData.userInfo
-    if (u && this.data.guideStep === 0 && !this._stepGuideShown()) {
-      this.setData({ guideStep: 1 })
-    }
-  },
-
-  // ===== F-22 新手实操引导（锚点高亮：选点 → 念咒 → 点亮） =====
-  _stepGuideShown() {
-    try { return !!wx.getStorageSync('guideStepShown') } catch (e) { return false }
-  },
-  onStepNext() {
-    const s = this.data.guideStep
-    if (s < 3) this.setData({ guideStep: s + 1 })
-    else this.finishStepGuide()
-  },
-  onStepSkip() { this.finishStepGuide() },
-  finishStepGuide() {
-    try { wx.setStorageSync('guideStepShown', true) } catch (e) {}
-    this.setData({ guideStep: 0 })
   },
 
   // 欢迎屏「开启打卡之旅」按钮：收起欢迎屏 → 弹出剧本任务浮层（F-17），

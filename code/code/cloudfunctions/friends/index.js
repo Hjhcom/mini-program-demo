@@ -20,6 +20,24 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 
+// cloud:// → https 临时链接（服务端管理员身份，不受云存储读权限限制）
+// 客户端 wx.cloud.getTempFileURL 用的是当前用户身份，云存储若是「仅创建者可读写」，
+// 别人的头像取不到链接 —— 界面上就是「只看得到自己，别人的全空白」。
+async function toTempUrls(fileIDs) {
+  const uniq = [...new Set((fileIDs || []).filter(id => id && String(id).indexOf('cloud://') === 0))]
+  const map = {}
+  if (uniq.length === 0) return map
+  try {
+    const res = await cloud.getTempFileURL({ fileList: uniq })
+    ;(res.fileList || []).forEach(f => {
+      if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    console.error('getTempFileURL 失败：', e)
+  }
+  return map
+}
+
 // 打卡口径：排除 type='text' 的心情动态；早期打卡记录没有 type 字段，一并保留。
 // 好友 PK 的总次数、成功次数、最近打卡时间都只统计真正的打卡记录。
 const nonTextType = db.command.or([db.command.exists(false), db.command.neq('text')])
@@ -38,10 +56,13 @@ async function getUserStats(openid) {
     .limit(1)
     .get()
 
+  // 头像换 https：好友列表与 PK 页都要显示对方头像，客户端换链接拿不到别人的文件
+  const urlMap = await toTempUrls([user.avatarUrl])
+
   // ⚠️ 这里不能返回 openid：本函数的结果会直接进 list / pk 的出参
   return {
     nickname: user.nickname || '打卡玩家',
-    avatarUrl: user.avatarUrl || '',
+    avatarUrl: urlMap[user.avatarUrl] || '',
     inviteCode: user.inviteCode || '',
     total: countRes.total,
     success: successRes.total,

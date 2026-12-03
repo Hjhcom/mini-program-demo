@@ -18,6 +18,27 @@ const $ = db.command.aggregate
 
 const PAGE_SIZE = 20
 
+// cloud:// fileID → https 临时链接。
+// 为什么必须放服务端：客户端 wx.cloud.getTempFileURL 用的是「当前登录用户」身份，
+// 云存储权限若是「仅创建者可读写」，别人的文件根本取不到链接——表现就是
+// 打卡广场里「只看得到自己的头像，别人的全是空白」，照片同理。
+// 云函数用管理员身份调用，不受存储读权限限制（与 getPointUsers / getRanking 同一套做法）。
+async function toTempUrls(fileIDs) {
+  const uniq = [...new Set((fileIDs || []).filter(id => id && String(id).indexOf('cloud://') === 0))]
+  const map = {}
+  if (uniq.length === 0) return map
+  try {
+    const res = await cloud.getTempFileURL({ fileList: uniq })
+    ;(res.fileList || []).forEach(f => {
+      if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    // 换链接失败不影响主流程：前端会退回「昵称首字」占位头像
+    console.error('getTempFileURL 失败：', e)
+  }
+  return map
+}
+
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
   const feedType = event.feedType === 'friends' ? 'friends' : 'nearby'
@@ -77,6 +98,11 @@ exports.main = async (event) => {
       }
     })
 
+    // 2.1 头像与打卡照片统一换 https 临时链接（必须在服务端做，见文件头 toTempUrls 说明）
+    const urlMap = await toTempUrls(
+      userRes.data.map(u => u.avatarUrl).concat(res.data.map(r => r.photoFileID))
+    )
+
     // 3. 批量查评论数：聚合分组，不受 .get() 的 100 条上限影响
     const recordIds = res.data.map(r => r._id)
     let commentMap = {}
@@ -108,11 +134,11 @@ exports.main = async (event) => {
         spell: r.spell,
         createTime: r.createTime,
         nickname: u.nickname,
-        avatarUrl: u.avatarUrl,
+        avatarUrl: urlMap[u.avatarUrl] || '',   // 空串 → 前端显示昵称首字占位
         likesCount: likes.length,
         isLiked: OPENID ? likes.includes(OPENID) : false,
         isMine: OPENID ? r.openid === OPENID : false,
-        photoFileID: r.photoFileID || '',
+        photoFileID: urlMap[r.photoFileID] || '',   // 同上：照片也是 cloud://，别人读不到
         commentCount: commentMap[r._id] || 0
       }
     })
