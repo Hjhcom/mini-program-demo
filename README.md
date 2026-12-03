@@ -6,7 +6,7 @@
 
 - 主色 `#4A90D9`（清新蓝）+ 北理工校徽 / 1940 水印
 - TabBar：**首页 · 打卡广场 · 任务动态 · 我的**
-- 27 个页面 · 36 个云函数 · 19 张云数据库集合 · 中英双语 901 条文案
+- 27 个页面 · 36 个云函数 · 19 张云数据库集合 · 中英双语 904 条文案
 
 ---
 
@@ -26,7 +26,7 @@
 | **好友申请制** | 陌生人从广场点开头像即可**发申请**，对方在任务动态里一键同意，不必面对面交换邀请码；互相申请自动合并，每日上限 20 条；仍保留邀请码/分享卡片直加 |
 | **排行 & 徽章 & PK** | 积分榜 TOP10（连击奖励 min(n,5)×5 封顶）、成就徽章、好友 PK |
 | **数据大屏** | 小程序内置 `pages/dashboard`：今日/累计打卡、活跃玩家、点亮进度、点位热度、实时打卡流、排行榜、剧本完成率环形；30s 自动刷新。另附网页版 `dashboard/index.html`（GitHub Pages，投影/答辩备用） |
-| **体验层** | 中英双语（901 键，0 硬编码）、暗色模式、大字体、新手引导（三页玩法介绍 swiper，圆点可点、可跳过）、打卡点亮动画、校徽启动页 |
+| **体验层** | 中英双语（904 键，0 硬编码）、暗色模式、大字体、新手引导（三页玩法介绍 swiper，圆点可点、可跳过）、打卡点亮动画、校徽启动页 |
 
 ---
 
@@ -58,7 +58,7 @@ flowchart TB
     P4["pages/mine / ranking / badges / pk · 个人中心"]
     P5["pages/dashboard · 数据大屏"]
     P6["pages/route-detail / task / task-create · 剧本与任务"]
-    U["utils/ · i18n（901 键中英）· geo（距离/附近）· spell（咒语归一化）· search（关键词）"]
+    U["utils/ · i18n（904 键中英）· geo（距离/附近）· spell（咒语归一化）· search（关键词）"]
   end
 
   subgraph CLOUD["微信云开发 · cloud1-d2gled32od1bdcb02"]
@@ -190,7 +190,7 @@ mini-program-demo/
 │   ├── check-sync.js           # 前后端咒语归一化逐字同步
 │   └── .preview/               # preview-poster.js 的输出目录（不提交）
 ├── preview/                    # 静态 HTML 预览页（任务动态 / 「+」菜单 / 任务链路 / 好友申请 / tab 改名 / 三页引导）
-├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-50，按时间正序 + 目录）
+├── PROJECT_LOG.md              # 项目日志（唯一日志，F-01 ~ F-53，按时间正序 + 目录）
 └── README.md
 ```
 
@@ -277,7 +277,7 @@ mini-program-demo/
 
 ```bash
 node tools/test-all.js        # 26 个测试脚本、1564 条断言（末行为自动汇总）
-node tools/check-i18n.js      # 中英 901 键一致性 + 硬编码扫描
+node tools/check-i18n.js      # 中英 904 键一致性 + 硬编码扫描
 node tools/check-json.js      # 全部 json 合法性
 node tools/check-require.js   # 云函数 require 路径
 node tools/check-sync.js      # 前后端归一化规则逐字一致
@@ -296,6 +296,6 @@ node tools/check-sync.js      # 前后端归一化规则逐字一致
 
 ## 九、迭代日志
 
-完整迭代过程（F-01 ~ F-50，2026-09-27 ~ 2026-12-02 共 43 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
+完整迭代过程（F-01 ~ F-53，2026-09-27 ~ 2026-12-03 共 46 条记录，含上线前风险清单）见 [`PROJECT_LOG.md`](./PROJECT_LOG.md)。所有日志已合并为这一个文件，不再拆分子目录。
 
 网页版数据大屏：`https://hjhcom.github.io/mini-program-demo/dashboard/index.html`（需腾讯云 HTTP 网关跨域放通才能读实时数据，否则展示演示数据；答辩建议用小程序内置大屏页）。
