@@ -11,7 +11,7 @@ const { readCreds, buildAuthUrl } = require('./lib/auth')
 const { matchSpell, REASON, starsOf } = require('./lib/match')
 // F-23：防作弊判定抽成纯函数（geo 距离 + guard 门槛），index.js 只做编排调用，
 // 这样边界值（299/300/301 米、UTC+8 跨零点）可以在本地跑 tools/test-guard.js 验证。
-const { dayKeyBJ, judgeDistance, judgeDuplicate } = require('./lib/guard')
+const { dayKeyBJ, judgeDistance, judgeDuplicate, MAX_PER_DAY } = require('./lib/guard')
 // F-24：打卡写入幂等 + 讯飞音频预处理（都是纯函数，可在本地直接跑单测）
 const { checkinDocId, isDuplicateIdError } = require('./lib/idempotency')
 const { extractPcm, buildFrames, recognizeTimeoutMs, FRAME_INTERVAL_MS } = require('./lib/audio')
@@ -28,6 +28,13 @@ const db = cloud.database()
 const XF = readCreds(process.env)
 const XF_APPID = XF.appid
 const XF_MISSING = !XF.ok
+
+// 重复打卡得分（F-53）：首次 POINTS.checkin=10，当天第 2、3 次各 +2。
+// ⚠️ 这个数字必须与 getRanking/lib/points.js 的 POINTS.repeatCheckin 完全一致——
+//    积分是排行榜那边实时算的，这里只负责回给前端做提示。
+//    云函数各自独立打包、不能互相 require，所以两边各存一份，
+//    由 tools/test-repeat-checkin.js 比对两处数值，防止改一处漏一处。
+const REPEAT_SCORE = 2
 
 // ========== 工具函数 ==========
 
@@ -281,18 +288,28 @@ exports.main = async (event, context) => {
       : { code: -1, msg: '离打卡点太远，请靠近后再试', errCode: 'too_far' }
   }
 
-  // 2) 同日同点限一次：同一 openid 同一打卡点同一天只允许成功一次。
+  // 2) 同日同点限次（F-53）：首次全额积分，第 2、3 次算「重复打卡」打折计分，第 4 次拦下。
+  //    原来是「一天一次，第二次直接拒绝」——带朋友再走一遍、或者想补拍张照片都会被挡，
+  //    体验上说不通；但完全放开又等于允许原地刷分，所以改成「限次 + 打折」。
   //    任务打卡豁免——避免"上午普通打过、下午接任务还要再打一次"被误伤。
   //    dayKey 按 UTC+8 自然日（云函数容器时区是 UTC，直接取本地日期会差 8 小时）。
   const dayKey = dayKeyBJ(Date.now()) // UTC+8 自然日，规则在 lib/guard.js
+  let dup = { ok: true, isRepeat: false, seq: 0, errCode: '' }
   if (!taskId) {
+    // 只在普通打卡时统计：任务打卡走独立幂等键，不需要 seq，也豁免限次
     const dupRes = await db.collection('records')
       .where({ openid: OPENID, pointId: pointId, dayKey: dayKey, matched: true })
       .count()
-    const dup = judgeDuplicate(dupRes.total, taskId)
-    if (!dup.ok) {
-      await dropFile(fileID, '同日重复打卡')
-      return { code: -1, msg: '今天已经在这个点位打卡过了，明天再来吧', errCode: 'duplicate_today' }
+    dup = judgeDuplicate(dupRes.total, taskId)
+  }
+  const isRepeat = dup.isRepeat
+  const repeatSeq = dup.seq
+  if (!dup.ok) {
+    await dropFile(fileID, '同日重复打卡超限')
+    return {
+      code: -1,
+      msg: '今天在这个点位已经打了 ' + MAX_PER_DAY + ' 次，明天再来吧',
+      errCode: 'duplicate_today'
     }
   }
 
@@ -369,6 +386,10 @@ exports.main = async (event, context) => {
     isHidden: isHidden,                 // F-13：是否靠隐藏咒语打卡成功
     taskId: taskId || null,             // 新增
     dayKey: dayKey,                     // 新增：F-04 连续打卡统计用
+    // F-53：当天在同一点位的重复打卡。排行榜靠这个标记把「首次」与「重复」分开计分，
+    // 否则 10 分 × 全部次数 = 照常加分，等于放开刷分。
+    repeat: !!isRepeat,
+    repeatSeq: repeatSeq,               // 0 = 首次，1/2 = 当天的第几次重复
     // 新增（F-11）：把云存储句柄留在记录上，供 cleanVoice 定时删录音时反查。
     // 云开发没有「列目录」API，只能靠记录指回文件；删完 cleanVoice 会把这里清成 ''。
     // 注意 getRecords 的 pickRecord() 是白名单出参，这个字段不会下发给前端。
@@ -378,8 +399,10 @@ exports.main = async (event, context) => {
 
   // F-24 并发幂等：成功打卡用确定性 _id，把「同人同点同日唯一」交给数据库主键保证。
   // 前置的 count() 查重保留（能省掉一次讯飞调用），这里兜住两个请求同时通过查重的窗口。
+  // F-53：_id 带上 repeatSeq —— 同一天的第 2、3 次各有独立主键，
+  //       既允许重复打卡，又保证「同一次重复」被网络重试时不会写成两条。
   const docId = checkinDocId({
-    openid: OPENID, pointId: pointId, dayKey: dayKey, taskId: taskId, matched: matched
+    openid: OPENID, pointId: pointId, dayKey: dayKey, taskId: taskId, matched: matched, seq: repeatSeq
   })
   if (docId) recordData._id = docId
 
@@ -387,26 +410,29 @@ exports.main = async (event, context) => {
   try {
     addRes = await db.collection('records').add({ data: recordData })
   } catch (e) {
-    // 主键冲突 = 另一个并发请求已经写成功了。不同 SDK 版本错误码文案不一致，
-    // 所以再查一次成功记录做兜底，识别不到错误码也不会把普通写入失败误判成重复打卡。
+    // 主键冲突 = 另一次请求已经写成功了。不同 SDK 版本错误码文案不一致，
+    // 所以再查一次做兜底，识别不到错误码也不会把普通写入失败误判成重复打卡。
     let already = isDuplicateIdError(e)
     if (!already && docId) {
-      const again = await db.collection('records')
-        .where({ openid: OPENID, pointId: pointId, dayKey: dayKey, matched: true })
-        .count()
+      // ⚠️ 兜底只认「这条 _id 已经存在」，不能再用「当天有成功记录」——
+      //    F-53 允许同日重复打卡后，「当天有记录」不再等于「这一次写成功了」，
+      //    那样会把首次写入失败误判成「已打卡」，用户明明没打上却被告知打过了。
+      const again = await db.collection('records').where({ _id: docId }).count()
       already = again.total > 0
     }
     if (already) {
-      console.warn('并发重复打卡已拦截：', pointId, dayKey)
+      console.warn('并发重复写入已拦截：', pointId, dayKey, 'seq=' + repeatSeq)
       await dropFile(fileID, '并发重复打卡')
-      return { code: -1, msg: '今天已经在这个点位打卡过了，明天再来吧', errCode: 'duplicate_today' }
+      // 语义变了：这不是「今天不能打了」，而是「这一次已经记下了」（重试/连点所致）
+      return { code: -1, msg: '这次打卡已经记录了，去「我的打卡」看看', errCode: 'duplicate_today' }
     }
     throw e
   }
 
   // F-17：打卡成功后推进剧本任务线进度（失败静默，不影响打卡结果）
+  // F-53：重复打卡不推进 —— 否则在同一个点位反复念咒语就能把整条剧本刷完。
   let routeProgress = null
-  if (matched) {
+  if (matched && !isRepeat) {
     try {
       routeProgress = await advanceRoute(OPENID, pointId)
     } catch (e) {
@@ -457,6 +483,10 @@ exports.main = async (event, context) => {
     similarity: sim,
     stars: matched ? starsOf(sim) : 0,  // F-13
     isHidden: isHidden,                  // F-13
+    // F-53：当天同点位的重复打卡 —— 前端据此换文案与得分提示
+    isRepeat: isRepeat,
+    repeatSeq: repeatSeq,
+    repeatScore: isRepeat ? REPEAT_SCORE : 0,
     recordId: addRes._id,
     routeProgress: routeProgress         // F-17：线路推进结果（completed=true 表示整条线路完成）
   }

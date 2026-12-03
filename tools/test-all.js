@@ -32,10 +32,13 @@ const TESTS = [
   'test-task.js',          // F-47 任务链路：两侧咒语规则一致/自定义咒语过安全/完成通知设定者/图钉人数口径
   'test-friend-request.js', // F-49 好友申请：归属校验/双向各一条/互相申请不死锁/每日上限/accept 布尔
   'test-location.js',       // F-50 定位归因：未声明/没同意/系统关闭/授权拒绝四类不串味 + 入口重置
-  'test-avatar.js'          // F-52 头像/照片：凡是返回「别人的」头像都必须服务端换临时链接，禁止直传 fileID
+  'test-avatar.js',         // F-52 头像/照片：凡是返回「别人的」头像都必须服务端换临时链接，禁止直传 fileID
+  'test-repeat-checkin.js', // F-53 同日重复打卡：限次/打折/幂等 seq/榜单分桶/徽章不灌水
+  'test-marker-tap.js'      // F-53 图钉点击：热区/浮层穿透/同点短路/震动与越界兜底
 ]
 
 let passed = 0
+let asserts = 0   // 断言总数：按每个脚本输出里的 ✅ 计，跨脚本累加
 const failed = []
 const summary = []
 
@@ -48,7 +51,13 @@ TESTS.forEach((t, i) => {
   console.log('\n[' + (i + 1) + '/' + TESTS.length + '] ' + t)
   try {
     const out = execFileSync('node', [full], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-    const last = out.trim().split(/\r?\n/).pop()
+    const lines = out.trim().split(/\r?\n/)
+    const last = lines.pop()
+    // 断言条数优先从末行读（"共 39 条" / "149 通过" / "25 项" / "87 通过"），
+    // 读不到再退回数 ✅ —— 因为部分脚本（test-search / test-feed）不打印 ✅ 符号，
+    // 只数符号会少算一大截。
+    const m = last.match(/(\d+)\s*(?:条|项|通过)/)
+    asserts += m ? Number(m[1]) : (out.match(/✅/g) || []).length - (last.match(/✅/g) || []).length
     console.log('   ' + last)
     summary.push({ name: t, ok: true, line: last })
     passed++
@@ -67,7 +76,7 @@ summary.forEach(s => console.log((s.ok ? '  ✅ ' : '  ❌ ') + s.name + '  —�
 console.log('------------------------------------------')
 if (failed.length === 0) {
   console.log('  结果：' + passed + '/' + TESTS.length + ' 个脚本全部通过 ✅')
-  console.log('  断言总数：见上方各脚本末行（新增用例后不再写死数字，避免每次都要改这里）')
+  console.log('  断言总数：' + asserts + ' 条（自动汇总各脚本末行，不手写数字）')
   console.log('==========================================')
   process.exit(0)
 } else {

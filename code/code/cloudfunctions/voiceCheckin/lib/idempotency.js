@@ -24,12 +24,17 @@ function safePart(v) {
 }
 
 // 返回确定性 _id；返回空串表示「这条记录不参与幂等，用数据库自动 _id」。
+// seq：当天的第几次（0 = 首次，1/2 = 重复打卡，F-53）。
+//   带 seq 是为了让「同一天同一点位的第 2、3 次」各自有独立主键——
+//   既允许重复打卡，又不会因为网络重试把同一次重复写成两条。
 function checkinDocId(opts) {
   const o = opts || {}
   if (!o.matched) return ''
   if (!o.openid || !o.pointId || !o.dayKey) return ''
   const parts = [PREFIX, safePart(o.openid), safePart(o.pointId), safePart(o.dayKey)]
   if (o.taskId) parts.push('t', safePart(o.taskId))
+  const seq = Number(o.seq)
+  if (isFinite(seq) && seq > 0) parts.push('r', safePart(Math.floor(seq)))
   return parts.join('_')
 }
 

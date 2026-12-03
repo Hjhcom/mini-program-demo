@@ -28,6 +28,12 @@ const CHECKIN_POINTS = 10
 const HIDDEN_BONUS = 10
 // F-17：完成一条剧本任务线的奖励积分（前端副本，与 getRanking/lib/points.js 的 POINTS.routeBonus 一致）
 const ROUTE_BONUS = 50
+// F-53：当天同一调位重复打卡的单次得分（前端副本，与 POINTS.repeatCheckin 一致）。
+// 只用于失败/成功提示的兜底显示 —— 正常情况直接读云函数返回的 repeatScore，那边才是权威。
+const REPEAT_POINTS = 2
+// F-53：同一点位每天最多打几次（含首次），与 voiceCheckin/lib/guard.js 的 MAX_PER_DAY 一致。
+// 仅用于把云函数的 duplicate_today 文案填上数字，真正拦截在云函数。
+const MAX_CHECKIN_PER_DAY = 3
 // 撒花碎片色板（与项目主色 + 图钉色一致）
 const CONFETTI_COLORS = ['#e05a3a', '#f0b429', '#1f9d6b', '#4A90D9', '#c2509a', '#3aa8c1']
 const CONFETTI_COUNT = 14
@@ -354,8 +360,10 @@ Page({
         longitude: p.longitude,
         latitude: p.latitude,
         title: p.name,
-        width: 30,
-        height: 30,
+        // F-53：30px 在手机上只有约 2mm，手指落点稍偏就落空，体感就是「点了没反应」。
+        // 40px 是触控比较舒服的尺寸，图标源图本身是 80x80，放大后不糊。
+        width: 40,
+        height: 40,
         // 点亮地图：已打卡过的点用金色图标，未打卡的按官方/自建区分
         iconPath: p.hasVisited ? MARKER_LIT : (p.isOfficial ? MARKER_OFFICIAL : MARKER_CUSTOM),
         callout: {
@@ -393,9 +401,27 @@ Page({
   },
 
   // 点击地图上的图钉：选中打卡点，显示信息和咒语
+  // F-53：这里原来只有一行 `selectPointAt(markerId - 1)`，点空了屏幕上什么都不发生，
+  // 用户以为程序卡住 → 连点三四下 → 后几下正好落进 markers 重绘的空档，更没反应。
+  // 现在先给一次轻震动（命中即反馈），再对 markerId 做一次健壮解析与越界兜底。
   onMarkerTap: function (e) {
-    // markerId 是下标+1，倒推回数据库数组下标
-    this.selectPointAt(e.detail.markerId - 1)
+    const raw = e && e.detail ? e.detail.markerId : null
+    const id = Number(raw)
+    this.vibrate('light')
+    if (!isFinite(id) || id <= 0) return
+    const index = id - 1
+    if (!this.data.points[index]) {
+      // points 与 markers 理论上同步，但点位被举报下架 / 新建后重拉过时，
+      // 地图端可能还挂着旧 marker，此时下标越界。按坐标反查一次，别静默放弃。
+      const m = this.data.markers.filter(x => x.id === id)[0]
+      if (!m) return
+      const hit = this.data.points.findIndex(p =>
+        Math.abs(p.longitude - m.longitude) < 1e-6 && Math.abs(p.latitude - m.latitude) < 1e-6)
+      if (hit < 0) return
+      this.selectPointAt(hit)
+      return
+    }
+    this.selectPointAt(index)
   },
 
   // F-47：面板上该显示哪一句咒语。
@@ -416,6 +442,10 @@ Page({
   selectPointAt: function (index) {
     const p = this.data.points[index]
     if (!p) return
+    // F-53：点的还是当前这个点 —— 面板内容一模一样，视觉上"没反应"。
+    // 这里不重建 markers：每次点击都全量重绘图钉，重绘期间的下一次点击会被吞掉，
+    // 用户体感就是"得连点两三次"。上一步的震动已经给过命中反馈了。
+    if (this.data.selectedPoint && this.data.selectedPoint._id === p._id) return
     // 该点位若正好有指派给我的任务，提示语改说「这里有你的任务」
     const t = this.data.pendingTask
     const hasTask = !!(t && t.pointId === p._id)
@@ -1005,13 +1035,19 @@ Page({
 
   // 打卡成功：整屏撒花 + 居中结果卡（徽章放大弹入）
   // F-13：加星级（stars 1~3）与隐藏咒语标记（isHidden → 双倍分 + 专属标题）
-  showCelebrate: function (recognizedText, similarity, stars, isHidden) {
+  showCelebrate: function (recognizedText, similarity, stars, isHidden, isRepeat, repeatScore) {
     const lang = this.data.lang
-    const n = isHidden ? CHECKIN_POINTS + HIDDEN_BONUS : CHECKIN_POINTS
+    // F-53：重复打卡的分数由服务端给（首次 10、重复 2），不要套用 10 分的口径，
+    // 否则卡片上写 +10、排行榜只加 2，用户会以为分丢了。
+    const n = isRepeat
+      ? (Number(repeatScore) > 0 ? Number(repeatScore) : REPEAT_POINTS)
+      : (isHidden ? CHECKIN_POINTS + HIDDEN_BONUS : CHECKIN_POINTS)
     this.setData({
       celebrate: true,
       confetti: buildConfetti(),
-      celebrateTitle: isHidden ? lang.index.celebrateTitleHidden : lang.index.celebrateTitle,
+      celebrateTitle: isRepeat
+        ? lang.index.celebrateTitleRepeat
+        : (isHidden ? lang.index.celebrateTitleHidden : lang.index.celebrateTitle),
       celebrateStars: isHidden
         ? '✨ ' + '⭐'.repeat(stars || 0)
         : '⭐'.repeat(stars || 0),
@@ -1108,7 +1144,7 @@ Page({
         const errMap = {
           no_location: lang.index.checkinNoLocation,
           too_far: lang.index.checkinTooFar,
-          duplicate_today: lang.index.checkinTodayDone,
+          duplicate_today: i18n.format(lang.index.checkinTodayDone, { n: MAX_CHECKIN_PER_DAY }),
           // F-24：讯飞超时 / 断连专用文案（切英文不露服务端中文 msg）
           recognize_failed: lang.index.checkinRecognizeFailed,
           // F-36：云端没配讯飞环境变量时给一句能落地的话，别让用户反复重试
@@ -1121,19 +1157,25 @@ Page({
         return
       }
       if (r.matched) {
+        const repeat = !!r.isRepeat
         this.setData({
-          tip: i18n.format(lang.index.tipSuccess, {
-            text: r.recognizedText,
-            sim: Math.round(r.similarity * 100)
-          })
+          tip: i18n.format(
+            repeat ? lang.index.tipSuccessRepeat : lang.index.tipSuccess,
+            { text: r.recognizedText, sim: Math.round(r.similarity * 100) }
+          )
         })
         // F-07：整屏撒花 + 居中结果卡（+10 分）；F-13：带星级与隐藏咒语标记
-        this.showCelebrate(r.recognizedText, r.similarity, r.stars, r.isHidden)
+        // F-53：重复打卡的卡片显示 +2 与「又来打卡了」，不冒充首次
+        this.showCelebrate(r.recognizedText, r.similarity, r.stars, r.isHidden, repeat, r.repeatScore)
         console.log('打卡成功', r)
         // F-18 UI：打卡成功 → 点亮地图动画（金色波纹 + 进度条跳动）+
         //          本地即时把该点位图钉刷成金色（不用等下次拉 getPoints）
-        this.playLitRipple()
-        this.refreshLitPoint(point._id)
+        // F-53：重复打卡不再放「点亮」动效 —— 这个点位本来就已经亮了，
+        //       再放一次波纹会让人以为又点亮了一个新点。
+        if (!repeat) {
+          this.playLitRipple()
+          this.refreshLitPoint(point._id)
+        }
         // F-17：剧本任务线推进/完成 → 完成时弹窗庆祝（+50 分）
         if (r.routeProgress && r.routeProgress.completed) {
           setTimeout(() => this.showRouteComplete(r.routeProgress), 2600)

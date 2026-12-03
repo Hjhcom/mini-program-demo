@@ -61,6 +61,9 @@
   background: rgba(255, 255, 255, 0.92);
   border-radius: 24rpx;
   padding: 10rpx 20rpx;
+  /* F-53：图例只是说明色块，不是按钮。它浮在地图上，默认会吃掉这一片的点击，
+     导致"左上角那几个图钉怎么点都没反应"。让事件穿透到地图。 */
+  pointer-events: none;
 }
 
 .legend-item {
@@ -104,6 +107,8 @@
   border-radius: 24rpx;
   padding: 10rpx 20rpx;
   gap: 12rpx;
+  /* F-53：同 .legend —— 进度条是纯展示，浮在地图上会挡住左上一整条图钉 */
+  pointer-events: none;
 }
 
 .lit-progress-bar {

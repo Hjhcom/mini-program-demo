@@ -161,7 +161,9 @@ function summarize(records, today, extraDays) {
 
   const st = streakInfo(days, today)
   return {
-    successTimes: recs.length,
+    // F-53：重复打卡不计入「成功次数」—— 否则在同一点位连打 3 次就能一天顶三天，
+    // 「打卡 10 次」这类成就当天就能刷出来。天数（days）本来就去重，不受影响。
+    successTimes: recs.filter(r => !(r && r.repeat === true)).length,
     pointCount: Object.keys(pointSet).length,
     maxSimilarity: maxSimilarity,
     nightOwl: nightOwl,

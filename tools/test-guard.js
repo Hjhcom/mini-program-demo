@@ -83,13 +83,18 @@ eq(G.dayKeyBJ(Date.UTC(2026, 10, 5, 3, 0)), '2026-11-05', '月份/日期补零�
 // 非法入参兜底成「今天」，不能返回 NaN 串
 eq(/^\d{4}-\d{2}-\d{2}$/.test(G.dayKeyBJ(NaN)), true, '传 NaN → 回落到当前时间，格式仍合法')
 
-console.log('\n【6】judgeDuplicate 同日限次 + 任务豁免')
-eq(G.judgeDuplicate(0, '').ok, true, '当天没打过 → 允许')
-eq([G.judgeDuplicate(1, '').ok, G.judgeDuplicate(1, '').errCode], [false, 'duplicate_today'], '当天已打过 1 次 → duplicate_today')
-eq(G.judgeDuplicate(3, '').ok, false, '当天已打过 3 次 → 仍然拒绝')
+console.log('\n【6】judgeDuplicate 同日限次（F-53：限次 + 打折，不再一次就锁死）')
+eq([G.judgeDuplicate(0, '').ok, G.judgeDuplicate(0, '').isRepeat, G.judgeDuplicate(0, '').seq], [true, false, 0], '当天没打过 → 首次，seq=0')
+eq([G.judgeDuplicate(1, '').ok, G.judgeDuplicate(1, '').isRepeat, G.judgeDuplicate(1, '').seq], [true, true, 1], '当天打过 1 次 → 允许，算重复，seq=1')
+eq([G.judgeDuplicate(2, '').ok, G.judgeDuplicate(2, '').seq], [true, 2], '当天打过 2 次 → 仍允许（第 3 次），seq=2')
+eq([G.judgeDuplicate(3, '').ok, G.judgeDuplicate(3, '').errCode], [false, 'duplicate_today'], '当天已满 3 次 → 拦下')
+eq(G.MAX_PER_DAY, 3, '上限常量 MAX_PER_DAY = 3（首次 + 2 次重复）')
 eq(G.judgeDuplicate(5, 'task_abc').exempt, true, '任务打卡（taskId 非空）→ 豁免，允许再打一次')
+eq([G.judgeDuplicate(5, 'task_abc').isRepeat, G.judgeDuplicate(5, 'task_abc').seq], [false, 0], '任务打卡不标重复，seq 归 0（走独立幂等键）')
 eq(G.judgeDuplicate(5, '').exempt, false, '普通打卡没有豁免标记')
-eq(G.judgeDuplicate('1', '').ok, false, 'dupCount 传字符串 "1" → 仍判为重复（防脏值放行）')
+eq([G.judgeDuplicate('1', '').isRepeat, G.judgeDuplicate('1', '').seq], [true, 1], 'dupCount 传字符串 "1" → 按已打 1 次算（防脏值放行）')
+eq(G.judgeDuplicate(null, '').ok, true, 'dupCount 传 null → 按 0 次，放行（不能把正常玩家锁死）')
+eq(G.judgeDuplicate(2, '', 5).ok, true, 'maxPerDay 可外部指定 → 5 次上限时第 3 次仍允许')
 
 console.log('\n【7】阈值常量与前端一致')
 eq(G.CHECKIN_MAX_DIST, 300, 'CHECKIN_MAX_DIST = 300 米（与前端 inRange 兜底一致）')

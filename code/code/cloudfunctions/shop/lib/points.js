@@ -7,6 +7,7 @@
 // streakBonus 对同一组输入输出完全相同。改动这里请同步改 getRanking 那份。
 const POINTS = {
   checkin: 10,
+  repeatCheckin: 2, // F-53：当天同一点位的重复打卡（首次仍是 10）
   hiddenBonus: 10,
   taskDone: 20,
   taskPublished: 5,
@@ -48,6 +49,7 @@ function streakBonus(dayList) {
 function calcPoints(stat) {
   const s = stat || {}
   return (s.successTimes || 0) * POINTS.checkin +
+    (s.repeatTimes || 0) * POINTS.repeatCheckin +
     (s.hiddenTimes || 0) * POINTS.hiddenBonus +
     (s.taskDone || 0) * POINTS.taskDone +
     (s.taskPublished || 0) * POINTS.taskPublished +

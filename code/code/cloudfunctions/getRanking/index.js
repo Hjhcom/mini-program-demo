@@ -49,7 +49,13 @@ async function userBoard(OPENID, period) {
 
   const recRes = await db.collection('records').aggregate()
     .match(Object.assign({ matched: true, type: nonTextType }, timeMatch))
-    .group({ _id: { o: '$openid', p: '$pointId' }, times: $.sum(1) })
+    // F-53：把「首次」与「重复打卡」拆成两个计数。
+    //   老记录没有 repeat 字段 → $repeat 为 null → eq(true) 不成立 → 计为首次，口径不会漂。
+    .group({
+      _id: { o: '$openid', p: '$pointId' },
+      first: $.sum($.cond({ if: $.eq(['$repeat', true]), then: 0, else: 1 })),
+      reps: $.sum($.cond({ if: $.eq(['$repeat', true]), then: 1, else: 0 }))
+    })
     .end()
 
   // 2) 任务相关：完成别人指派的任务 / 自己发布的任务被完成
@@ -75,10 +81,14 @@ async function userBoard(OPENID, period) {
   }
 
   // 2.5) 隐藏咒语打卡次数（F-13）：records 里 matched && isHidden 的条数
+  //      F-53：排除重复打卡 —— 否则在同一点位反复用隐藏咒语也能反复拿 +10
   let hiddenRes = { list: [] }
   try {
     hiddenRes = await db.collection('records').aggregate()
-      .match(Object.assign({ matched: true, isHidden: true, type: nonTextType }, timeMatch))
+      .match(Object.assign(
+        { matched: true, isHidden: true, repeat: db.command.neq(true), type: nonTextType },
+        timeMatch
+      ))
       .group({ _id: '$openid', n: $.sum(1) })
       .end()
   } catch (e) {
@@ -118,7 +128,7 @@ async function userBoard(OPENID, period) {
   const stat = {}
   const ensure = id => {
     if (!stat[id]) {
-      stat[id] = { successTimes: 0, pointCount: 0, hiddenTimes: 0, taskDone: 0, taskPublished: 0, routeDone: 0, streakBonus: 0 }
+      stat[id] = { successTimes: 0, repeatTimes: 0, pointCount: 0, hiddenTimes: 0, taskDone: 0, taskPublished: 0, routeDone: 0, streakBonus: 0 }
     }
     return stat[id]
   }
@@ -126,7 +136,8 @@ async function userBoard(OPENID, period) {
     const o = r._id && r._id.o
     if (!o) return
     const s = ensure(o)
-    s.successTimes += (r.times || 0) // 同一用户同一点位打了 n 次就累加 n
+    s.successTimes += (r.first || 0) // 只累加「首次」，重复另算
+    s.repeatTimes += (r.reps || 0)   // F-53：当天同点位的重复次数，按 2 分/次
     s.pointCount += 1                // 组数 = 去重后的点位数
   })
   ;(hiddenRes.list || []).forEach(r => { if (r._id) ensure(r._id).hiddenTimes = r.n || 0 })
@@ -164,6 +175,7 @@ async function userBoard(OPENID, period) {
       title: u.title || '',         // 已装备称号 id（前端查 i18n 拿名字），未装备为空串
       points: e.points,
       successTimes: e.s.successTimes,
+      repeatTimes: e.s.repeatTimes,
       pointCount: e.s.pointCount,
       hiddenTimes: e.s.hiddenTimes,
       routeDone: e.s.routeDone,
@@ -192,7 +204,8 @@ async function pointBoard(period) {
     .match(Object.assign({ matched: true, type: nonTextType }, timeMatch))
     .group({
       _id: { p: '$pointId', o: '$openid' },
-      times: $.sum(1),
+      // F-53：重复打卡不计入点位热度 —— 否则一个人在同一点位来回打三次就能把热度刷上去
+      times: $.sum($.cond({ if: $.eq(['$repeat', true]), then: 0, else: 1 })),
       pointName: $.first('$pointName')
     })
     .group({

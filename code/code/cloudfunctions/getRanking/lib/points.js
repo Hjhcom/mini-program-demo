@@ -4,6 +4,7 @@
 //
 // 积分规则：
 //   1. 成功打卡一次                        +10
+//   1b. 当天同一点位的重复打卡（第 2、3 次）  +2  ← F-53
 //   2. 完成别人指派的任务                  +20
 //   3. 自己发布的任务被完成                +5
 //   4. 连续打卡第 n 天（n≥2）              +5 × min(n, 5)
@@ -13,6 +14,7 @@
 
 const POINTS = {
   checkin: 10,      // 成功打卡一次
+  repeatCheckin: 2, // F-53：当天同一点位的重复打卡（首次仍是 10）
   hiddenBonus: 10,  // F-13：隐藏咒语打卡额外 +10（合计 20，双倍）
   taskDone: 20,     // 完成别人指派的任务
   taskPublished: 5, // 发布的任务被完成
@@ -59,11 +61,14 @@ function streakBonus(dayList) {
   return bonus
 }
 
-// 总分 = 打卡 + 隐藏咒语加成 + 完成任务 + 发布被完成 + 剧本线路 + 连续打卡奖励
-// stat: { successTimes, hiddenTimes, taskDone, taskPublished, routeDone, streakBonus }
+// 总分 = 打卡 + 重复打卡 + 隐藏咒语加成 + 完成任务 + 发布被完成 + 剧本线路 + 连续打卡奖励
+// stat: { successTimes, repeatTimes, hiddenTimes, taskDone, taskPublished, routeDone, streakBonus }
+// ⚠️ successTimes 只计「首次」，重复次数单独进 repeatTimes —— 两者不能混在一个字段里，
+//    否则 10 分 × 全部次数 = 照常加分，F-53 的「打折」就形同虚设。
 function calcPoints(stat) {
   const s = stat || {}
   return (s.successTimes || 0) * POINTS.checkin +
+    (s.repeatTimes || 0) * POINTS.repeatCheckin +
     (s.hiddenTimes || 0) * POINTS.hiddenBonus +
     (s.taskDone || 0) * POINTS.taskDone +
     (s.taskPublished || 0) * POINTS.taskPublished +

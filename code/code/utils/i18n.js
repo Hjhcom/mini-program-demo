@@ -39,6 +39,8 @@ const zh = {
     tipRecording: '🎤 录音中…请说出咒语「{spell}」，再点一次停止',
     tipRecognizing: '识别中…',
     tipSuccess: '🎉 打卡成功！你说的是「{text}」，相似度 {sim}%',
+    // F-53：当天同一点位的重复打卡，文案别说成「成功点亮」
+    tipSuccessRepeat: '✅ 又打上一次！你说的是「{text}」，相似度 {sim}%',
     tipMismatch: '❌ 咒语没对上（听到：「{text}」），再试一次',
     spellLabel: '咒语：',
     taskBarTitle: '📌 你有 1 个任务待完成',
@@ -78,6 +80,8 @@ const zh = {
     celebrateTitle: '打卡成功',
     // F-13 星级与隐藏咒语
     celebrateTitleHidden: '✨ 隐藏咒语！',
+    // F-53：当天的重复打卡 —— 分少、不点亮，但要让玩家知道「这次也算数了」
+    celebrateTitleRepeat: '又来打卡了',
     hiddenHint: ' ✨ 彩蛋线索：',
     hiddenTag: '✨ 隐藏咒语',
     routeEntry: '剧本任务线',
@@ -120,7 +124,7 @@ const zh = {
     // F-20 防作弊提示
     checkinNoLocation: '请开启定位后再打卡',
     checkinTooFar: '离打卡点太远，请靠近后再试',
-    checkinTodayDone: '今天已经在这个点位打卡过了，明天再来吧',
+    checkinTodayDone: '今天在这个点位已经打满 {n} 次了，明天再来吧',
     checkinRecognizeFailed: '语音识别服务暂时不可用，请稍后重试',
     checkinNotConfigured: '语音识别服务还没配置好，请先联系管理员',
     // 照片内容安全兜底（文字内容违规在 nearby/feedPublish 分区各有词条）
@@ -1029,6 +1033,7 @@ const en = {
     tipRecording: '🎤 Recording… say the spell "{spell}", tap again to stop',
     tipRecognizing: 'Recognizing…',
     tipSuccess: '🎉 Check-in success! You said "{text}", similarity {sim}%',
+    tipSuccessRepeat: '✅ Checked in again! You said "{text}", similarity {sim}%',
     tipMismatch: '❌ Spell mismatch (heard: "{text}"), try again',
     spellLabel: 'Spell: ',
     taskBarTitle: '📌 You have 1 task to complete',
@@ -1068,6 +1073,7 @@ const en = {
     celebrateTitle: 'Check-in success',
     // F-13 stars & hidden spell
     celebrateTitleHidden: '✨ Hidden spell!',
+    celebrateTitleRepeat: 'Checked in again',
     hiddenHint: ' ✨ Clue: ',
     hiddenTag: '✨ Hidden Spell',
     routeEntry: 'Route Quests',
@@ -1108,7 +1114,7 @@ const en = {
     // F-20 anti-cheat tips
     checkinNoLocation: 'Enable location to check in',
     checkinTooFar: 'Too far from this point, move closer and try again',
-    checkinTodayDone: 'Already checked in here today, come back tomorrow',
+    checkinTodayDone: 'That\'s {n} check-ins here today, come back tomorrow',
     checkinRecognizeFailed: 'Voice recognition is temporarily unavailable, please retry',
     checkinNotConfigured: 'Voice recognition is not configured yet, please contact the admin',
     // photo moderation fallback (text moderation in nearby/feedPublish sections)

@@ -38,8 +38,10 @@ exports.main = async (event) => {
       .get()
 
     // 按用户去重统计打卡次数
+    // F-53：重复打卡不计入 —— 否则同一个人当天连打 3 次就能挤掉别人的排行位置
     const userCount = {}
     recordsRes.data.forEach(r => {
+      if (r.repeat === true) return
       const k = r.openid
       userCount[k] = (userCount[k] || 0) + 1
     })
@@ -82,6 +84,18 @@ exports.main = async (event) => {
         count
       }))
 
+    // 总次数单独 count：recordsRes 只取最近 20 条，用 length 会永远封顶在 20。
+    // F-53：排除重复打卡，口径与点位热度榜一致（_.neq(true) 才会匹配缺失字段的老记录）
+    let totalCheckins = recordsRes.data.filter(r => r.repeat !== true).length
+    try {
+      const cntRes = await db.collection('records')
+        .where({ pointId, matched: true, repeat: db.command.neq(true) })
+        .count()
+      totalCheckins = cntRes.total
+    } catch (e) {
+      console.error('总数统计失败（回落到最近 20 条的条数）：', e)
+    }
+
     return {
       code: 0,
       point: {
@@ -90,7 +104,7 @@ exports.main = async (event) => {
         spell: point.spell,
         radius: point.radius
       },
-      totalCheckins: recordsRes.data.length,
+      totalCheckins: totalCheckins,
       photoWall: photos,
       rankList
     }
