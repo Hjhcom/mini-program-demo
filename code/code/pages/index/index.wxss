@@ -409,6 +409,13 @@
   background: #fdf0e2;
 }
 
+/* F-54：待审核 —— 只有创建者自己看得到这个点，标签必须一眼区分于「玩家自建」 */
+.tag-pending {
+  color: #8a6d1f;
+  background: #fbf3dc;
+  border: 2rpx dashed #d4a017;
+}
+
 .point-stars {
   display: inline-block;
   margin-top: 8rpx;

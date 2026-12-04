@@ -70,6 +70,11 @@ exports.main = async (event) => {
       creatorOpenid: OPENID,
       creatorNickname: String(creatorNickname).slice(0, 20),
       hidden: false,
+      // F-54：自建点位先「待审核」，通过后才对所有人可见。
+      // 原来建完立刻上图，只靠 msgSecCheck 挡文本 —— 一个坐标离谱或名字不雅的点位
+      // 会直接出现在全校地图上，没有任何补救窗口（举报要到阈值才隐藏）。
+      // 创建者本人始终能看到自己建的点（见 getPoints 的 pendingReview 放行）。
+      status: 'pending',
       createdAt: db.serverDate()
     }
   })
@@ -87,7 +92,9 @@ exports.main = async (event) => {
       latitude: p.latitude,
       creatorNickname: String(creatorNickname).slice(0, 20),
       isMine: true,
-      isOfficial: false
+      isOfficial: false,
+      // 前端据此提示「已提交，等待审核」而不是「创建成功，去打卡吧」
+      status: 'pending'
     },
     // 方便前端直接提示「还能再建几个」
     remain: Math.max(0, LIMITS.MAX_POINTS_PER_USER - mineRes.total - 1)

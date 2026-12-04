@@ -101,6 +101,11 @@
       <text class="cell-label">{{lang.mine.notify}}</text>
       <text class="cell-arrow">›</text>
     </view>
+    <!-- F-54：内容治理入口，只有管理员看得到（真正的权限校验在 admin 云函数里） -->
+    <view class="cell" wx:if="{{user.isAdmin}}" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="admin">
+      <text class="cell-label">{{lang.mine.admin}}</text>
+      <text class="cell-arrow">›</text>
+    </view>
     <view class="cell" bindtap="onItemTap" hover-class="tap-active" hover-start-time="80" hover-stay-time="100" data-type="settings">
       <text class="cell-label">{{lang.mine.settings}}</text>
       <text class="cell-arrow">›</text>

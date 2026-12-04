@@ -54,6 +54,8 @@
       <view class="pop-title">{{lang.pointCreate.success}}</view>
       <view class="pop-name">{{createdPoint.name}}</view>
       <view class="pop-sub">{{lang.pointCreate.successSub}}</view>
+      <!-- F-54：审核通过前只有自己能看到，必须当场说清楚，否则用户会以为没建成功 -->
+      <view class="pop-sub pop-pending" wx:if="{{createdPoint.status === 'pending'}}">{{lang.pointCreate.pendingTip}}</view>
       <view class="pop-remain" wx:if="{{remain > 0}}">{{lang.pointCreate.remainPrefix}}{{remain}}</view>
 
       <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="succ-main" bindtap="goCreateTask">{{lang.pointCreate.goTask}}</button>

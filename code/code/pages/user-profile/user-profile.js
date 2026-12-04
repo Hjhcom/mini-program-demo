@@ -26,7 +26,8 @@ Page({
     this.setData({
       recordId: options.recordId || '',
       friendRecordId: options.friendRecordId || '',
-      requestId: options.requestId || ''
+      requestId: options.requestId || '',
+      uid: options.uid || ''        // F-54：从排行榜 / 点位头像墙进来时的句柄
     })
   },
 
@@ -59,7 +60,8 @@ Page({
         data: {
           recordId: this.data.recordId,
           friendRecordId: this.data.friendRecordId,
-          requestId: this.data.requestId
+          requestId: this.data.requestId,
+          uid: this.data.uid
         }
       })
       if (res.result && res.result.code === 0) {
@@ -160,7 +162,8 @@ Page({
 
     wx.cloud.callFunction({
       name: 'friends',
-      data: { action: 'request', recordId: this.data.recordId }
+      // recordId 与 uid 只会有一个非空：走广场进来有动态，走榜单进来只有句柄
+      data: { action: 'request', recordId: this.data.recordId, uid: this.data.uid }
     }).then(res => {
       const r = res.result || {}
       // already / autoAccepted 都是「已经是好友了」，只是来路不同

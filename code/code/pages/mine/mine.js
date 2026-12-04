@@ -32,6 +32,11 @@ Page({
     app.refreshNotificationBadge()
     console.log('【我的页 onShow】nickname=', user ? user.nickname : null, 'avatarUrl=', user ? user.avatarUrl : null)
 
+    // F-54：老登录态里没有 uid / isAdmin（这两个字段是后加的），
+    // 首页会走「已有登录态直接 return」的短路，不会重新调 login，
+    // 于是管理入口永远不出现。这里补一次静默刷新 —— 只补一次，字段齐了就不再调。
+    this.refreshUserFlags(user)
+
     // 资料不全（无头像或默认昵称）→ 显示「完善头像昵称」按钮
     let needProfile = false
     if (user && user.source !== 'guest') {
@@ -236,6 +241,11 @@ Page({
       wx.navigateTo({ url: '/pages/badges/badges' })
       return
     }
+    // 内容治理：只有管理员有入口（服务端也会再校验一次，入口只是体验层）
+    if (type === 'admin') {
+      wx.navigateTo({ url: '/pages/admin/admin' })
+      return
+    }
     // 设置：跳转设置页（深色模式 / 字体大小 / 显示语言 / 清除缓存）
     if (type === 'settings') {
       wx.navigateTo({ url: '/pages/settings/settings' })
@@ -270,6 +280,19 @@ Page({
       title: i18n.format(lang.mine.building, { type: lang.mine.about }),
       icon: 'none'
     })
+  },
+
+  // F-54：补登 uid / isAdmin。失败静默：这只是刷新附加字段，不该打断用户看「我的」。
+  refreshUserFlags: function (user) {
+    if (!user || user.source === 'guest') return
+    if (user.uid !== undefined && user.isAdmin !== undefined) return
+    wx.cloud.callFunction({ name: 'login' }).then(res => {
+      const u = res.result && res.result.user
+      if (!u) return
+      u.source = user.source
+      app.setUser(u)
+      this.setData({ user: u, avatarText: (u.nickname || '?').charAt(0) })
+    }).catch(err => console.log('刷新用户附加字段失败（忽略）：', err))
   },
 
   // 复制我的邀请码

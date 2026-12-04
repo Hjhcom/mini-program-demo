@@ -73,6 +73,10 @@ exports.main = async (event) => {
   // 3. 过滤被隐藏的点位 + 组装白名单出参
   const list = res.data
     .filter(p => p.hidden !== true)
+    // F-54：待审核的点位只给创建者自己看（否则地图上会冒出所有人可见的未审核点）。
+    // 老点位没有 status 字段，`!== 'pending'` 天然放行 —— 不能用 === 'approved'，
+    // 那样会把全部存量点位一起藏掉。
+    .filter(p => p.status !== 'pending' || (!!OPENID && p.creatorOpenid === OPENID))
     .map(p => {
       const creator = p.creatorOpenid || OFFICIAL_CREATOR
       return {
@@ -89,7 +93,9 @@ exports.main = async (event) => {
         // F-13：隐藏咒语 —— hasHidden 给前端展示彩蛋提示，hiddenClue 是给玩家的线索
         // ⚠️ hiddenSpell 明文不回传（玩家只能靠线索去猜，回传就失去隐藏的意义）
         hasHidden: !!(p.hiddenSpell),
-        hiddenClue: p.hiddenClue || ''
+        hiddenClue: p.hiddenClue || '',
+        // 仅创建者自己会看到 true：前端在面板上标一行「审核中，仅你自己可见」
+        pendingReview: p.status === 'pending'
       }
       // ⚠️ 这里没有 creatorOpenid —— 刻意不回传，别为了图方便加回去
     })

@@ -1,0 +1,155 @@
+/* pages/admin/admin.wxss —— 内容治理（点位审核 / 举报复核） */
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* 主 tab：两段式，选中态用底部小横条，和项目里其它 tab 保持一致 */
+.tabs {
+  display: flex;
+  background: var(--card);
+  padding: 0 20rpx;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 26rpx 0 22rpx;
+  font-size: calc(30rpx * var(--fs));
+  color: var(--text-2);
+  position: relative;
+}
+.tab.on {
+  color: var(--brand);
+  font-weight: 600;
+}
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 8rpx;
+  transform: translateX(-50%);
+  width: 56rpx;
+  height: 6rpx;
+  border-radius: 6rpx;
+  background: var(--brand);
+}
+
+/* 举报对象类型：小圆角 chip，避免和主 tab 抢视觉 */
+.kinds {
+  display: flex;
+  gap: 16rpx;
+  padding: 22rpx 32rpx 6rpx;
+}
+.kind {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: calc(25rpx * var(--fs));
+  border: 2rpx solid var(--line);
+}
+.kind.on {
+  background: var(--brand-weak);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.list {
+  padding: 22rpx 24rpx;
+}
+.card {
+  background: var(--card);
+  border-radius: 24rpx;
+  padding: 28rpx 28rpx 22rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(15, 40, 72, 0.05);
+}
+.card-title {
+  font-size: calc(31rpx * var(--fs));
+  color: var(--text);
+  font-weight: 600;
+  word-break: break-all;
+}
+.card-sub {
+  margin-top: 10rpx;
+  font-size: calc(25rpx * var(--fs));
+  color: var(--text-2);
+  line-height: 1.6;
+  word-break: break-all;
+}
+.card-tag {
+  display: inline-block;
+  margin-top: 14rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--brand-weak);
+  color: var(--brand);
+  font-size: calc(22rpx * var(--fs));
+}
+
+.acts {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 24rpx;
+}
+.btn {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  border-radius: 38rpx;
+  font-size: calc(27rpx * var(--fs));
+  margin: 0;
+  padding: 0;
+}
+.btn::after { border: none; }
+.btn.main {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.btn.ghost {
+  background: var(--bg);
+  color: var(--text-2);
+  border: 2rpx solid var(--line);
+}
+.btn[disabled] {
+  opacity: 0.5;
+}
+
+/* 空态 / 不可用 */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 140rpx 60rpx;
+}
+.state-emoji {
+  font-size: 76rpx;
+  margin-bottom: 20rpx;
+}
+.state-text {
+  font-size: calc(27rpx * var(--fs));
+  color: var(--text-3);
+  text-align: center;
+  line-height: 1.7;
+}
+
+/* 骨架屏：与消息页同一套节奏，避免整页跳一下 */
+.sk-card {
+  background: var(--card);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin: 22rpx 24rpx 0;
+}
+.sk-line {
+  height: 24rpx;
+  border-radius: 12rpx;
+  background: var(--line);
+  margin-top: 16rpx;
+}
+.sk-line.sk-title {
+  width: 55%;
+  height: 30rpx;
+  margin-top: 0;
+}

@@ -104,6 +104,8 @@
           <text class="point-tag tag-official" wx:if="{{selectedPoint.isOfficial}}">{{lang.index.typeOfficial}}</text>
           <text class="point-tag tag-mine" wx:elif="{{selectedPoint.isMine}}">{{lang.index.typeMine}}</text>
           <text class="point-tag tag-player" wx:else>{{lang.index.typePlayer}}</text>
+          <!-- F-54：自建点位要审核通过才对别人可见，自己看到时必须说清楚 -->
+          <text class="point-tag tag-pending" wx:if="{{selectedPoint.pendingReview}}">{{lang.index.pendingReview}}</text>
         </view>
         <!-- F-47：有「指派给我的任务」且任务用了自定义咒语时，这里显示任务那句。
              否则用户照着面板念点位原咒语，服务端只比对 task.spell，必然判成念错。 -->

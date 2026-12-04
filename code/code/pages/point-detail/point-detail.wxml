@@ -28,7 +28,9 @@
     <!-- 打卡排行 -->
     <view class="section-title" wx:if="{{rankList.length > 0}}">{{lang.pointDetail.rankTitle}}</view>
     <view class="rank-list" wx:if="{{rankList.length > 0}}">
-      <view class="rank-item" wx:for="{{rankList}}" wx:key="nickname">
+      <view class="rank-item" wx:for="{{rankList}}" wx:key="nickname"
+            data-uid="{{item.uid}}" bindtap="onRankTap"
+            hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
         <view class="rank-avatar" wx:if="{{item.avatarUrl}}">
           <image class="rank-avatar-img" src="{{item.avatarUrl}}" lazy-load mode="aspectFill" />
         </view>

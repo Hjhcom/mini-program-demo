@@ -190,12 +190,25 @@ exports.main = async (event, context) => {
     // 入参 recordId：对方任意一条动态的 _id（从打卡广场点头像进来时页面已经持有）。
     // 用动态做句柄而不是 openid，与 userProfile 的入参保持一致，前端全程拿不到 openid。
     if (action === 'request') {
+      // 两种句柄二选一：
+      //   recordId —— 从打卡广场 / 任务动态点头像进来（页面手里有那条动态）
+      //   uid      —— 从排行榜、点位头像墙进来（手里只有随机句柄，没有动态）
+      // 少了 uid 这一支，新加的「榜单可点」就只做到一半：能进主页，但加不了好友。
       const recordId = String(event.recordId || '')
-      if (!recordId) return { code: -1, msg: '缺少用户信息' }
+      const uid = String(event.uid || '')
+      if (!recordId && !uid) return { code: -1, msg: '缺少用户信息' }
 
-      const rec = await db.collection('records').doc(recordId).get()
-      if (!rec.data) return { code: -1, msg: '动态不存在' }
-      const targetOpenid = rec.data.openid
+      let targetOpenid = ''
+      if (uid) {
+        const uRes = await db.collection('users').where({ uid }).limit(1).get()
+        const u = uRes.data[0]
+        if (!u || !u.openid) return { code: -1, msg: '对方不存在' }
+        targetOpenid = u.openid
+      } else {
+        const rec = await db.collection('records').doc(recordId).get()
+        if (!rec.data) return { code: -1, msg: '动态不存在' }
+        targetOpenid = rec.data.openid
+      }
       if (targetOpenid === OPENID) return { code: -1, msg: '不能添加自己为好友' }
 
       // 已是好友：不重复建关系，直接告诉前端结果

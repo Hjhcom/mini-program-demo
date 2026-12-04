@@ -15,6 +15,8 @@ const { dayKeyBJ, judgeDistance, judgeDuplicate, MAX_PER_DAY } = require('./lib/
 // F-24：打卡写入幂等 + 讯飞音频预处理（都是纯函数，可在本地直接跑单测）
 const { checkinDocId, isDuplicateIdError } = require('./lib/idempotency')
 const { extractPcm, buildFrames, recognizeTimeoutMs, FRAME_INTERVAL_MS } = require('./lib/audio')
+// F-54：识别失败归因 + 文字口令兜底（纯函数，可本地单测）
+const { classifyAsrError, asrMessage, pickMode } = require('./lib/asr')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -28,6 +30,12 @@ const db = cloud.database()
 const XF = readCreds(process.env)
 const XF_APPID = XF.appid
 const XF_MISSING = !XF.ok
+
+// 文字口令兜底开关。默认关：兜底等于放宽「必须真念出来」这条底线，
+// 只应在第三方服务不可用时临时打开（演示/答辩），不该是常态。
+// 打开方式：云开发控制台 → voiceCheckin → 配置 → 环境变量 → ASR_FALLBACK=1
+// 每条兜底记录都会写 asrMode='text'，事后能查、能统计。
+const ASR_FALLBACK_ON = String(process.env.ASR_FALLBACK || '') === '1'
 
 // 重复打卡得分（F-53）：首次 POINTS.checkin=10，当天第 2、3 次各 +2。
 // ⚠️ 这个数字必须与 getRanking/lib/points.js 的 POINTS.repeatCheckin 完全一致——
@@ -223,28 +231,44 @@ async function advanceRoute(openid, pointId) {
 // ========== 云函数主入口 ==========
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
-  const fileID = event.fileID
+  const fileID = event.fileID || ''
   const pointId = event.pointId
   const taskId = event.taskId || ''
 
-  // 0. 凭证没配就直接早退：放在下载录音之前，避免白下载一个音频文件再失败。
-  //    返回专用 errCode，前端据 i18n 显示本地化文案（不露服务端中文）。
-  if (XF_MISSING) {
+  // 0. 先定「这一次是语音还是文字口令」。
+  //    语音永远优先；只有「开关打开 + 没带录音 + 给了文字」才走兜底，
+  //    其余情况仍然按语音处理，让下面报出真实原因（缺录音 / 缺凭证），而不是悄悄降级。
+  const picked = pickMode({ hasFile: !!fileID, text: event.text, fallbackOn: ASR_FALLBACK_ON })
+  const asrMode = picked.mode
+
+  // 0.1 凭证没配就直接早退：放在下载录音之前，避免白下载一个音频文件再失败。
+  //     返回专用 errCode，前端据 i18n 显示本地化文案（不露服务端中文）。
+  //     若兜底开关开着，额外回 canText=true —— 前端据此给「改用文字口令」的入口，
+  //     否则用户只会看到一句「服务未配置」然后反复重试。
+  if (asrMode === 'voice' && XF_MISSING) {
     console.error(
       '❌ 讯飞凭证缺失：' + XF.missing.join('、') +
       '。请在云开发控制台 → 云函数 → voiceCheckin → 配置 → 环境变量中补齐'
     )
-    return { code: -1, msg: '语音识别服务未配置，请联系管理员', errCode: 'xf_not_configured' }
+    return { code: -1, msg: '语音识别服务未配置，请联系管理员', errCode: 'xf_not_configured', canText: ASR_FALLBACK_ON }
   }
 
-  // 1. 下载用户录音
-  const dl = await cloud.downloadFile({ fileID })
-  const audio = dl.fileContent
+  // 0.2 走语音但没带录音：这不是「没听清」，是调用方漏传了，直接说清楚
+  if (asrMode === 'voice' && !fileID) {
+    return { code: -1, msg: '缺少录音文件', errCode: 'no_audio' }
+  }
 
-  // 诊断：打印录音文件信息（排查 10107 用，可保留）
-  console.log('录音文件大小(字节)：', audio.length)
-  if (audio.length >= 44) {
-    console.log('wav参数-采样率：', audio.readUInt32LE(24), '声道：', audio.readUInt16LE(22), '位深：', audio.readUInt16LE(34))
+  // 1. 下载用户录音（文字兜底模式没有录音可下载）
+  let audio = null
+  if (asrMode === 'voice') {
+    const dl = await cloud.downloadFile({ fileID })
+    audio = dl.fileContent
+
+    // 诊断：打印录音文件信息（排查 10107 用，可保留）
+    console.log('录音文件大小(字节)：', audio.length)
+    if (audio.length >= 44) {
+      console.log('wav参数-采样率：', audio.readUInt32LE(24), '声道：', audio.readUInt16LE(22), '位深：', audio.readUInt16LE(34))
+    }
   }
 
   // 2. 读取打卡点（拿咒语）
@@ -317,19 +341,31 @@ exports.main = async (event, context) => {
   //    只有 44 字节 = 裸 wav 头、一个采样点都没有（麦克风压根没录到声音）。
   //    这种情况不必去打讯飞（白等一次 WebSocket 往返 + 可能报 10107），
   //    直接把识别结果当空串，交给下面统一按「没听清」处理。
-  const isSilentWav = audio.length <= 44
+  const isSilentWav = asrMode === 'voice' && audio.length <= 44
   if (isSilentWav) console.log('录音仅 44 字节文件头（无音频数据），跳过讯飞识别')
 
   // F-24：识别服务异常（超时 / 鉴权失败 / 断连）必须清掉本次录音。
   //       这条分支不写 records，cleanVoice 反查不到文件，会变成永远清不掉的孤儿文件。
+  // F-54：失败不再一律报 recognize_failed —— 按 lib/asr.js 的归因表分成
+  //       额度/格式/鉴权/超时四类，前端据此给不同建议（该重试 vs 该找管理员 vs 该重录）。
   let recognizedText = ''
-  if (!isSilentWav) {
+  if (asrMode === 'text') {
+    recognizedText = picked.text
+    console.log('🅣 文字口令兜底（ASR_FALLBACK=1）：', recognizedText)
+  } else if (!isSilentWav) {
     try {
       recognizedText = await recognize(audio)
     } catch (e) {
-      console.error('讯飞识别失败（已删除本次录音）：', e)
+      const cls = classifyAsrError(e)
+      console.error('讯飞识别失败（' + cls.errCode + '，已删除本次录音）：', e)
       await dropFile(fileID, '识别服务异常')
-      return { code: -1, msg: '语音识别服务暂时不可用，请稍后重试', errCode: 'recognize_failed' }
+      return {
+        code: -1,
+        msg: asrMessage(cls.errCode),
+        errCode: cls.errCode,
+        retryable: cls.retryable,
+        canText: ASR_FALLBACK_ON
+      }
     }
   }
 
@@ -386,6 +422,9 @@ exports.main = async (event, context) => {
     isHidden: isHidden,                 // F-13：是否靠隐藏咒语打卡成功
     taskId: taskId || null,             // 新增
     dayKey: dayKey,                     // 新增：F-04 连续打卡统计用
+    // F-54：这一次是「真语音」还是「文字口令兜底」。留着可查，
+    // 也方便日后统计「有多少条是降级进来的」，判断第三方服务到底稳不稳。
+    asrMode: asrMode,
     // F-53：当天在同一点位的重复打卡。排行榜靠这个标记把「首次」与「重复」分开计分，
     // 否则 10 分 × 全部次数 = 照常加分，等于放开刷分。
     repeat: !!isRepeat,
@@ -487,6 +526,8 @@ exports.main = async (event, context) => {
     isRepeat: isRepeat,
     repeatSeq: repeatSeq,
     repeatScore: isRepeat ? REPEAT_SCORE : 0,
+    // F-54：'xf' 正常语音识别 / 'text' 文字口令兜底（前端要明确标出来，不能装作是语音过的）
+    asrMode: asrMode,
     recordId: addRes._id,
     routeProgress: routeProgress         // F-17：线路推进结果（completed=true 表示整条线路完成）
   }

@@ -172,6 +172,18 @@ Page({
     this.openDetail(item)
   },
 
+  // F-54：点头像进他人主页。
+  // 用 catchtap 而不是 bindtap：整行点击是「积分明细」，头像点击是「这个人是谁」，
+  // 两个意图不同，冒泡会把它们合成一个，用户永远进不了主页。
+  onAvatarTap: function (e) {
+    const uid = (e.currentTarget.dataset.uid || '').toString()
+    if (!uid) {
+      wx.showToast({ title: this.data.lang.ranking.noProfile, icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/user-profile/user-profile?uid=' + uid })
+  },
+
   // 点击「我的排名」卡 → 也是明细
   onMeTap: function () {
     if (this.data.me) this.openDetail(this.data.me)

@@ -1137,7 +1137,17 @@ Page({
         }
       })
     }).then(res => {
-      const r = res.result || {}
+      this.applyCheckinResult(res.result || {}, point, taskId)
+    }).catch(err => {
+      this.onCheckinCallError(err)
+    })
+  },
+
+  // F-54：打卡结果的统一出口。
+  // 语音与文字口令兜底共用这一段——两条路只是「怎么拿到文本」不同，
+  // 判定、文案、动效、后续刷新必须完全一致，否则兜底就成了另一套逻辑。
+  applyCheckinResult: function (r, point, taskId) {
+      const lang = this.data.lang
       // 任务校验失败（任务不存在 / 状态异常 / 不属于你 / 已超时）时先兜住 msg
       if (r.code !== 0) {
         // F-20 防作弊：专用错误码映射 i18n 文案（切英文不露中文），其余仍直显服务端 msg
@@ -1148,21 +1158,32 @@ Page({
           // F-24：讯飞超时 / 断连专用文案（切英文不露服务端中文 msg）
           recognize_failed: lang.index.checkinRecognizeFailed,
           // F-36：云端没配讯飞环境变量时给一句能落地的话，别让用户反复重试
-          xf_not_configured: lang.index.checkinNotConfigured
+          xf_not_configured: lang.index.checkinNotConfigured,
+          // F-54：识别失败再分四类。原来全挤在 recognize_failed 里，
+          // 用户分不清「等会儿再试」和「找管理员」和「重录一遍」。
+          xf_quota: lang.index.checkinXfQuota,
+          xf_timeout: lang.index.checkinXfTimeout,
+          xf_audio: lang.index.checkinXfAudio,
+          xf_auth: lang.index.checkinXfAuth,
+          no_audio: lang.index.checkinNoAudio
         }
         const msg = errMap[r.errCode] || r.msg || lang.index.failTitleGeneric
         this.setData({ tip: '⚠️ ' + msg })
         // F-07：这类失败也走一次反馈动效（原则：只要"这次打卡没成"，用户就该被明确告知）
         this.showFailFeedback(lang.index.failTitleGeneric, msg)
+        // F-54：只有服务端明确说 canText（兜底开关已打开）才给入口。
+        // 默认关着 —— 文字口令等于放宽了"必须真念出来"，不该让用户随时能绕过。
+        if (r.canText) this.askTextFallback(point, taskId)
         return
       }
       if (r.matched) {
         const repeat = !!r.isRepeat
+        // F-54：兜底进来的那条要自己说清楚是「文字口令」，不能冒充语音成果
+        const okKey = r.asrMode === 'text'
+          ? lang.index.tipSuccessText
+          : (repeat ? lang.index.tipSuccessRepeat : lang.index.tipSuccess)
         this.setData({
-          tip: i18n.format(
-            repeat ? lang.index.tipSuccessRepeat : lang.index.tipSuccess,
-            { text: r.recognizedText, sim: Math.round(r.similarity * 100) }
-          )
+          tip: i18n.format(okKey, { text: r.recognizedText, sim: Math.round(r.similarity * 100) })
         })
         // F-07：整屏撒花 + 居中结果卡（+10 分）；F-13：带星级与隐藏咒语标记
         // F-53：重复打卡的卡片显示 +2 与「又来打卡了」，不冒充首次
@@ -1206,11 +1227,60 @@ Page({
           this.showFailFeedback(lang.index.failTitle, i18n.format(lang.index.failSub, { text: heard }))
         }
       }
+  },
+
+  // 云函数调用本身失败（网络 / 函数不存在 / 未部署）：
+  // 与「云函数返回 code!==0」分开，前者根本拿不到业务错误码
+  onCheckinCallError: function (err) {
+    console.error('打卡失败：', err)
+    const lang = this.data.lang
+    const msg = i18n.format(lang.index.errCheckin, { msg: err.errMsg || '请检查 voiceCheckin 云函数' })
+    this.setData({ tip: msg })
+    this.showFailFeedback(lang.index.failTitleGeneric, msg)
+  },
+
+  // F-54：文字口令兜底。用 showModal 的 editable 输入，不额外做一套面板 ——
+  // 兜底是应急路径，不该在首页常驻一个输入框
+  askTextFallback: function (point, taskId) {
+    const lang = this.data.lang
+    wx.showModal({
+      title: lang.index.fallbackTitle,
+      editable: true,
+      placeholderText: lang.index.fallbackPlaceholder,
+      confirmText: lang.index.fallbackConfirm,
+      cancelText: lang.common.cancel,
+      success: res => {
+        if (!res.confirm) return
+        const text = String(res.content || '').trim()
+        if (!text) {
+          wx.showToast({ title: lang.index.fallbackEmpty, icon: 'none' })
+          return
+        }
+        this.submitTextCheckin(point, taskId, text)
+      }
+    })
+  },
+
+  // 文字口令打卡：不带 fileID，只带 text；定位仍然要带，防作弊不能因为换了输入方式就免检
+  submitTextCheckin: function (point, taskId, text) {
+    const lang = this.data.lang
+    wx.showLoading({ title: lang.index.fallbackLoading, mask: true })
+    wx.cloud.callFunction({
+      name: 'voiceCheckin',
+      data: {
+        pointId: point._id,
+        taskId: taskId || '',
+        text: text,
+        latitude: (this._loc && this._loc.latitude) || null,
+        longitude: (this._loc && this._loc.longitude) || null
+      }
+    }).then(res => {
+      wx.hideLoading()
+      this.applyCheckinResult(res.result || {}, point, taskId)
     }).catch(err => {
-      console.error('打卡失败：', err)
-      const msg = i18n.format(lang.index.errCheckin, { msg: err.errMsg || '请检查 voiceCheckin 云函数' })
-      this.setData({ tip: msg })
-      this.showFailFeedback(lang.index.failTitleGeneric, msg)
+      wx.hideLoading()
+      console.error('文字口令打卡失败：', err)
+      wx.showToast({ title: lang.index.fallbackFail, icon: 'none' })
     })
   },
 

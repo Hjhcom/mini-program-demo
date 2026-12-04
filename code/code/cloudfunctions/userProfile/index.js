@@ -3,6 +3,7 @@
 //   recordId        —— 动态记录 _id（从打卡广场点头像进入）
 //   friendRecordId  —— 好友关系句柄（从好友列表进入）
 //   requestId       —— 好友申请 _id（从「请求加你为好友」的通知进入）
+//   uid             —— 对外随机句柄（从排行榜、点位头像墙进入）
 // 服务端解析目标用户 openid；出参不回传 openid，只给白名单资料、打卡统计、最近动态与关系状态。
 // relation 取值：self / friend / requestSent / requestReceived / stranger
 const cloud = require('wx-server-sdk')
@@ -37,7 +38,8 @@ exports.main = async (event) => {
   const recordId = String(event.recordId || '')
   const friendRecordId = String(event.friendRecordId || '')
   const requestId = String(event.requestId || '')
-  if (!recordId && !friendRecordId && !requestId) return { code: -1, msg: '缺少用户信息' }
+  const uid = String(event.uid || '')
+  if (!recordId && !friendRecordId && !requestId && !uid) return { code: -1, msg: '缺少用户信息' }
 
   try {
     let targetOpenid = ''
@@ -68,6 +70,12 @@ exports.main = async (event) => {
         pendingRequestId = req.data[0]._id
       }
       // status 已不是 pending：下面按是否已是好友重新判定，不会卡在「待处理」
+    } else if (uid) {
+      // 从排行榜 / 点位头像墙进入：uid 是随机句柄，反查出 openid 只发生在服务端
+      const uRes = await db.collection('users').where({ uid }).limit(1).get()
+      const u = uRes.data[0]
+      if (!u || !u.openid) return { code: -1, msg: '对方不存在' }
+      targetOpenid = u.openid
     } else {
       // 从动态记录进入：服务端解析作者，前端始终拿不到 openid
       const rec = await db.collection('records').doc(recordId).get()

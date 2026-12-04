@@ -81,6 +81,8 @@ exports.main = async (event) => {
       .map(([oid, count]) => ({
         nickname: (userMap[oid] && userMap[oid].nickname) || '打卡玩家',
         avatarUrl: fileMap[(userMap[oid] || {}).avatarUrl] || '',
+        // F-54：随机句柄，前端拿它跳他人主页（不回传 openid）
+        uid: (userMap[oid] || {}).uid || '',
         count
       }))
 

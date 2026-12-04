@@ -142,5 +142,17 @@ Page({
     if (!src) return
     const urls = this.data.photoWall.map(p => p.url).filter(Boolean)
     wx.previewImage({ urls, current: src })
+  },
+
+  // F-54：点排行榜里的人 → 进他人主页。
+  // 原来这一列只是头像 + 昵称，看得到人却点不进去，
+  // 和刚做的好友申请制之间断了一环（看到高手却没法加好友）。
+  onRankTap(e) {
+    const uid = (e.currentTarget.dataset.uid || '').toString()
+    if (!uid) {
+      wx.showToast({ title: this.data.lang.pointDetail.noProfile, icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/user-profile/user-profile?uid=' + uid })
   }
 })

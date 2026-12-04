@@ -172,6 +172,7 @@ async function userBoard(OPENID, period) {
       rank: rank,
       nickname: u.nickname || '神秘玩家',
       avatarUrl: u.avatarUrl || '', // 空串 → 前端显示昵称首字占位
+      uid: u.uid || '',             // F-54：点头像进他人主页的句柄（老用户可能还没有，此时不可点）
       title: u.title || '',         // 已装备称号 id（前端查 i18n 拿名字），未装备为空串
       points: e.points,
       successTimes: e.s.successTimes,
@@ -237,7 +238,8 @@ async function fetchUsers(openids) {
 
   const uRes = await db.collection('users')
     .where({ openid: db.command.in(uniq) })
-    .field({ openid: true, nickname: true, avatarUrl: true, title: true }) // openid 仅服务端映射用，出参剥掉
+    // uid 是随机句柄（不是 openid），下发给前端用于「点头像进主页」
+    .field({ openid: true, nickname: true, avatarUrl: true, title: true, uid: true }) // openid 仅服务端映射用，出参剥掉
     .get()
 
   // users.avatarUrl 存的是云存储 fileID（cloud://…），<image> 不能直接渲染 → 换临时链接

@@ -358,3 +358,14 @@
 .page.font-xl .form-input { font-size: calc(36rpx * var(--fs)); }
 .page.font-xl .loc-name { font-size: calc(36rpx * var(--fs)); }
 .page.font-xl .hint { font-size: calc(26rpx * var(--fs)); }
+
+/* F-54：待审核提示。用虚线框而不是纯文字，让「还没生效」这件事有形式感 */
+.pop-pending {
+  margin-top: 10rpx;
+  padding: 12rpx 20rpx;
+  border-radius: 16rpx;
+  border: 2rpx dashed var(--warn);
+  color: var(--warn);
+  font-size: calc(24rpx * var(--fs));
+  line-height: 1.6;
+}

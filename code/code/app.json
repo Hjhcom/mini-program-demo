@@ -8,6 +8,7 @@
     "pages/records/records",
     "pages/pk/pk",
     "pages/agreement/agreement",
+    "pages/admin/admin",
     "pages/settings/settings",
     "pages/task/task",
     "pages/task-create/task-create",

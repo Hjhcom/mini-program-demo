@@ -59,6 +59,7 @@ const zh = {
     typeOfficial: '官方',
     typeMine: '我的点位',
     typePlayer: '玩家自建',
+    pendingReview: '审核中',
     typeLit: '已点亮',
     creatorPrefix: '创建者：',
     report: '举报该点位',
@@ -127,6 +128,20 @@ const zh = {
     checkinTodayDone: '今天在这个点位已经打满 {n} 次了，明天再来吧',
     checkinRecognizeFailed: '语音识别服务暂时不可用，请稍后重试',
     checkinNotConfigured: '语音识别服务还没配置好，请先联系管理员',
+    // F-54：识别失败按原因分开说 —— 「等会儿再试」和「找管理员」是两回事
+    checkinXfQuota: '语音识别额度用完了，请稍后再试或联系管理员',
+    checkinXfTimeout: '语音识别超时了，再念一次试试',
+    checkinXfAudio: '录音格式不对，请重新录一遍',
+    checkinXfAuth: '语音识别鉴权失败，请联系管理员',
+    checkinNoAudio: '没拿到录音，请重新录一遍',
+    // F-54：文字口令兜底（仅当云端开了 ASR_FALLBACK=1 才会出现）
+    fallbackTitle: '语音服务不可用',
+    fallbackPlaceholder: '输入这句咒语',
+    fallbackConfirm: '提交',
+    fallbackEmpty: '请先输入口令',
+    fallbackLoading: '校验中',
+    fallbackFail: '提交失败，请稍后再试',
+    tipSuccessText: '✅ 文字口令通过（语音服务降级）：{text}',
     // 照片内容安全兜底（文字内容违规在 nearby/feedPublish 分区各有词条）
     photoRejected: '照片未通过审核，请更换后重试',
     // ===== 打卡照片 =====
@@ -176,6 +191,7 @@ const zh = {
     notifyFail: '授权失败',
     about: '关于依声游理',
     loginBtn: '点击登录',
+    admin: '内容治理',
     logout: '退出登录',
     loginFirst: '请先登录',
     guestNoPk: '游客身份暂不支持好友功能，请用微信/手机号登录',
@@ -406,6 +422,7 @@ const zh = {
     retryLater: '请稍后重试',
     success: '打卡点创建成功',
     successSub: '它已经出现在地图上了，可以叫好友来这里打卡，也可以直接给它设个任务',
+    pendingTip: '新点位需要审核，通过前只有你自己能在图上看到它',
     remainPrefix: '你还能再建 ',
     goTask: '给好友设个任务',
     backHome: '回首页看看',
@@ -475,7 +492,31 @@ const zh = {
     close: '关闭',
     // F-10 分享战绩（把原先硬编码在 ranking.js 里的标题迁过来）
     shareMine: '我在依声游理拿了 {points} 分（第 {rank} 名），来挑战我',
-    shareDefault: '依声游理｜来看看谁排第一'
+    shareDefault: '依声游理｜来看看谁排第一',
+    noProfile: '对方还没有主页，稍后再试'
+  },
+  admin: {
+    navTitle: '内容治理',
+    tabPoints: '待审核',
+    tabReports: '举报',
+    emptyPoints: '没有待审核的点位',
+    emptyReports: '没有待处理的举报',
+    approve: '通过',
+    reject: '驳回',
+    keep: '恢复可见',
+    hide: '确认隐藏',
+    reportCount: '{n} 人举报',
+    hiddenTag: '已隐藏',
+    visibleTag: '可见',
+    handledTag: '已处理',
+    done: '已处理',
+    forbidden: '没有管理权限',
+    notConfigured: '未配置管理员（云函数环境变量 ADMIN_OPENIDS）',
+    createdBy: '创建者 {name}',
+    kindPoint: '点位',
+    kindFeed: '动态',
+    loadFail: '加载失败，下拉重试',
+    noProfile: '对方还没有主页'
   },
   badges: {
     navTitle: '成就徽章',
@@ -665,7 +706,8 @@ const zh = {
     favGuest: '登录后才能收藏点位',
     favDone: '已收藏，可在「我的收藏」查看',
     favCancel: '已取消收藏',
-    favFail: '操作失败，请重试'
+    favFail: '操作失败，请重试',
+    noProfile: '对方还没有主页，稍后再试'
   },
   // ===== 我的收藏（F-33）=====
   favorites: {
@@ -1052,6 +1094,7 @@ const en = {
     typeOfficial: 'Official',
     typeMine: 'Mine',
     typePlayer: 'Player',
+    pendingReview: 'In review',
     typeLit: 'Visited',
     creatorPrefix: 'Created by: ',
     report: 'Report this spot',
@@ -1117,6 +1160,18 @@ const en = {
     checkinTodayDone: 'That\'s {n} check-ins here today, come back tomorrow',
     checkinRecognizeFailed: 'Voice recognition is temporarily unavailable, please retry',
     checkinNotConfigured: 'Voice recognition is not configured yet, please contact the admin',
+    checkinXfQuota: 'Voice recognition quota is used up, retry later or contact the admin',
+    checkinXfTimeout: 'Voice recognition timed out, try again',
+    checkinXfAudio: 'Audio format problem, please record again',
+    checkinXfAuth: 'Voice recognition auth failed, please contact the admin',
+    checkinNoAudio: 'No audio received, please record again',
+    fallbackTitle: 'Voice service unavailable',
+    fallbackPlaceholder: 'Type the spell',
+    fallbackConfirm: 'Submit',
+    fallbackEmpty: 'Please type the spell first',
+    fallbackLoading: 'Checking',
+    fallbackFail: 'Submit failed, please retry',
+    tipSuccessText: '✅ Text spell accepted (voice service degraded): {text}',
     // photo moderation fallback (text moderation in nearby/feedPublish sections)
     photoRejected: 'Photo rejected by moderation, please try another',
     // ===== check-in photo =====
@@ -1166,6 +1221,7 @@ const en = {
     notifyFail: 'Authorization failed',
     about: 'About Voice Check-in',
     loginBtn: 'Log in',
+    admin: 'Content review',
     logout: 'Log out',
     loginFirst: 'Please log in first',
     guestNoPk: 'Guest mode does not support friend features. Log in with WeChat or phone',
@@ -1395,6 +1451,7 @@ const en = {
     retryLater: 'Please try again later',
     success: 'Spot created',
     successSub: 'It is on the map now — invite friends to check in, or set a task for it right away',
+    pendingTip: 'New points need review — only you can see it on the map until approved',
     remainPrefix: 'You can still create ',
     goTask: 'Set a task for a friend',
     backHome: 'Back to home',
@@ -1464,7 +1521,31 @@ const en = {
     close: 'Close',
     // F-10 share my score
     shareMine: 'I scored {points} points (rank {rank}) — beat me!',
-    shareDefault: 'Voice Check-in — see who is on top'
+    shareDefault: 'Voice Check-in — see who is on top',
+    noProfile: 'This player has no profile page yet'
+  },
+  admin: {
+    navTitle: 'Content review',
+    tabPoints: 'Pending',
+    tabReports: 'Reports',
+    emptyPoints: 'No points waiting for review',
+    emptyReports: 'No reports to handle',
+    approve: 'Approve',
+    reject: 'Reject',
+    keep: 'Restore',
+    hide: 'Hide',
+    reportCount: '{n} reports',
+    hiddenTag: 'Hidden',
+    visibleTag: 'Visible',
+    handledTag: 'Handled',
+    done: 'Done',
+    forbidden: 'No permission',
+    notConfigured: 'Admin not configured (cloud function env ADMIN_OPENIDS)',
+    createdBy: 'by {name}',
+    kindPoint: 'Point',
+    kindFeed: 'Post',
+    loadFail: 'Load failed, pull to retry',
+    noProfile: 'This player has no profile page'
   },
   badges: {
     navTitle: 'Achievements',
@@ -1654,7 +1735,8 @@ const en = {
     favGuest: 'Sign in to save spots',
     favDone: 'Saved to My Favorites',
     favCancel: 'Removed from favorites',
-    favFail: 'Something went wrong, try again'
+    favFail: 'Something went wrong, try again',
+    noProfile: 'This player has no profile page yet'
   },
   // ===== favorites =====
   favorites: {

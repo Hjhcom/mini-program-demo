@@ -27,6 +27,33 @@ async function genInviteCode() {
 }
 
 // 确保用户有邀请码：没有则生成并落库，返回带 inviteCode 的用户对象
+// 管理员判定：只回布尔，绝不把 ADMIN_OPENIDS 名单回传前端
+function isAdminOpenid(openid) {
+  if (!openid) return false
+  const list = String(process.env.ADMIN_OPENIDS || '').split(',').map(s => s.trim()).filter(Boolean)
+  return list.indexOf(openid) >= 0
+}
+
+// 对外句柄：给「点别人的头像进主页」用。
+// 为什么不直接下发 openid：openid 是账号级凭据，拿到就能伪造调用/关联身份，
+// 团队约定一律不出服务端。但排行榜、点位头像墙又必须能点进某个人，
+// 所以给一个随机 uid —— 12 位 base36，只做句柄，反查不到 openid。
+function genUid() {
+  const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
+  let s = 'u'
+  for (let i = 0; i < 11; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
+  return s
+}
+
+// 老用户补 uid：只在真正需要时写一次（登录是所有人的必经入口，所以这里补最省事）
+async function ensureUid(user) {
+  if (!user || user.uid) return user
+  const uid = genUid()
+  await db.collection('users').doc(user._id).update({ data: { uid } })
+  user.uid = uid
+  return user
+}
+
 async function ensureInviteCode(user) {
   if (user.inviteCode) return user
   const code = await genInviteCode()
@@ -46,7 +73,12 @@ function pickUser(user) {
     avatarUrl: user.avatarUrl || '',
     inviteCode: user.inviteCode || '',
     gender: user.gender || '',
-    region: Array.isArray(user.region) ? user.region : []
+    region: Array.isArray(user.region) ? user.region : [],
+    // F-54：随机句柄，给「点头像进主页」用（不是 openid，反查不到账号）
+    uid: user.uid || '',
+    // F-54：是否为管理员，前端据此决定要不要显示「内容治理」入口。
+    // 真正的权限校验在 admin 云函数里，这里只控制入口可见性。
+    isAdmin: isAdminOpenid(user.openid)
   }
 }
 
@@ -89,13 +121,14 @@ exports.main = async (event, context) => {
         nickname: '手机用户' + phone.slice(-4),
         avatarUrl: '',
         inviteCode: await genInviteCode(),
+        uid: genUid(),
         totalCheckins: 0,
         createdAt: db.serverDate()
       }
       await db.collection('users').add({ data: newUser })
       return { code: 0, isNew: true, user: pickUser(newUser) }
     }
-    return { code: 0, isNew: false, user: pickUser(await ensureInviteCode(res.data[0])) }
+    return { code: 0, isNew: false, user: pickUser(await ensureUid(await ensureInviteCode(res.data[0]))) }
   }
 
   // ===== 手机号快速验证登录（getPhoneNumber 动态 code，需企业认证主体）=====
@@ -116,13 +149,14 @@ exports.main = async (event, context) => {
           nickname: '手机用户' + phone.slice(-4),
           avatarUrl: '',
           inviteCode: await genInviteCode(),
+          uid: genUid(),
           totalCheckins: 0,
           createdAt: db.serverDate()
         }
         await db.collection('users').add({ data: newUser })
         return { code: 0, isNew: true, user: pickUser(newUser) }
       }
-      return { code: 0, isNew: false, user: pickUser(await ensureInviteCode(res.data[0])) }
+      return { code: 0, isNew: false, user: pickUser(await ensureUid(await ensureInviteCode(res.data[0]))) }
     } catch (e) {
       console.error('手机号登录失败：', e)
       return { code: -1, msg: '手机号登录失败：' + (e.errMsg || e.message) }
@@ -141,6 +175,7 @@ exports.main = async (event, context) => {
       nickname: '打卡玩家',
       avatarUrl: '',
       inviteCode: await genInviteCode(),
+      uid: genUid(),
       totalCheckins: 0,
       createdAt: db.serverDate()
     }
@@ -167,9 +202,9 @@ exports.main = async (event, context) => {
     }
     await users.where({ openid: OPENID }).update({ data: update })
     const after = await users.where({ openid: OPENID }).get()
-    return { code: 0, isNew: false, user: pickUser(await ensureInviteCode(after.data[0])) }
+    return { code: 0, isNew: false, user: pickUser(await ensureUid(await ensureInviteCode(after.data[0]))) }
   }
 
   // 老用户：直接返回已存的信息（补邀请码）
-  return { code: 0, isNew: false, user: pickUser(await ensureInviteCode(res.data[0])) }
+  return { code: 0, isNew: false, user: pickUser(await ensureUid(await ensureInviteCode(res.data[0]))) }
 }

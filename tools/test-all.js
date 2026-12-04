@@ -34,7 +34,9 @@ const TESTS = [
   'test-location.js',       // F-50 定位归因：未声明/没同意/系统关闭/授权拒绝四类不串味 + 入口重置
   'test-avatar.js',         // F-52 头像/照片：凡是返回「别人的」头像都必须服务端换临时链接，禁止直传 fileID
   'test-repeat-checkin.js', // F-53 同日重复打卡：限次/打折/幂等 seq/榜单分桶/徽章不灌水
-  'test-marker-tap.js'      // F-53 图钉点击：热区/浮层穿透/同点短路/震动与越界兜底
+  'test-marker-tap.js',     // F-53 图钉点击：热区/浮层穿透/同点短路/震动与越界兜底
+  'test-voice-fallback.js', // F-54 识别失败归因 + 文字口令兜底（默认关、有标记）
+  'test-admin.js'           // F-54 点位审核 / 举报复核 / uid 句柄：链路必须首尾相接
 ]
 
 let passed = 0

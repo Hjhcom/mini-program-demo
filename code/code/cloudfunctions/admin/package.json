@@ -1,0 +1,9 @@
+{
+  "name": "admin",
+  "version": "1.0.0",
+  "description": "内容治理：自建点位审核（pending→approved/rejected）与举报人工复核（恢复/隐藏），ADMIN_OPENIDS 鉴权",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

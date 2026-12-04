@@ -1,0 +1,68 @@
+<!-- pages/admin/admin.wxml —— 内容治理：待审核点位 / 举报复核 -->
+<view class="page">
+
+  <!-- 主 tab -->
+  <view class="tabs">
+    <view class="tab {{tab === 'points' ? 'on' : ''}}" data-tab="points" bindtap="onTab"
+          hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.admin.tabPoints}}</view>
+    <view class="tab {{tab === 'reports' ? 'on' : ''}}" data-tab="reports" bindtap="onTab"
+          hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.admin.tabReports}}</view>
+  </view>
+
+  <!-- 举报对象类型（只在举报 tab 下出现） -->
+  <view class="kinds" wx:if="{{tab === 'reports'}}">
+    <view class="kind {{kind === 'point' ? 'on' : ''}}" data-kind="point" bindtap="onKind">{{lang.admin.kindPoint}}</view>
+    <view class="kind {{kind === 'feed' ? 'on' : ''}}" data-kind="feed" bindtap="onKind">{{lang.admin.kindFeed}}</view>
+  </view>
+
+  <!-- 骨架 -->
+  <block wx:if="{{loading}}">
+    <view class="sk-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="sk-line sk-title"></view>
+      <view class="sk-line"></view>
+    </view>
+  </block>
+
+  <!-- 不可用（无权限 / 未配置）：不给重试按钮，因为重试也没用 -->
+  <view class="state" wx:elif="{{blocked}}">
+    <text class="state-emoji">🔒</text>
+    <text class="state-text">{{errText}}</text>
+  </view>
+
+  <!-- 加载失败：可以下拉重试 -->
+  <view class="state" wx:elif="{{errText}}">
+    <text class="state-emoji">⚠️</text>
+    <text class="state-text">{{errText}}</text>
+  </view>
+
+  <!-- 空态 -->
+  <view class="state" wx:elif="{{list.length === 0}}">
+    <text class="state-emoji">✅</text>
+    <text class="state-text">{{tab === 'points' ? lang.admin.emptyPoints : lang.admin.emptyReports}}</text>
+  </view>
+
+  <!-- 列表 -->
+  <view class="list" wx:else>
+    <view class="card" wx:for="{{list}}" wx:key="id">
+      <view class="card-title">{{item.title}}</view>
+      <view class="card-sub">{{item.sub}}</view>
+      <view class="card-tag" wx:if="{{item.tag}}">{{item.tag}}</view>
+
+      <view class="acts">
+        <block wx:if="{{tab === 'points'}}">
+          <button class="btn ghost" data-id="{{item.id}}" data-decision="reject" bindtap="onReview"
+                  disabled="{{busyId === item.id}}" hover-class="tap-active">{{lang.admin.reject}}</button>
+          <button class="btn main" data-id="{{item.id}}" data-decision="approve" bindtap="onReview"
+                  disabled="{{busyId === item.id}}" hover-class="tap-active">{{lang.admin.approve}}</button>
+        </block>
+        <block wx:else>
+          <button class="btn ghost" data-id="{{item.id}}" data-decision="hide" bindtap="onResolve"
+                  disabled="{{busyId === item.id}}" hover-class="tap-active">{{lang.admin.hide}}</button>
+          <button class="btn main" data-id="{{item.id}}" data-decision="keep" bindtap="onResolve"
+                  disabled="{{busyId === item.id}}" hover-class="tap-active">{{lang.admin.keep}}</button>
+        </block>
+      </view>
+    </view>
+  </view>
+
+</view>
