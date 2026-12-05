@@ -1,0 +1,9 @@
+{
+  "name": "deletePoint",
+  "version": "1.0.0",
+  "description": "删除自己创建的打卡点：校验归属与打卡记录后硬删，并清理收藏",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

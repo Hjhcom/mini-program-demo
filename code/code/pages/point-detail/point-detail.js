@@ -15,6 +15,7 @@ Page({
     favorited: false,   // 我是否已收藏（需登录）
     favCount: 0,        // 全站收藏人数
     favBusy: false,     // 收藏请求进行中，防连点
+    deleting: false,    // F-56：删除请求进行中，防连点
     dark: false,
     lang: i18n.zh
   },
@@ -135,6 +136,71 @@ Page({
       this.setData({ favBusy: false })
       wx.showToast({ title: t.favFail, icon: 'none' })
     })
+  },
+
+  // F-56：删除自己创建的点位。
+  // 二次确认不能省 —— 操作不可恢复，而按钮就在详情页第一屏，很容易误触。
+  onDeleteTap() {
+    const t = this.data.lang.pointDetail
+    if (this.data.deleting || !this.data.point) return
+    wx.showModal({
+      title: t.deleteTitle,
+      content: i18n.format(t.deleteConfirm, { name: this.data.point.name }),
+      confirmText: t.deleteOk,
+      confirmColor: '#c0392b',
+      cancelText: this.data.lang.common.cancel,
+      success: (r) => { if (r.confirm) this.doDelete() }
+    })
+  },
+
+  doDelete() {
+    const t = this.data.lang.pointDetail
+    const pointId = this.data.pointId
+    if (!pointId || this.data.deleting) return
+
+    this.setData({ deleting: true })
+    wx.showLoading({ title: t.deleteDeleting, mask: true })
+
+    wx.cloud.callFunction({ name: 'deletePoint', data: { pointId } })
+      .then(res => {
+        wx.hideLoading()
+        const r = (res && res.result) || {}
+        if (r.code !== 0) {
+          this.setData({ deleting: false })
+          // 按服务端给的原因分别提示，别一律「删除失败」——
+          // 「别人已经打过卡」和「网络坏了」对用户来说是完全不同的两件事
+          const msgMap = {
+            has_checkins: i18n.format(t.deleteHasCheckins, { n: r.count || 0 }),
+            not_owner: t.deleteNotOwner,
+            official: t.deleteOfficial,
+            not_found: t.deleteNotFound
+          }
+          wx.showToast({ title: msgMap[r.errCode] || t.deleteFail, icon: 'none' })
+          // 已经不该删的点位，就地收掉按钮，避免用户反复点
+          if (r.errCode === 'has_checkins' || r.errCode === 'not_owner' || r.errCode === 'official') {
+            this.setData({ 'point.canDelete': false })
+          }
+          return
+        }
+
+        wx.showToast({ title: t.deleteDone, icon: 'success' })
+        // 首页下次 onShow 重拉点位（pointsDirty 是项目里既有的刷新约定）
+        app.globalData.pointsDirty = true
+        // 收藏里可能还挂着这个点位，让「我的收藏」也重拉
+        app.globalData.favDirty = true
+        setTimeout(() => {
+          wx.navigateBack({
+            // 直接从分享卡片/扫码进来的没有上一页，兜底回首页
+            fail: () => wx.switchTab({ url: '/pages/index/index' })
+          })
+        }, 600)
+      })
+      .catch(err => {
+        wx.hideLoading()
+        this.setData({ deleting: false })
+        console.error('删除点位失败：', err)
+        wx.showToast({ title: t.deleteFail, icon: 'none' })
+      })
   },
 
   onPhotoPreview(e) {

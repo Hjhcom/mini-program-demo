@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>功能清单 · 依声游理·北理溯源</title>
+<style>
+  :root{
+    --ink:#0d1b2a; --ink-2:#3b4d64; --muted:#7c8ba2;
+    --line:#e2e9f3; --bg:#f6f8fc; --card:#fff;
+    --brand:#2f6fb5; --brand-2:#4a90d9; --brand-pale:#eaf2fb;
+    --gold:#b8860b; --gold-pale:#fdf6e3;
+    --jade:#1f7a63; --jade-pale:#e8f5f1;
+    --navy:#0b1a2e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    font-size:14px;line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .mono{font-family:ui-monospace,"SF Mono",Consolas,"Cascadia Mono",monospace;font-size:12px}
+
+  /* ---------- 顶部 ---------- */
+  header{
+    background:linear-gradient(135deg,#0b1a2e 0%,#173356 60%,#1d4a7c 100%);
+    color:#fff;padding:34px 0 30px;
+  }
+  .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;flex-wrap:wrap}
+  h1{font-size:26px;letter-spacing:.5px;font-weight:700}
+  .sub{color:#a9c2de;font-size:13px;margin-top:6px}
+  .nums{display:flex;gap:10px}
+  .num{
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    border-radius:9px;padding:9px 16px;text-align:center;min-width:76px;
+  }
+  .num b{display:block;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .num span{font-size:11px;color:#a9c2de;letter-spacing:.4px}
+
+  /* ---------- 说明条 ---------- */
+  .note{
+    background:var(--card);border:1px solid var(--line);border-left:3px solid var(--brand-2);
+    border-radius:0 8px 8px 0;padding:13px 16px;margin:22px 0 16px;
+    color:var(--ink-2);font-size:13px;
+  }
+  .note b{color:var(--ink)}
+  .note .k{background:var(--brand-pale);color:var(--brand);border-radius:4px;padding:1px 6px}
+  .note .w{background:var(--gold-pale);color:var(--gold);border-radius:4px;padding:1px 6px}
+
+  /* ---------- 表格 ---------- */
+  .tblbox{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(13,27,42,.04)}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  col.c1{width:19%}
+  col.c2{width:39%}
+  col.c3{width:19%}
+  col.c4{width:23%}
+  thead th{
+    background:#f0f5fb;color:var(--ink-2);font-weight:600;font-size:12px;letter-spacing:.6px;
+    text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  thead th:first-child{padding-left:20px}
+
+  /* 模块分组行 */
+  tr.grp td{
+    background:linear-gradient(90deg,var(--brand-pale),#f7fbff);
+    border-top:1px solid var(--line);border-bottom:1px solid #dbe7f4;
+    padding:10px 20px;font-weight:700;font-size:14px;color:var(--brand);
+  }
+  tr.grp:first-child td{border-top:none}
+  tr.grp .idx{
+    display:inline-block;min-width:22px;font-variant-numeric:tabular-nums;
+    color:#8fb3d9;font-weight:700;margin-right:8px;
+  }
+  tr.grp .tag{
+    font-weight:500;font-size:11px;color:var(--brand);background:#fff;
+    border:1px solid #cfe1f4;border-radius:20px;padding:1px 9px;margin-left:10px;vertical-align:1px;
+  }
+  tr.grp .tag.core{color:#fff;background:var(--brand);border-color:var(--brand)}
+  tr.grp .tag.warn{color:var(--gold);background:var(--gold-pale);border-color:#f0e0b8}
+
+  tbody td{
+    padding:10px 14px;border-bottom:1px solid #eef3f9;vertical-align:top;
+    font-size:13px;color:var(--ink-2);
+  }
+  tbody td:first-child{padding-left:20px;color:var(--ink);font-weight:600}
+  tbody tr:hover td{background:#fafcff}
+  tbody tr:last-child td{border-bottom:none}
+
+  td.fx{color:var(--ink-2)}
+  td.fx .mono{color:var(--brand);background:var(--brand-pale);border-radius:4px;padding:0 4px;
+    display:inline-block;margin:1px 2px 1px 0;white-space:nowrap}
+  .wip{
+    display:inline-block;font-size:10px;font-weight:600;color:var(--gold);
+    background:var(--gold-pale);border:1px solid #f0e0b8;border-radius:4px;
+    padding:0 5px;margin-left:6px;vertical-align:1px;white-space:nowrap;
+  }
+  .ok{
+    display:inline-block;font-size:10px;font-weight:600;color:var(--jade);
+    background:var(--jade-pale);border:1px solid #cbe7de;border-radius:4px;
+    padding:0 5px;margin-left:6px;vertical-align:1px;
+  }
+
+  footer{
+    margin:26px 0 44px;color:var(--muted);font-size:12px;
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  footer .src{color:#9aa9bd}
+
+  /* ---------- 打印 ---------- */
+  @page{size:A4 portrait;margin:12mm}
+  @media print{
+    body{background:#fff;font-size:11px}
+    header{background:#fff;color:var(--ink);padding:0 0 10px;border-bottom:2px solid var(--brand)}
+    header .sub{color:var(--ink-2)}
+    .nums{display:none}
+    .note{background:#fafcff;margin:10px 0 8px;page-break-inside:avoid}
+    .tblbox{border:none;box-shadow:none;border-radius:0}
+    .wrap{max-width:none;padding:0}
+    thead th{padding:6px 8px;font-size:10px}
+    tr.grp td{padding:7px 8px;font-size:11px;break-after:avoid}
+    tbody td{padding:5px 8px;font-size:10.5px;line-height:1.45}
+    tbody tr,thead{page-break-inside:avoid}
+    footer{margin:14px 0 0}
+  }
+  @media (max-width:720px){
+    .wrap{padding:0 12px}
+    h1{font-size:21px}
+    .nums{width:100%}
+    .num{flex:1;min-width:0;padding:8px 6px}
+    col.c1{width:26%} col.c2{width:34%} col.c3{width:18%} col.c4{width:22%}
+    tbody td{padding:8px 8px;font-size:12px}
+    thead th{padding:9px 8px;font-size:11px}
+    tbody td:first-child,thead th:first-child{padding-left:10px}
+    tr.grp td{padding:9px 10px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div>
+      <h1>功能清单</h1>
+      <p class="sub">依声游理·北理溯源 · 微信小程序 · 按模块逐项列出</p>
+    </div>
+    <div class="nums">
+      <div class="num"><b>62</b><span>功能项</span></div>
+      <div class="num"><b>13</b><span>模块</span></div>
+      <div class="num"><b>28</b><span>页面</span></div>
+      <div class="num"><b>38</b><span>云函数</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="note">
+    <b>怎么读这张表</b>：左两列是用户能感知到的功能，后两列是它落在哪个页面、哪个云函数上——答「这个功能在哪实现的」时照着指。
+    <span class="k">等宽字体</span>是代码名；带 <span class="w">待完善</span> 的表示页面或函数已存在，但链路还没接完整，答辩时不要当成已完成来讲。
+  </div>
+
+  <div class="tblbox">
+    <table>
+      <colgroup>
+        <col class="c1"><col class="c2"><col class="c3"><col class="c4">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>功能</th>
+          <th>用户看到什么 / 规则</th>
+          <th>前端页面</th>
+          <th>云函数</th>
+        </tr>
+      </thead>
+
+      <!-- 01 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">01</span>声控打卡<span class="tag core">核心</span></td></tr>
+        <tr>
+          <td>语音念咒打卡</td>
+          <td>按住说话，念出点位咒语，识别通过即点亮该点位，返回相似度与星级</td>
+          <td class="fx"><span class="mono">index</span> 首页</td>
+          <td class="fx"><span class="mono">voiceCheckin</span></td>
+        </tr>
+        <tr>
+          <td>三层判定</td>
+          <td>字面相似度 ≥ 0.8 → 互为包含（较短方 ≥ 2 字）→ 同音相似度 ≥ 0.85，任一层通过即算对</td>
+          <td class="fx">首页打卡面板</td>
+          <td class="fx"><span class="mono">lib/match.js</span></td>
+        </tr>
+        <tr>
+          <td>同音容错</td>
+          <td>「我爱宗教」与「我爱综教」读音一致即放行，结果里标明「读音对上了」，不假装识别正确</td>
+          <td class="fx">首页结果提示</td>
+          <td class="fx"><span class="mono">match.js</span> + <span class="mono">pinyin-pro</span></td>
+        </tr>
+        <tr>
+          <td>空结果拦截</td>
+          <td>没听清时不算打卡、不写记录、不消耗次数，提示重念一次</td>
+          <td class="fx">首页结果提示</td>
+          <td class="fx"><span class="mono">match.js</span>（noSpeech）</td>
+        </tr>
+        <tr>
+          <td>隐藏咒语</td>
+          <td>点位可配第二咒语，念对触发隐藏加成，普通判定失败后才试</td>
+          <td class="fx">点位详情 / 首页</td>
+          <td class="fx"><span class="mono">voiceCheckin</span></td>
+        </tr>
+        <tr>
+          <td>重复打卡</td>
+          <td>同一点位每天最多 3 次，第 2、3 次记为重复、只给 2 分，文案不说「点亮」</td>
+          <td class="fx">首页结果提示</td>
+          <td class="fx"><span class="mono">lib/guard.js</span></td>
+        </tr>
+        <tr>
+          <td>文字口令兜底</td>
+          <td>语音服务不可用时转文字输入，记录标 <span class="mono">asrMode: text</span>，默认关闭</td>
+          <td class="fx">首页弹窗输入</td>
+          <td class="fx"><span class="mono">voiceCheckin</span></td>
+        </tr>
+        <tr>
+          <td>距离校验</td>
+          <td>距点位 300 米内才可打卡，超出直接拒绝并给出实际距离</td>
+          <td class="fx">首页提示</td>
+          <td class="fx"><span class="mono">voiceCheckin</span></td>
+        </tr>
+        <tr>
+          <td>任务咒语优先</td>
+          <td>带了任务进入时，优先判任务里的自定义咒语，而非点位原咒语</td>
+          <td class="fx">首页（带 taskId）</td>
+          <td class="fx"><span class="mono">voiceCheckin</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 02 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">02</span>地图与点位</td></tr>
+        <tr>
+          <td>地图点亮</td>
+          <td>打卡过的点位换金色图钉，未打卡为橙色（官方点位蓝色），图例常驻</td>
+          <td class="fx"><span class="mono">index</span> 首页</td>
+          <td class="fx"><span class="mono">getPoints</span></td>
+        </tr>
+        <tr>
+          <td>图钉人数气泡</td>
+          <td>图钉上方显示该点位打卡人数，0 人不显示；点气泡也能选中点位</td>
+          <td class="fx">首页地图</td>
+          <td class="fx"><span class="mono">getNearby</span></td>
+        </tr>
+        <tr>
+          <td>点位详情</td>
+          <td>点位故事、咒语提示、打卡人墙、热度、收藏与举报入口</td>
+          <td class="fx"><span class="mono">point-detail</span></td>
+          <td class="fx"><span class="mono">getPointDetail</span></td>
+        </tr>
+        <tr>
+          <td>点位列表</td>
+          <td>全量点位，支持关键词搜索与状态筛选</td>
+          <td class="fx"><span class="mono">point-list</span></td>
+          <td class="fx"><span class="mono">getPoints</span></td>
+        </tr>
+        <tr>
+          <td>自建点位</td>
+          <td>填名称、咒语、选坐标与半径，提交后进 <span class="mono">pending</span>，审核通过才公开</td>
+          <td class="fx"><span class="mono">point-create</span></td>
+          <td class="fx"><span class="mono">createPoint</span></td>
+        </tr>
+        <tr>
+          <td>删除自建点位</td>
+          <td>仅创建者可删，且必须还没有人打过卡；官方点位一律不可删，删除不可恢复</td>
+          <td class="fx"><span class="mono">point-detail</span></td>
+          <td class="fx"><span class="mono">deletePoint</span></td>
+        </tr>
+        <tr>
+          <td>收藏点位</td>
+          <td>点位详情一键收藏，收藏页集中查看</td>
+          <td class="fx"><span class="mono">favorites</span></td>
+          <td class="fx"><span class="mono">favorite</span></td>
+        </tr>
+        <tr>
+          <td>打卡海报</td>
+          <td>canvas 生成长图，含点位、咒语、日期，可保存到相册分享</td>
+          <td class="fx"><span class="mono">poster</span></td>
+          <td class="fx">本地绘制</td>
+        </tr>
+      </tbody>
+
+      <!-- 03 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">03</span>记录与成长</td></tr>
+        <tr>
+          <td>打卡记录</td>
+          <td>个人打卡流水，按天分组，含点位、相似度、是否重复</td>
+          <td class="fx"><span class="mono">records</span></td>
+          <td class="fx"><span class="mono">getRecords</span></td>
+        </tr>
+        <tr>
+          <td>照片补传</td>
+          <td>给已有打卡补一张照片或删除，先传云存储再写 ID</td>
+          <td class="fx"><span class="mono">records</span></td>
+          <td class="fx"><span class="mono">updateRecordPhoto</span> / <span class="mono">deleteRecord</span></td>
+        </tr>
+        <tr>
+          <td>打卡热力图</td>
+          <td>最近 N 周每日打卡格子，只统计真实打卡（排除发动态）</td>
+          <td class="fx"><span class="mono">records</span> / 首页</td>
+          <td class="fx"><span class="mono">getHeatmap</span></td>
+        </tr>
+        <tr>
+          <td>积分榜</td>
+          <td>TOP 榜，积分实时算（首次 10 分 / 重复 2 分），点头像可进对方主页</td>
+          <td class="fx"><span class="mono">ranking</span></td>
+          <td class="fx"><span class="mono">getRanking</span></td>
+        </tr>
+        <tr>
+          <td>徽章墙</td>
+          <td>八枚徽章：初次打卡、百灵鸟（连 3 天）、马拉松选手（连 7 天）、探险家（5 个点位）、一鸣惊人（相似度 ≥ 95%）、夜猫子（23 点后）、任务达人（完成 5 个指派）、任务发布者（任务被完成 3 次）</td>
+          <td class="fx"><span class="mono">badges</span></td>
+          <td class="fx"><span class="mono">getBadges</span></td>
+        </tr>
+        <tr>
+          <td>积分商城</td>
+          <td>6 个兑换项：补签卡 ×2（80 / 350 分）、称号 ×4（120 ~ 260 分），余额实时算</td>
+          <td class="fx"><span class="mono">shop</span></td>
+          <td class="fx"><span class="mono">shop</span></td>
+        </tr>
+        <tr>
+          <td>好友 PK</td>
+          <td>选一位好友比积分、比打卡天数，给出胜负与差距</td>
+          <td class="fx"><span class="mono">pk</span></td>
+          <td class="fx"><span class="mono">friends</span>（action: pk）</td>
+        </tr>
+      </tbody>
+
+      <!-- 04 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">04</span>任务系统</td></tr>
+        <tr>
+          <td>发布任务</td>
+          <td>选点位、设自定义咒语、期限，生成 6 位任务码</td>
+          <td class="fx"><span class="mono">task-create</span></td>
+          <td class="fx"><span class="mono">createTask</span></td>
+        </tr>
+        <tr>
+          <td>任务列表</td>
+          <td>「我发布的」「我接的」两个页签，含状态、期限、任务码复制</td>
+          <td class="fx"><span class="mono">task</span></td>
+          <td class="fx"><span class="mono">listTasks</span></td>
+        </tr>
+        <tr>
+          <td>接受任务</td>
+          <td>输入任务码接单，接单后写通知给发布者</td>
+          <td class="fx"><span class="mono">task</span></td>
+          <td class="fx"><span class="mono">acceptTask</span></td>
+        </tr>
+        <tr>
+          <td>去完成</td>
+          <td>已接任务卡给「去完成」按钮，跳首页并自动选中该点位</td>
+          <td class="fx"><span class="mono">task</span> → <span class="mono">index</span></td>
+          <td class="fx">前端带 <span class="mono">pendingTaskId</span></td>
+        </tr>
+        <tr>
+          <td>任务双向通知</td>
+          <td>接单通知发布者、完成通知发布者，点通知直达任务页</td>
+          <td class="fx"><span class="mono">notifications</span></td>
+          <td class="fx"><span class="mono">acceptTask</span> / <span class="mono">voiceCheckin</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 05 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">05</span>组队</td></tr>
+        <tr>
+          <td>建队与加入</td>
+          <td>一键建队生成邀请码，输码入队，可预览队伍再决定加入</td>
+          <td class="fx"><span class="mono">team</span></td>
+          <td class="fx"><span class="mono">team</span>（create / join / preview）</td>
+        </tr>
+        <tr>
+          <td>队伍管理</td>
+          <td>成员榜、队长改名、退出解散；页内说明「组队不代打卡」并给去打卡入口</td>
+          <td class="fx"><span class="mono">team</span></td>
+          <td class="fx"><span class="mono">team</span>（mine / rename / leave）</td>
+        </tr>
+      </tbody>
+
+      <!-- 06 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">06</span>动态广场</td></tr>
+        <tr>
+          <td>发动态</td>
+          <td>文字 200 字 + 单图，选图失败按四类原因提示（取消 / 未声明 / 被拒 / 系统）</td>
+          <td class="fx"><span class="mono">feed-publish</span></td>
+          <td class="fx"><span class="mono">publishFeed</span> + <span class="mono">moderation</span></td>
+        </tr>
+        <tr>
+          <td>打卡广场</td>
+          <td>按时间倒序的打卡与心情动态流，每条带点位名、咒语、图片、点赞与评论数，支持按关键词搜</td>
+          <td class="fx"><span class="mono">nearby</span> 打卡广场</td>
+          <td class="fx"><span class="mono">getNearby</span></td>
+        </tr>
+        <tr>
+          <td>点赞</td>
+          <td>点心形切换点赞，重复点不重复计数</td>
+          <td class="fx"><span class="mono">nearby</span></td>
+          <td class="fx"><span class="mono">likeFeed</span></td>
+        </tr>
+        <tr>
+          <td>评论与回复</td>
+          <td>评论动态、回复他人评论、删除自己的评论</td>
+          <td class="fx"><span class="mono">nearby</span></td>
+          <td class="fx"><span class="mono">addComment</span> / <span class="mono">likeComment</span> / <span class="mono">deleteComment</span></td>
+        </tr>
+        <tr>
+          <td>内容审核</td>
+          <td>发布前过敏感词与内容安全接口，未通过不落库并提示改写</td>
+          <td class="fx">发布页提示</td>
+          <td class="fx"><span class="mono">moderation</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 07 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">07</span>消息通知</td></tr>
+        <tr>
+          <td>六类通知</td>
+          <td>点赞、评论、回复、好友申请、好友通过、任务动态，各自跳向对应页面</td>
+          <td class="fx"><span class="mono">notifications</span> 任务动态</td>
+          <td class="fx"><span class="mono">getNotifications</span></td>
+        </tr>
+        <tr>
+          <td>未读角标</td>
+          <td>tabBar「任务动态」显示未读数，进页清零</td>
+          <td class="fx"><span class="mono">app.js</span> 全局</td>
+          <td class="fx"><span class="mono">getNotifications</span></td>
+        </tr>
+        <tr>
+          <td>免打扰</td>
+          <td>关掉后不再显示未读红点与 tabBar 角标；通知本身仍会记录，进页面可看</td>
+          <td class="fx"><span class="mono">settings</span></td>
+          <td class="fx">读取用户偏好</td>
+        </tr>
+        <tr>
+          <td>每日提醒</td>
+          <td>定时给「昨天打了、今天还没打」的人推一条订阅消息<span class="wip">配额有限</span></td>
+          <td class="fx">微信服务通知</td>
+          <td class="fx"><span class="mono">sendDailyReminder</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 08 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">08</span>好友与主页</td></tr>
+        <tr>
+          <td>加好友</td>
+          <td>用邀请码发起申请，对方在通知里同意或忽略</td>
+          <td class="fx"><span class="mono">mine</span> / <span class="mono">notifications</span></td>
+          <td class="fx"><span class="mono">friends</span>（add / request / handleRequest）</td>
+        </tr>
+        <tr>
+          <td>好友列表</td>
+          <td>我的好友、删除好友、从列表直接发起 PK</td>
+          <td class="fx"><span class="mono">mine</span></td>
+          <td class="fx"><span class="mono">friends</span>（list / remove）</td>
+        </tr>
+        <tr>
+          <td>他人主页</td>
+          <td>看对方等级、积分、徽章、公开打卡；用 12 位 uid 跳转，openid 不出服务端</td>
+          <td class="fx"><span class="mono">user-profile</span></td>
+          <td class="fx"><span class="mono">userProfile</span></td>
+        </tr>
+        <tr>
+          <td>我的主页</td>
+          <td>头像昵称、积分等级、邀请码复制与分享、管理台入口（仅管理员）</td>
+          <td class="fx"><span class="mono">mine</span></td>
+          <td class="fx"><span class="mono">login</span> / <span class="mono">userProfile</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 09 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">09</span>剧本路线<span class="tag">首页浮层</span></td></tr>
+        <tr>
+          <td>剧本任务线</td>
+          <td>首页宫格第一格进入，浮层展示封面、进度条、按幕排列的点位步骤，已完成打勾</td>
+          <td class="fx"><span class="mono">index</span> 浮层</td>
+          <td class="fx"><span class="mono">getRoutes</span></td>
+        </tr>
+        <tr>
+          <td>独立剧本页</td>
+          <td>早期做的一整页版本，功能已被首页浮层取代，没有页面跳它<span class="wip">未启用</span></td>
+          <td class="fx"><span class="mono">route-detail</span></td>
+          <td class="fx"><span class="mono">getRoutes</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 10 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">10</span>内容与点位治理</td></tr>
+        <tr>
+          <td>点位审核</td>
+          <td>管理员看待审点位（含地图预览），通过或驳回，驳回必填原因</td>
+          <td class="fx"><span class="mono">admin</span></td>
+          <td class="fx"><span class="mono">admin</span>（listPending / reviewPoint）</td>
+        </tr>
+        <tr>
+          <td>举报点位</td>
+          <td>用户举报错误点位或不当咒语，进举报队列</td>
+          <td class="fx"><span class="mono">point-detail</span></td>
+          <td class="fx"><span class="mono">reportPoint</span></td>
+        </tr>
+        <tr>
+          <td>举报动态</td>
+          <td>举报不当内容，管理员可标记已处理并留存记录</td>
+          <td class="fx"><span class="mono">nearby</span></td>
+          <td class="fx"><span class="mono">reportFeed</span> / <span class="mono">admin</span></td>
+        </tr>
+        <tr>
+          <td>管理员鉴权</td>
+          <td>服务端读 <span class="mono">ADMIN_OPENIDS</span> 白名单，未配置时拒绝并打日志</td>
+          <td class="fx">入口由 <span class="mono">isAdmin</span> 控制</td>
+          <td class="fx"><span class="mono">admin</span> / <span class="mono">login</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 11 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">11</span>数据大屏</td></tr>
+        <tr>
+          <td>运营指标</td>
+          <td>用户数、打卡数、点位数、路线数、今日活跃等一屏聚合，30 秒自动刷新</td>
+          <td class="fx"><span class="mono">dashboard</span></td>
+          <td class="fx"><span class="mono">getDashboardData</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 12 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">12</span>系统与体验</td></tr>
+        <tr>
+          <td>启动页</td>
+          <td>校徽动效，隐私授权在进入首页前完成</td>
+          <td class="fx"><span class="mono">splash</span></td>
+          <td class="fx">—</td>
+        </tr>
+        <tr>
+          <td>登录与游客</td>
+          <td>微信授权登录，未登录可先以游客身份逛点位，打卡时再引导登录</td>
+          <td class="fx"><span class="mono">login</span></td>
+          <td class="fx"><span class="mono">login</span></td>
+        </tr>
+        <tr>
+          <td>编辑资料</td>
+          <td>昵称、头像、性别、地区，头像走云存储</td>
+          <td class="fx"><span class="mono">profile</span></td>
+          <td class="fx"><span class="mono">userProfile</span></td>
+        </tr>
+        <tr>
+          <td>偏好设置</td>
+          <td>中英切换、深色模式、字号三档、提醒开关</td>
+          <td class="fx"><span class="mono">settings</span></td>
+          <td class="fx">本地存储</td>
+        </tr>
+        <tr>
+          <td>中英双语</td>
+          <td>全站 962 条文案键中英对齐，有脚本校验缺漏</td>
+          <td class="fx"><span class="mono">utils/i18n.js</span></td>
+          <td class="fx">—</td>
+        </tr>
+        <tr>
+          <td>协议与关于</td>
+          <td>用户协议、隐私说明、版本信息</td>
+          <td class="fx"><span class="mono">agreement</span> / <span class="mono">about</span></td>
+          <td class="fx">—</td>
+        </tr>
+        <tr>
+          <td>语音文件清理</td>
+          <td>识别完成后删除临时语音，避免云存储堆积</td>
+          <td class="fx">—</td>
+          <td class="fx"><span class="mono">cleanVoice</span></td>
+        </tr>
+      </tbody>
+
+      <!-- 13 -->
+      <tbody>
+        <tr class="grp"><td colspan="4"><span class="idx">13</span>后台保障</td></tr>
+        <tr>
+          <td>防重复写入</td>
+          <td>打卡记录用 <span class="mono">openid + 点位 + 日期 + 序号</span> 拼主键，弱网重试不会双写</td>
+          <td class="fx">—</td>
+          <td class="fx"><span class="mono">lib/idempotency.js</span></td>
+        </tr>
+        <tr>
+          <td>日切口径</td>
+          <td>统一按 UTC+8 算「今天」，避免凌晨打卡算到前一天</td>
+          <td class="fx">—</td>
+          <td class="fx">多个统计函数</td>
+        </tr>
+        <tr>
+          <td>异地改链</td>
+          <td>头像、照片等 fileID 一律在云函数换临时链接，绕开「仅创建者可读」</td>
+          <td class="fx">7 个页面</td>
+          <td class="fx">7 个云函数内 <span class="mono">toTempUrls</span></td>
+        </tr>
+        <tr>
+          <td>自动化回归</td>
+          <td>30 个测试脚本、1739 条断言，覆盖纯函数、页面交互与云函数契约</td>
+          <td class="fx"><span class="mono">tools/</span></td>
+          <td class="fx"><span class="mono">test-all.js</span> 汇总</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>共 13 个模块 · 62 项功能 · 对应 28 个页面 / 38 个云函数</span>
+    <span class="src">口径取自仓库代码，2026-12-05 核对</span>
+  </footer>
+</main>
+
+</body>
+</html>

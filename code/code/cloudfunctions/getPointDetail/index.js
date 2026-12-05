@@ -3,6 +3,9 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
+// 官方点位标记：种子数据用 'admin'；没有 creatorOpenid 的老数据也按官方处理
+const OFFICIAL_CREATOR = 'admin'
+
 // cloud:// → https 临时链接（服务端管理员身份，不受云存储读权限限制）
 // 客户端 wx.cloud.getTempFileURL 只对「自己的文件」有效，别人的头像/照片取不到链接。
 async function toTempUrls(fileIDs) {
@@ -21,6 +24,7 @@ async function toTempUrls(fileIDs) {
 }
 
 exports.main = async (event) => {
+  const { OPENID } = cloud.getWXContext()
   const { pointId } = event
   if (!pointId) return { code: -1, msg: '缺少点位ID' }
 
@@ -98,13 +102,35 @@ exports.main = async (event) => {
       console.error('总数统计失败（回落到最近 20 条的条数）：', e)
     }
 
+    // F-56：能不能删这个点位，由服务端说了算。
+    //   isMine    —— 详情页据此显示「我创建的」标记
+    //   canDelete —— 是创建者，且还没有任何人打过卡
+    // 判定口径必须与 deletePoint 一致（那边用的是「不带 repeat 过滤的 matched 总数」），
+    // 否则会出现「按钮亮着、点下去被拒」这种自相矛盾的界面。
+    const creator = point.creatorOpenid || OFFICIAL_CREATOR
+    const isMine = !!OPENID && creator === OPENID
+    let canDelete = false
+    if (isMine) {
+      try {
+        const raw = await db.collection('records').where({ pointId, matched: true }).count()
+        canDelete = raw.total === 0
+      } catch (e) {
+        // 数不准就不给删：宁可少一个按钮，也别让用户点了才发现删不掉
+        console.error('统计打卡总数失败（canDelete 按 false 处理）：', e)
+      }
+    }
+
     return {
       code: 0,
       point: {
         _id: point._id,
         name: point.name,
         spell: point.spell,
-        radius: point.radius
+        radius: point.radius,
+        isMine: isMine,
+        canDelete: canDelete,
+        // 待审核的点位详情页要给一句「审核中，仅你自己可见」
+        pendingReview: point.status === 'pending'
       },
       totalCheckins: totalCheckins,
       photoWall: photos,

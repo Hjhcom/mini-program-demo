@@ -11,9 +11,22 @@
         <text class="fav-star">{{favorited ? '★' : '☆'}}</text>
         <text class="fav-label">{{favorited ? lang.pointDetail.faved : lang.pointDetail.fav}}</text>
       </view>
-      <view class="point-name">{{point.name}}</view>
+      <view class="point-name">{{point.name}}<text class="mine-tag" wx:if="{{point.isMine}}">{{lang.pointDetail.mineTag}}</text></view>
       <view class="point-spell" wx:if="{{point.spell}}">{{spellText}}</view>
       <view class="point-stats">{{totalText}}</view>
+      <!-- 待审核的点位只有创建者看得到，详情页要说清楚它还没对别人公开 -->
+      <view class="pending-tip" wx:if="{{point.pendingReview}}">{{lang.pointDetail.pendingTip}}</view>
+    </view>
+
+    <!-- F-56：删除自己创建的点位。
+         按钮是否出现由服务端算好的 canDelete 决定（是我的 + 还没有任何人打过卡），
+         前端不自己推断 —— 否则以后改了规则，两边又要各改一次。 -->
+    <view class="danger-zone" wx:if="{{point && point.canDelete}}">
+      <view class="danger-btn {{deleting ? 'busy' : ''}}" bindtap="onDeleteTap"
+            hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
+        {{deleting ? lang.pointDetail.deleteDeleting : lang.pointDetail.deletePoint}}
+      </view>
+      <text class="danger-hint">{{lang.pointDetail.deleteHint}}</text>
     </view>
 
     <!-- 打卡照片墙 -->

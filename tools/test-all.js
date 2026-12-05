@@ -38,7 +38,8 @@ const TESTS = [
   'test-voice-fallback.js', // F-54 识别失败归因 + 文字口令兜底（默认关、有标记）
   'test-homophone.js',      // F-55 同音容错：宗/综 放行、读音不同仍拦、装不上库退回原判定
   'test-mediafail.js',      // F-55 选图失败归因：取消静默 / 后台没声明 / 权限被拒 三类不串味
-  'test-admin.js'           // F-54 点位审核 / 举报复核 / uid 句柄：链路必须首尾相接
+  'test-admin.js',          // F-54 点位审核 / 举报复核 / uid 句柄：链路必须首尾相接
+  'test-delete-point.js'    // F-56 删自建点位：身份只认服务端 / 官方不可删 / 有打卡不可删
 ]
 
 let passed = 0

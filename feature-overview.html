@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>依声游理 · 北理溯源 —— 功能梳理（结课答辩）</title>
+<style>
+  :root{
+    --ink:#0d1b2a;
+    --ink-2:#3d4f66;
+    --muted:#7b8aa3;
+    --line:#e3e9f2;
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --brand:#2f6fb5;
+    --brand-2:#4a90d9;
+    --brand-pale:#eaf2fb;
+    --gold:#b8860b;
+    --gold-pale:#fdf6e3;
+    --jade:#1f7a63;
+    --jade-pale:#e8f5f1;
+    --warn:#c2410c;
+    --warn-pale:#fdf0e8;
+    --navy:#0b1a2e;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(13,27,42,.06), 0 8px 24px -12px rgba(13,27,42,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--bg);
+    font-size:15px;line-height:1.72;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+
+  /* ---------- 顶部进度条 ---------- */
+  .pbar{position:fixed;top:0;left:0;right:0;height:3px;background:transparent;z-index:60}
+  .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand-2),var(--gold));transition:width .1s linear}
+
+  /* ---------- 侧栏 ---------- */
+  .side{
+    position:fixed;top:0;left:0;bottom:0;width:236px;
+    background:#fff;border-right:1px solid var(--line);
+    padding:26px 18px 20px;overflow-y:auto;z-index:50;
+  }
+  .side-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .side-mark{
+    width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(140deg,#4a90d9,#1f4f86);
+    display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;letter-spacing:.5px;
+  }
+  .side-name{font-size:13.5px;font-weight:700;letter-spacing:.2px}
+  .side-sub{font-size:11px;color:var(--muted);margin-bottom:20px;padding-left:40px;letter-spacing:.3px}
+  .side a{
+    display:flex;gap:9px;align-items:baseline;
+    padding:7px 10px;border-radius:8px;
+    color:var(--ink-2);text-decoration:none;font-size:13px;
+    border-left:2px solid transparent;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .side a:hover{background:var(--bg);color:var(--brand)}
+  .side a.on{background:var(--brand-pale);color:var(--brand);border-left-color:var(--brand);font-weight:600}
+  .side a b{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--muted);font-weight:500;min-width:16px}
+  .side a.on b{color:var(--brand)}
+  .side-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.6}
+
+  /* ---------- 主区 ---------- */
+  .wrap{margin-left:236px;max-width:1120px;padding:0 48px 100px}
+  @media (max-width:1080px){
+    .side{display:none}
+    .wrap{margin-left:0;padding:0 20px 72px;max-width:none}
+  }
+
+  /* ---------- 封面 ---------- */
+  .hero{
+    margin:0 -48px;padding:74px 48px 60px;
+    background:
+      radial-gradient(900px 380px at 12% -10%,rgba(74,144,217,.34),transparent 70%),
+      radial-gradient(700px 320px at 88% 8%,rgba(184,134,11,.18),transparent 72%),
+      linear-gradient(160deg,#0b1a2e 0%,#12283f 58%,#0e2036 100%);
+    color:#eaf1fa;position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(circle at 30% 30%,#000 20%,transparent 78%);
+    -webkit-mask-image:radial-gradient(circle at 30% 30%,#000 20%,transparent 78%);
+  }
+  @media (max-width:1080px){.hero{margin:0 -20px;padding:52px 20px 44px}}
+  .hero .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;
+    color:#9fc0e4;border:1px solid rgba(159,192,228,.34);
+    padding:4px 11px;border-radius:999px;margin-bottom:24px;
+  }
+  .hero h1{
+    font-size:clamp(30px,4.2vw,46px);line-height:1.22;font-weight:800;letter-spacing:-.5px;
+    margin-bottom:14px;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,#8fc4ff,#e8c86a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero .tag{font-size:17px;color:#c7d9ee;margin-bottom:10px;font-weight:500}
+  .hero .desc{font-size:14.5px;color:#93aac6;max-width:640px;line-height:1.85}
+  .kpis{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:1px;
+    margin-top:40px;background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;
+  }
+  @media (max-width:820px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:rgba(11,26,46,.72);padding:15px 12px 13px;text-align:center}
+  .kpi b{display:block;font-size:22px;font-weight:750;color:#fff;letter-spacing:-.4px;line-height:1.2}
+  .kpi b small{font-size:11px;font-weight:500;color:#8fa9c6;margin-left:2px}
+  .kpi span{font-size:11.5px;color:#8fa9c6;letter-spacing:.2px}
+
+  /* ---------- 章节 ---------- */
+  .sec{padding:62px 0 8px;border-top:1px solid var(--line);scroll-margin-top:8px}
+  .sec:first-of-type{border-top:none}
+  .kicker{
+    display:flex;align-items:baseline;gap:10px;
+    font-size:11.5px;letter-spacing:2px;color:var(--brand);
+    text-transform:uppercase;font-weight:700;margin-bottom:10px;
+  }
+  .kicker i{font-family:ui-monospace,Consolas,monospace;font-style:normal;color:var(--muted);font-weight:500;letter-spacing:1px}
+  h2{font-size:clamp(22px,2.6vw,29px);line-height:1.35;font-weight:750;letter-spacing:-.3px;margin-bottom:12px}
+  .lead{color:var(--ink-2);max-width:760px;font-size:15px;line-height:1.85}
+  .lead + .lead{margin-top:10px}
+  h3{font-size:16.5px;font-weight:700;margin:34px 0 12px;display:flex;align-items:center;gap:9px}
+  h3::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--brand-2);display:block}
+  h3.gold::before{background:var(--gold)}
+  p{margin-bottom:10px}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* ---------- 通用卡片 ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow)}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:20px 0}
+  @media (max-width:900px){.grid-3{grid-template-columns:1fr 1fr}}
+  @media (max-width:680px){.grid-3,.grid-2{grid-template-columns:1fr}}
+
+  /* ---------- 玩法闭环 ---------- */
+  .flow{display:flex;align-items:stretch;gap:0;margin:24px 0 8px;flex-wrap:wrap}
+  .fstep{
+    flex:1 1 0;min-width:120px;position:relative;
+    background:#fff;border:1px solid var(--line);border-radius:11px;
+    padding:14px 13px 13px;box-shadow:var(--shadow);
+  }
+  .fstep + .fstep{margin-left:22px}
+  .fstep + .fstep::before{
+    content:"";position:absolute;left:-16px;top:50%;width:10px;height:1.5px;
+    background:var(--line);
+  }
+  .fstep + .fstep::after{
+    content:"";position:absolute;left:-9px;top:calc(50% - 3.5px);
+    border-left:5px solid var(--line);border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;
+  }
+  .fstep b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--brand);letter-spacing:1px;margin-bottom:5px}
+  .fstep strong{display:block;font-size:14px;margin-bottom:4px;letter-spacing:-.1px}
+  .fstep span{font-size:12px;color:var(--muted);line-height:1.6;display:block}
+  @media (max-width:760px){
+    .flow{flex-direction:column;gap:10px}
+    .fstep + .fstep{margin-left:0}
+    .fstep + .fstep::before,.fstep + .fstep::after{display:none}
+  }
+
+  /* ---------- 竖排步骤 ---------- */
+  .steps{list-style:none;margin:20px 0;position:relative}
+  .steps li{
+    position:relative;padding:0 0 18px 40px;
+  }
+  .steps li::before{
+    content:attr(data-n);
+    position:absolute;left:0;top:1px;
+    width:24px;height:24px;border-radius:50%;
+    background:var(--brand-pale);color:var(--brand);
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;
+    display:grid;place-items:center;z-index:1;
+  }
+  .steps li::after{
+    content:"";position:absolute;left:11.5px;top:26px;bottom:0;width:1px;background:var(--line);
+  }
+  .steps li:last-child{padding-bottom:0}
+  .steps li:last-child::after{display:none}
+  .steps strong{font-weight:650;font-size:14.5px}
+  .steps p{font-size:13.5px;color:var(--ink-2);margin:2px 0 0}
+
+  /* ---------- 判定分层 ---------- */
+  .tiers{margin:22px 0;display:grid;gap:10px}
+  .tier{
+    display:grid;grid-template-columns:86px 1fr;gap:16px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:15px 18px;box-shadow:var(--shadow);
+    border-left:3px solid var(--brand-2);
+  }
+  .tier.t2{border-left-color:var(--jade)}
+  .tier.t3{border-left-color:var(--gold)}
+  .tier.t4{border-left-color:#97a6bb}
+  @media (max-width:620px){.tier{grid-template-columns:1fr;gap:6px}}
+  .tier .tl{font-size:11px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase;font-weight:700;padding-top:2px}
+  .tier .tl b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:15px;color:var(--ink);letter-spacing:0;margin-top:2px}
+  .tier h4{font-size:14.5px;font-weight:700;margin-bottom:4px}
+  .tier p{font-size:13.5px;color:var(--ink-2);margin:0}
+  .tier .eg{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--brand);background:var(--brand-pale);padding:1px 6px;border-radius:4px}
+
+  /* ---------- 表格 ---------- */
+  .tbl-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{
+    text-align:left;padding:11px 14px;font-size:11.5px;letter-spacing:1.1px;
+    text-transform:uppercase;color:var(--muted);font-weight:700;
+    background:#fafcfe;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:11px 14px;border-bottom:1px solid #eef2f8;vertical-align:top;color:var(--ink-2)}
+  tr:last-child td{border-bottom:none}
+  td strong{color:var(--ink);font-weight:650}
+  td .mono{font-size:12.5px;color:var(--brand)}
+  tbody tr:hover{background:#fbfdff}
+
+  /* ---------- 模块卡 ---------- */
+  .mods{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+  @media (max-width:900px){.mods{grid-template-columns:1fr 1fr}}
+  @media (max-width:640px){.mods{grid-template-columns:1fr}}
+  .mod{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;
+    transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  }
+  .mod:hover{transform:translateY(-2px);border-color:#cfdcee;box-shadow:0 10px 28px -14px rgba(13,27,42,.3)}
+  .mod-h{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .mod-n{
+    width:22px;height:22px;border-radius:7px;flex:0 0 auto;
+    background:var(--brand-pale);color:var(--brand);
+    font-family:ui-monospace,Consolas,monospace;font-size:10.5px;font-weight:700;
+    display:grid;place-items:center;
+  }
+  .mod-h strong{font-size:14.5px;letter-spacing:-.1px}
+  .mod p{font-size:13px;color:var(--ink-2);margin-bottom:10px;line-height:1.7}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{
+    font-size:11.5px;color:#5b6b82;background:#f4f7fb;border:1px solid #e8eef7;
+    padding:2px 7px;border-radius:5px;line-height:1.6;white-space:nowrap;
+  }
+  .chip.on{background:var(--brand-pale);border-color:#d3e5f8;color:var(--brand)}
+  .chip.gd{background:var(--gold-pale);border-color:#f0e3bf;color:var(--gold)}
+
+  /* ---------- 提示块 ---------- */
+  .note{
+    background:var(--brand-pale);border:1px solid #d6e6f8;border-radius:11px;
+    padding:13px 16px;font-size:13.5px;color:#24537f;margin:16px 0;line-height:1.75;
+  }
+  .note b{color:#1b3f61}
+  .note.gold{background:var(--gold-pale);border-color:#eee0ba;color:#7a5c0c}
+  .note.gold b{color:#5f4708}
+  .note.jade{background:var(--jade-pale);border-color:#cfe9e0;color:#1a6350}
+  .note.warn{background:var(--warn-pale);border-color:#f4d9c6;color:#8a3a12}
+  .note .t{display:block;font-weight:700;margin-bottom:3px;font-size:12.5px;letter-spacing:.4px}
+
+  /* ---------- 时间线 ---------- */
+  .tl{margin:22px 0}
+  .tl-month{
+    font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;
+    text-transform:uppercase;padding:14px 0 8px;border-bottom:1px dashed var(--line);
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .tl-month span{font-family:ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none;font-weight:500;font-size:11.5px}
+  .tl-items{display:grid;grid-template-columns:1fr 1fr;gap:2px 26px;padding:10px 0 4px}
+  @media (max-width:760px){.tl-items{grid-template-columns:1fr}}
+  .tli{display:flex;gap:9px;font-size:13px;padding:4px 0;color:var(--ink-2);line-height:1.6}
+  .tli i{
+    font-family:ui-monospace,Consolas,monospace;font-style:normal;
+    font-size:10.5px;color:var(--brand);background:var(--brand-pale);
+    border-radius:4px;padding:1px 5px;height:19px;flex:0 0 auto;margin-top:1px;
+  }
+  .tli.hi i{background:var(--gold-pale);color:var(--gold)}
+  .tli.hi{color:var(--ink);font-weight:600}
+
+  /* ---------- Q&A ---------- */
+  .qa{margin:16px 0;display:grid;gap:9px}
+  details{
+    background:#fff;border:1px solid var(--line);border-radius:11px;
+    padding:0;box-shadow:var(--shadow);overflow:hidden;
+  }
+  details[open]{border-color:#cfdcee}
+  summary{
+    cursor:pointer;padding:13px 18px;font-size:14px;font-weight:650;
+    display:flex;gap:10px;align-items:flex-start;list-style:none;
+    transition:background .14s;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary:hover{background:#fafcff}
+  summary .q{
+    font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--brand);
+    background:var(--brand-pale);border-radius:4px;padding:2px 5px;flex:0 0 auto;margin-top:2px;
+  }
+  summary::after{
+    content:"+";margin-left:auto;color:var(--muted);font-size:17px;line-height:1;
+    font-weight:400;padding-left:12px;transition:transform .18s;
+  }
+  details[open] summary::after{content:"−"}
+  .ans{padding:0 18px 16px 46px;font-size:13.5px;color:var(--ink-2);line-height:1.8}
+  .ans p{margin-bottom:7px}
+  .ans p:last-child{margin-bottom:0}
+  .ans b{color:var(--ink)}
+
+  /* ---------- 演示动线 ---------- */
+  .demo{display:grid;gap:0;margin:20px 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+  .drow{display:grid;grid-template-columns:64px 1fr;gap:0;border-bottom:1px solid #eef2f8}
+  .drow:last-child{border-bottom:none}
+  .drow .t{
+    font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--brand);
+    padding:14px 10px 14px 16px;background:#fafcfe;font-weight:600;
+  }
+  .drow .c{padding:13px 18px 13px 14px}
+  .drow .c strong{display:block;font-size:14px;margin-bottom:3px}
+  .drow .c span{font-size:13px;color:var(--ink-2);line-height:1.7}
+  .drow.ext .t{background:var(--gold-pale);color:var(--gold)}
+  .drow.ext .c{background:#fffdf7}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:56px;padding:26px 0 0;border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  footer .mono{font-size:11.5px}
+  .backtop{
+    position:fixed;right:26px;bottom:26px;width:38px;height:38px;border-radius:50%;
+    background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);
+    display:grid;place-items:center;color:var(--ink-2);text-decoration:none;
+    font-size:15px;z-index:55;opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .backtop.show{opacity:1;pointer-events:auto}
+  .backtop:hover{color:var(--brand);border-color:#cfdcee}
+
+  /* ---------- 打印 ---------- */
+  @media print{
+    body{background:#fff;font-size:11.5pt}
+    .side,.pbar,.backtop{display:none!important}
+    .wrap{margin:0;max-width:none;padding:0 14mm}
+    .hero{margin:0 0 10mm;border-radius:0;padding:26mm 14mm 16mm}
+    .sec{padding:14mm 0 4mm;break-inside:auto}
+    .card,.mod,.tier,details,.tbl-wrap,.drow{break-inside:avoid;box-shadow:none}
+    .mod:hover{transform:none}
+    h2{font-size:18pt}
+    .kpis{grid-template-columns:repeat(3,1fr)}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="pbar"><i id="pbar"></i></div>
+
+<nav class="side">
+  <div class="side-brand">
+    <div class="side-mark">BIT</div>
+    <div class="side-name">依声游理 · 北理溯源</div>
+  </div>
+  <div class="side-sub">功能梳理 / 结课答辩</div>
+  <a href="#position"><b>01</b>项目定位</a>
+  <a href="#loop"><b>02</b>玩法闭环</a>
+  <a href="#voice"><b>03</b>声控判定 · 核心算法</a>
+  <a href="#features"><b>04</b>功能全景</a>
+  <a href="#pages"><b>05</b>页面地图（28）</a>
+  <a href="#arch"><b>06</b>技术架构</a>
+  <a href="#data"><b>07</b>数据与防作弊</a>
+  <a href="#quality"><b>08</b>工程质量</a>
+  <a href="#history"><b>09</b>迭代历程（55）</a>
+  <a href="#demo"><b>10</b>答辩演示动线</a>
+  <a href="#qa"><b>11</b>高频提问</a>
+  <a href="#plan"><b>12</b>边界与规划</a>
+  <div class="side-foot">
+    数据口径：仓库实测<br>截至 2026-12-05
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ============ 封面 ============ -->
+  <header class="hero" id="top">
+    <div class="kicker">微信小程序 · 微信云开发 · 课程结课答辩</div>
+    <h1>依声游理 · 北理溯源<br><em>把校园地图做成一张会发声的游戏地图</em></h1>
+    <div class="tag">走到点位，念出校史咒语，图钉点亮一格；集齐所有点位，整张地图被点亮。</div>
+    <div class="desc">
+      面向北京理工大学良乡校区的声控校园打卡游戏。以「延安根、军工魂」等校史话术作为点位咒语，
+      用语音识别替代扫码与点击 —— 你必须真的走到那里、并且开口念对，才算打卡成功。
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>28</b><span>页面</span></div>
+      <div class="kpi"><b>37</b><span>云函数</span></div>
+      <div class="kpi"><b>19</b><span>数据集合</span></div>
+      <div class="kpi"><b>962</b><span>中英双语键</span></div>
+      <div class="kpi"><b>1809</b><span>自动化断言</span></div>
+      <div class="kpi"><b>55</b><span>功能编号</span></div>
+    </div>
+  </header>
+
+  <!-- ============ 01 项目定位 ============ -->
+  <section class="sec" id="position">
+    <div class="kicker"><i>01</i> 项目定位</div>
+    <h2>为什么是「念出来」，而不是扫一下</h2>
+    <p class="lead">
+      校园导览类产品常见的问题不是「找不到楼」，而是「走到楼前也不知道它有什么故事」。
+      扫码打卡能解决位置真实性，但解决不了记忆 —— 你扫完就忘了。
+    </p>
+    <p class="lead">
+      这个项目把校史话术设计成点位咒语，把「看」变成「说」：想点亮明德楼，你得先知道它的校训是
+      「明德精工」。念的过程本身，就是一次记忆行为。
+    </p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:6px">真实到场</h4>
+        <p style="font-size:13px;color:var(--ink-2);margin:0">
+          定位必须在点位 <b>300 米</b>以内才允许发起判定，且该判定在服务端执行，前端改参无效。
+        </p>
+      </div>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:6px">开口才算</h4>
+        <p style="font-size:13px;color:var(--ink-2);margin:0">
+          录音上传云端，讯飞流式听写转文本，再与咒语做归一化比对。念错、念不全、环境太吵，都点不亮。
+        </p>
+      </div>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:6px">看得见进度</h4>
+        <p style="font-size:13px;color:var(--ink-2);margin:0">
+          单点变金色图钉，全图按点亮比例散去探索迷雾。打卡瞬间波纹扩散 + 图钉变色 + 进度条前进。
+        </p>
+      </div>
+    </div>
+
+    <h3>三条贯穿全项目的设计原则</h3>
+    <div class="grid-3">
+      <div class="card">
+        <div class="mod-n" style="margin-bottom:8px">01</div>
+        <strong style="font-size:14px">判定全在服务端</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:6px 0 0">
+          前端只做三件事：录音、上传、播动画。距离、限次、相似度、积分全部在云函数里算，
+          参数被改也不会多给一分。
+        </p>
+      </div>
+      <div class="card">
+        <div class="mod-n" style="margin-bottom:8px">02</div>
+        <strong style="font-size:14px">反馈必须即时</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:6px 0 0">
+          语音链路本身有 1~2 秒延迟，所以录音结束就进入「识别中」态，结果一到立刻给星级与动画，
+          不让用户面对一个静止的按钮。
+        </p>
+      </div>
+      <div class="card">
+        <div class="mod-n" style="margin-bottom:8px">03</div>
+        <strong style="font-size:14px">内容能生长</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:6px 0 0">
+          玩家可自建点位、互派任务、发动态、组队。UGC 全部先审后发或可复核，
+          否则一个校园产品很快会被广告占满。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 玩法闭环 ============ -->
+  <section class="sec" id="loop">
+    <div class="kicker"><i>02</i> 玩法闭环</div>
+    <h2>一次打卡的完整链路</h2>
+    <p class="lead">
+      五个界面动作，背后是八个服务端步骤。这条链路是整个项目的核心，也是答辩时最值得展开讲的一段。
+    </p>
+
+    <div class="flow">
+      <div class="fstep"><b>STEP 1</b><strong>进入地图</strong><span>首页展示点位图钉、点亮进度与探索迷雾</span></div>
+      <div class="fstep"><b>STEP 2</b><strong>走近点位</strong><span>点图钉看面板：咒语、距离、打卡人数</span></div>
+      <div class="fstep"><b>STEP 3</b><strong>按住录音</strong><span>念出咒语，松手自动上传到云存储</span></div>
+      <div class="fstep"><b>STEP 4</b><strong>服务端判定</strong><span>防作弊 → 语音识别 → 咒语比对 → 计分</span></div>
+      <div class="fstep"><b>STEP 5</b><strong>点亮反馈</strong><span>波纹扩散、图钉变金、进度条前进</span></div>
+    </div>
+
+    <h3>服务端做了什么（打卡时序）</h3>
+    <ol class="steps">
+      <li data-n="1"><strong>距离校验，先于语音调用</strong><p>无定位直接返回 <code>no_location</code>；超过 300 米返回 <code>too_far</code>。放在最前面是为了省下一次讯飞调用 —— 无效请求不该产生费用。</p></li>
+      <li data-n="2"><strong>限次校验</strong><p>同日同点位已满 3 次返回 <code>duplicate_today</code>；第 2、3 次标记为重复打卡并按 2 分计。</p></li>
+      <li data-n="3"><strong>流式语音识别</strong><p>16k 采样率的裸音频经 WebSocket 推给讯飞听写，返回识别文本。音频格式在国内各家接口里并不统一，服务端做了 WAV 剥头与分片。</p></li>
+      <li data-n="4"><strong>咒语比对</strong><p>归一化后算编辑距离相似度；不达标再看互为包含；仍不达标则按读音再判一次（同音字容错）。</p></li>
+      <li data-n="5"><strong>隐藏咒语二次判定</strong><p>主咒语未命中且该点位藏有隐藏咒语时再比一次，命中则记 <code>isHidden</code> 并双倍积分。</p></li>
+      <li data-n="6"><strong>写记录</strong><p>记录包含 <code>matched / similarity / stars / dayKey / asrMode</code>，<code>_id</code> 由 openid + 点位 + 日期确定性生成。</p></li>
+      <li data-n="7"><strong>推进进度</strong><p>点亮该点位、推进剧本线路 <code>route_progress</code>、判断是否触发线路完成奖励。</p></li>
+      <li data-n="8"><strong>回传结果</strong><p>前端用同一份返回值驱动动画、星级、积分提示与失败文案 —— 文案与判定原因一一对应，不猜。</p></li>
+    </ol>
+
+    <div class="note">
+      <span class="t">为什么强调「判定原因」</span>
+      识别失败的原因有六七种，对用户的含义完全不同：<b>没听清</b>该重念，<b>没定位</b>该开权限，
+      <b>太远</b>该走过去，<b>额度用尽</b>跟你念得好不好没关系。如果统一提示「打卡失败」，
+      用户只会反复重试同一个不可能成功的动作。
+    </div>
+  </section>
+
+  <!-- ============ 03 声控判定 ============ -->
+  <section class="sec" id="voice">
+    <div class="kicker"><i>03</i> 核心算法</div>
+    <h2>声控判定：三层比对，一层拦截</h2>
+    <p class="lead">
+      语音识别的输出不是「标准答案」，而是「它以为你说了什么」。同一个人念同一个词，三次识别结果可能都不同。
+      所以判定不能是「文本相等」，必须是分层放宽的容错。
+    </p>
+
+    <div class="tiers">
+      <div class="tier">
+        <div class="tl">第一层<b>字面</b></div>
+        <div>
+          <h4>归一化 + 编辑距离相似度 ≥ 0.8</h4>
+          <p>先做全角转半角、去掉空白与中英文标点、统一小写，再按编辑距离算相似度。阈值 0.8 是实测折中：正常念咒语普遍 0.9 以上，错一个字大约落在 0.75~0.8。例：<span class="eg">明得精工</span> vs <span class="eg">明德精工</span> 判对。</p>
+        </div>
+      </div>
+      <div class="tier t2">
+        <div class="tl">第二层<b>结构</b></div>
+        <div>
+          <h4>互为包含，且较短一方 ≥ 2 字</h4>
+          <p>用户说了一整句「我在明德精工楼下」，或只念了半句「精工」，都算会念。但必须两字以上 —— 否则说一个字就过关，咒语形同虚设。</p>
+        </div>
+      </div>
+      <div class="tier t3">
+        <div class="tl">第三层<b>读音</b></div>
+        <div>
+          <h4>同音放行，拼音相似度 ≥ 0.85</h4>
+          <p>「综教」被识别成「宗教」是典型的 ASR 同音错，字面相似度只有 0.75，用户明明念对了却判失败。这一层在字面不过时按拼音再判一次，通过则标记 <span class="eg">homophone</span> 并在提示里说明「识别为你说了宗教，同音不影响判定」。反向仍守住：<span class="eg">文萃</span> vs <span class="eg">综教</span> 0.33、<span class="eg">精国</span> vs <span class="eg">精工</span> 0.78，依然判失败。</p>
+        </div>
+      </div>
+      <div class="tier t4">
+        <div class="tl">拦截<b>空结果</b></div>
+        <div>
+          <h4>识别为空 = 没听清，直接判定不通过</h4>
+          <p>这一条必须显式写。JS 里任何字符串都「包含」空串（<code>'明德精工'.includes('') === true</code>），不拦的话「什么都没说」会命中第二层的互为包含，被判打卡成功。</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="gold">判定之后：星级与隐藏咒语</h3>
+    <div class="grid-2">
+      <div class="card">
+        <strong style="font-size:14px">三档星级，给「念得好不好」的即时反馈</strong>
+        <div class="tbl-wrap" style="margin:12px 0 0;box-shadow:none">
+          <table>
+            <thead><tr><th>相似度</th><th>星级</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td>≥ 0.90</td><td><strong>三星</strong></td><td>咬字清楚，识别几乎无损</td></tr>
+              <tr><td>0.70 ~ 0.90</td><td><strong>两星</strong></td><td>听清了，但有个别字偏差</td></tr>
+              <tr><td>&lt; 0.70</td><td><strong>一星</strong></td><td>靠容错规则过线，建议重念</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">隐藏咒语：点位的第二个答案</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          每个点位可以再藏一条咒语，明文只在服务端保存，前端只拿到线索文案（<code>hiddenClue</code>）。
+          念对隐藏咒语额外加 10 分，合计 20 分，相当于双倍。<br><br>
+          这一层让「同一个点位」有了二次探索价值，也给了熟客继续玩下去的理由。
+        </p>
+      </div>
+    </div>
+
+    <h3>识别失败怎么办：四类归因 + 可选兜底</h3>
+    <p style="font-size:14px;color:var(--ink-2)">
+      第三方语音服务不是永远可用。失败原因被分成四类，各给不同出路：
+    </p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>归因</th><th>典型原因</th><th>给用户的出路</th></tr></thead>
+        <tbody>
+          <tr><td><strong>额度</strong></td><td>讯飞当日调用量用尽</td><td>提示稍后再试；若开启兜底则引导改用文字口令</td></tr>
+          <tr><td><strong>格式</strong></td><td>音频编码 / 采样率不被接受</td><td>提示重新录音，并记录音频参数便于排查</td></tr>
+          <tr><td><strong>鉴权</strong></td><td>密钥未配置或失效</td><td>提示「语音服务未配置好」，不再让用户重复重试</td></tr>
+          <tr><td><strong>超时</strong></td><td>网络抖动、连接中断</td><td>提示网络问题，可立即重试</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note gold">
+      <span class="t">文字口令兜底：默认关闭，可审计</span>
+      环境变量 <code>ASR_FALLBACK=1</code> 打开后，识别失败可转为手动输入咒语。这个开关<b>默认是关的</b> ——
+      文字输入绕过了「开口念」这个核心设计，只在演示或服务不可用时临时打开。每条兜底记录都会写入
+      <code>asrMode: 'text'</code>，事后可精确统计有多少条是降级进来的，不会混进正常数据。
+    </div>
+  </section>
+
+  <!-- ============ 04 功能全景 ============ -->
+  <section class="sec" id="features">
+    <div class="kicker"><i>04</i> 功能全景</div>
+    <h2>十二个模块，覆盖「玩 — 逛 — 攒 — 管」</h2>
+    <p class="lead">按用户实际路径排列：先能玩（打卡），再愿意逛（地图与内容），然后是攒（成长），最后是管（治理）。</p>
+
+    <div class="mods">
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">01</div><strong>声控打卡</strong></div>
+        <p>项目的核心能力。录音、上传、三层判定、星级反馈、隐藏咒语、失败归因，全部在此闭环。</p>
+        <div class="chips">
+          <span class="chip on">三层判定</span><span class="chip">三档星级</span>
+          <span class="chip">隐藏咒语双倍</span><span class="chip">同音容错</span>
+          <span class="chip">失败四类归因</span><span class="chip">文字兜底（默认关）</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">02</div><strong>地图与点亮</strong></div>
+        <p>首页即主场景。图钉随状态变色，未点亮区域覆一层中心透明、四周渐浓的雾，点亮越多雾越薄。</p>
+        <div class="chips">
+          <span class="chip">金色已打卡图钉</span><span class="chip">探索迷雾</span>
+          <span class="chip">图钉显示打卡人数</span><span class="chip">打卡波纹动画</span>
+          <span class="chip">热区 44px 防点空</span><span class="chip">越界按坐标反查</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">03</div><strong>剧本任务线</strong></div>
+        <p>四幕校史剧情《精工之魂》，点位按顺序串成线路，完成整条线路额外 +50 分。</p>
+        <div class="chips">
+          <span class="chip">四幕剧情</span><span class="chip">线路进度落库</span>
+          <span class="chip">完成奖励 +50</span><span class="chip">详情页步骤态</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">04</div><strong>任务系统</strong></div>
+        <p>玩家之间互相指派打卡任务，可带自定义咒语。首页常驻提示条，接到任务后一键跳点位。</p>
+        <div class="chips">
+          <span class="chip">互派任务</span><span class="chip">自定义咒语</span>
+          <span class="chip">完成 +20</span><span class="chip">发布被完成 +5</span>
+          <span class="chip">完成通知</span><span class="chip gd">去完成直达</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">05</div><strong>打卡广场</strong></div>
+        <p>图文打卡动态信息流。点赞、评论、回复与 @，被回复者会收到订阅消息。</p>
+        <div class="chips">
+          <span class="chip">图文动态</span><span class="chip">点赞</span>
+          <span class="chip">评论 / 回复 / @</span><span class="chip">动态举报</span>
+          <span class="chip">「去这里」定位</span><span class="chip">关键词搜索</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">06</div><strong>任务动态（通知）</strong></div>
+        <p>七类通知统一收件箱。未读三重标记、游标分页、点通知直接定位到对应动态或点位。</p>
+        <div class="chips">
+          <span class="chip">点赞/评论/好友/申请/回复/任务</span><span class="chip">未读色条+白底+红点</span>
+          <span class="chip">tabBar 角标</span><span class="chip">免打扰</span>
+          <span class="chip">骨架屏</span><span class="chip">快捷菜单</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">07</div><strong>好友与主页</strong></div>
+        <p>陌生人从广场点开头像即可发申请，不必面对面交换邀请码；互相申请自动合并。</p>
+        <div class="chips">
+          <span class="chip">申请制加好友</span><span class="chip">互申自动合并</span>
+          <span class="chip">每日上限 20</span><span class="chip">邀请码直加</span>
+          <span class="chip gd">uid 句柄</span><span class="chip">关系五态</span>
+          <span class="chip">跨用户主页</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">08</div><strong>成长体系</strong></div>
+        <p>积分、榜单、徽章、PK、商城、收藏、海报 —— 让「今天已经打完了」之后还有事可做。</p>
+        <div class="chips">
+          <span class="chip">TOP10 积分榜</span><span class="chip">连击奖励</span>
+          <span class="chip">8 枚徽章</span><span class="chip">好友 PK</span>
+          <span class="chip">积分商城 6 商品</span><span class="chip">补签卡</span>
+          <span class="chip">称号装备</span><span class="chip">点位收藏</span>
+          <span class="chip">打卡海报长图</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">09</div><strong>组队打卡</strong></div>
+        <p>建队、邀请码入队、成员榜、队长继任。组队不自动打卡，各自走到点位念出咒语才算。</p>
+        <div class="chips">
+          <span class="chip">6 位邀请码</span><span class="chip">成员榜</span>
+          <span class="chip">队长转移</span><span class="chip gd">去打卡</span>
+          <span class="chip gd">给队友派任务</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">10</div><strong>数据大屏</strong></div>
+        <p>小程序内置大屏页，另附网页版用于投影。逐段容错，单个指标失败不影响其它指标。</p>
+        <div class="chips">
+          <span class="chip">今日/累计打卡</span><span class="chip">活跃玩家</span>
+          <span class="chip">点亮进度</span><span class="chip">点位热度</span>
+          <span class="chip">实时打卡流</span><span class="chip">剧本完成率环形</span>
+          <span class="chip">30s 自动刷新</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">11</div><strong>治理与后台</strong></div>
+        <p>自建点位先审后发，只有创建者自己看得见；举报按对象聚合，可恢复误报。</p>
+        <div class="chips">
+          <span class="chip">先审后发</span><span class="chip">管理台</span>
+          <span class="chip">一键通过/驳回</span><span class="chip gd">误报复核恢复</span>
+          <span class="chip">管理员白名单鉴权</span><span class="chip">内容安全闸门</span>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="mod-h"><div class="mod-n">12</div><strong>体验层</strong></div>
+        <p>不是「加分项」，而是决定产品像不像成品的那一层。</p>
+        <div class="chips">
+          <span class="chip">中英双语 962 键</span><span class="chip">0 硬编码文案</span>
+          <span class="chip">暗色模式</span><span class="chip">大字体两档</span>
+          <span class="chip">三页玩法引导</span><span class="chip">134 处按压反馈</span>
+          <span class="chip">首屏骨架屏</span><span class="chip">校徽启动页</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 页面地图 ============ -->
+  <section class="sec" id="pages">
+    <div class="kicker"><i>05</i> 页面地图</div>
+    <h2>28 个页面，按域分组</h2>
+    <p class="lead">
+      四个 tabBar 页（首页 / 打卡广场 / 任务动态 / 我的）构成主干，其余 24 页按需跳转。
+      所有页面共用一套设计变量，因此暗色模式与大字体不需要逐页适配。
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:88px">域</th><th style="width:180px">页面</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="4"><strong>主干</strong></td><td><span class="mono">index</span> 首页</td><td>地图主场景：点位图钉、点亮进度、探索迷雾、录音打卡面板、任务提示条</td></tr>
+          <tr><td><span class="mono">nearby</span> 打卡广场</td><td>图文动态信息流、点赞评论、搜索、举报、去这里</td></tr>
+          <tr><td><span class="mono">notifications</span> 任务动态</td><td>七类通知、未读管理、点通知定位、免打扰</td></tr>
+          <tr><td><span class="mono">mine</span> 我的</td><td>个人资料、邀请码、收藏、收藏入口、设置、管理台入口</td></tr>
+
+          <tr><td rowspan="6"><strong>起步与系统</strong></td><td><span class="mono">splash</span> 启动页</td><td>校徽动效、隐私授权前置</td></tr>
+          <tr><td><span class="mono">login</span> 登录</td><td>授权登录、游客态</td></tr>
+          <tr><td><span class="mono">profile</span> 编辑资料</td><td>昵称、头像、性别、地区</td></tr>
+          <tr><td><span class="mono">settings</span> 设置</td><td>语言、主题、字号、提醒、免打扰</td></tr>
+          <tr><td><span class="mono">agreement</span> 用户协议</td><td>协议正文</td></tr>
+          <tr><td><span class="mono">about</span> 关于</td><td>项目介绍、版本信息</td></tr>
+
+          <tr><td rowspan="4"><strong>打卡</strong></td><td><span class="mono">point-detail</span> 点位详情</td><td>点位故事、咒语、打卡人墙、热度、举报入口</td></tr>
+          <tr><td><span class="mono">point-list</span> 点位列表</td><td>全量点位、关键词搜索、状态筛选</td></tr>
+          <tr><td><span class="mono">point-create</span> 自建点位</td><td>名称、咒语、坐标、半径校验，提交后进入待审核</td></tr>
+          <tr><td><span class="mono">records</span> 打卡记录</td><td>个人打卡流水、照片补传与删除</td></tr>
+
+          <tr><td rowspan="4"><strong>成长</strong></td><td><span class="mono">ranking</span> 积分榜</td><td>TOP10 排行、连击奖励明细、头像可点进主页</td></tr>
+          <tr><td><span class="mono">badges</span> 徽章墙</td><td>八枚徽章达成态与连续天数</td></tr>
+          <tr><td><span class="mono">shop</span> 积分商城</td><td>余额实时算、补签卡、称号购买与装备</td></tr>
+          <tr><td><span class="mono">pk</span> 好友 PK</td><td>与指定好友比积分、邀请码对战</td></tr>
+
+          <tr><td rowspan="4"><strong>内容与社交</strong></td><td><span class="mono">feed-publish</span> 发动态</td><td>文字 + 单图，失败按原因给提示</td></tr>
+          <tr><td><span class="mono">user-profile</span> 他人主页</td><td>跨用户查看、加好友、看对方打卡</td></tr>
+          <tr><td><span class="mono">favorites</span> 我的收藏</td><td>收藏点位列表</td></tr>
+          <tr><td><span class="mono">poster</span> 打卡海报</td><td>canvas 生成长图，可保存分享</td></tr>
+
+          <tr><td rowspan="3"><strong>任务与剧本</strong></td><td><span class="mono">task</span> 任务列表</td><td>我发布的 / 我接的，任务码复制与分享</td></tr>
+          <tr><td><span class="mono">task-create</span> 发布任务</td><td>选点位、设自定义咒语、生成任务码</td></tr>
+          <tr><td><span class="mono">route-detail</span> 剧本详情</td><td>四幕步骤、我的进度、完成奖励</td></tr>
+
+          <tr><td rowspan="3"><strong>治理与运营</strong></td><td><span class="mono">admin</span> 管理台</td><td>待审点位、举报复核（仅管理员可见）</td></tr>
+          <tr><td><span class="mono">dashboard</span> 数据大屏</td><td>运营指标一屏聚合，30 秒刷新</td></tr>
+          <tr><td><span class="mono">team</span> 组队</td><td>建队、邀请码入队、成员榜、去打卡</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 06 技术架构 ============ -->
+  <section class="sec" id="arch">
+    <div class="kicker"><i>06</i> 技术架构</div>
+    <h2>小程序原生 + 微信云开发，不引第三方框架</h2>
+    <p class="lead">
+      前端是原生 WXML / WXSS / JS，没有一个第三方 UI 库，自研组件只有一个；
+      后端全部落在云函数与云数据库，没有自建服务器。这样做的代价是「拿不到框架便利」，
+      好处是全链路可控、部署零运维、答辩现场只要有网就能跑。
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:110px">层</th><th style="width:220px">选型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>前端</strong></td><td>微信小程序原生框架</td><td>WXML / WXSS / JS，无第三方 UI 库；仅一个自研组件 <span class="mono">plus-menu</span>（任务动态右上角下拉）</td></tr>
+          <tr><td><strong>后端</strong></td><td>微信云开发 CloudBase</td><td>云函数（Node.js）+ 文档型云数据库 + 云存储，免运维、免鉴权对接</td></tr>
+          <tr><td><strong>语音</strong></td><td>讯飞「语音听写」</td><td>WebSocket 流式接口，16k 裸音频，服务端剥 WAV 头并分片推送</td></tr>
+          <tr><td><strong>地图</strong></td><td>微信 <span class="mono">map</span> 组件</td><td>gcj02 坐标系 + 腾讯地图底图，图钉与迷雾均为原生图层</td></tr>
+          <tr><td><strong>工具链</strong></td><td>自研 Node 校验器</td><td>30 个测试脚本 + 5 道一致性闸门，零依赖、零框架，本地直接 <span class="mono">node</span> 跑</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>38 个云函数按域内聚</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:110px">域</th><th style="width:60px">数量</th><th>云函数</th></tr></thead>
+        <tbody>
+          <tr><td><strong>打卡核心</strong></td><td>2</td><td><span class="mono">voiceCheckin</span>（判定主流程） · <span class="mono">cleanVoice</span>（过期录音清理）</td></tr>
+          <tr><td><strong>点位</strong></td><td>6</td><td><span class="mono">getPoints</span> · <span class="mono">getPointDetail</span> · <span class="mono">getNearby</span> · <span class="mono">getPointUsers</span> · <span class="mono">createPoint</span> · <span class="mono">reportPoint</span></td></tr>
+          <tr><td><strong>成长</strong></td><td>5</td><td><span class="mono">getRanking</span> · <span class="mono">getBadges</span> · <span class="mono">userProfile</span> · <span class="mono">updateRecordPhoto</span> · <span class="mono">deleteRecord</span></td></tr>
+          <tr><td><strong>剧本/任务</strong></td><td>4</td><td><span class="mono">getRoutes</span> · <span class="mono">createTask</span> · <span class="mono">acceptTask</span> · <span class="mono">listTasks</span></td></tr>
+          <tr><td><strong>互动</strong></td><td>8</td><td><span class="mono">publishFeed</span> · <span class="mono">likeFeed</span> · <span class="mono">addComment</span> · <span class="mono">getComments</span> · <span class="mono">likeComment</span> · <span class="mono">deleteComment</span> · <span class="mono">getNotifications</span> · <span class="mono">friends</span></td></tr>
+          <tr><td><strong>内容治理</strong></td><td>2</td><td><span class="mono">moderation</span>（内容安全闸门） · <span class="mono">admin</span>（点位审核 / 举报复核）</td></tr>
+          <tr><td><strong>收藏/商城/组队</strong></td><td>3</td><td><span class="mono">favorite</span> · <span class="mono">shop</span> · <span class="mono">team</span></td></tr>
+          <tr><td><strong>聚合查询</strong></td><td>3</td><td><span class="mono">getDashboardData</span>（大屏聚合） · <span class="mono">getHeatmap</span> · <span class="mono">getRecords</span></td></tr>
+          <tr><td><strong>支撑</strong></td><td>4</td><td><span class="mono">login</span> · <span class="mono">sendCode</span> · <span class="mono">sendDailyReminder</span> · <span class="mono">reportFeed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="gold">三个值得讲的工程决策</h3>
+    <div class="grid-3">
+      <div class="card">
+        <strong style="font-size:14px">判定逻辑抽成纯函数</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          相似度、积分、徽章、距离、幂等键全部放在 <span class="mono">lib/</span>，不 require
+          <span class="mono">wx-server-sdk</span>。因此本地 <span class="mono">node</span> 可以直接跑同一份代码 ——
+          1809 条断言跑的就是线上那份逻辑，不是它的副本。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">云函数不能互相 require</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          微信云函数按目录独立打包，<span class="mono">shop</span> 引不到 <span class="mono">getRanking</span> 的文件。
+          所以积分常量存了两份，并用一条单测直接 require 两份做断言：<b>必须逐字相等</b>。
+          否则会出现「榜单显示 320 分、商城只认 280 分」。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">一套变量管主题</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          11 个 CSS 变量定义在 <span class="mono">page</span> 上，暗色只重定义同一组值，页面样式全部
+          <span class="mono">var(--x)</span> 取色（456 处）。字号统一 <span class="mono">calc(Nrpx * var(--fs))</span>，
+          大字体只改系数。原生导航栏与 tabBar 由 <span class="mono">app.js</span> 同步，深色下不出现断层。
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="t">19 张集合，关系用确定性 _id 兜住</span>
+      <span class="mono" style="font-size:12.5px">points / records / users / comments / notifications / tasks / routes / route_progress / friends / friend_requests / favorites / redemptions / makeup_days / user_items / teams / team_members / user_badges / reports / sms_codes</span><br>
+      好友关系 <span class="mono">_id = fr_&lt;小openid&gt;_&lt;大openid&gt;</span>，保证双向只有一条；
+      收藏、兑换、补签、称号全部用确定性 <span class="mono">_id</span>，重复提交撞主键即视为幂等，不需要额外去重逻辑。
+    </div>
+  </section>
+
+  <!-- ============ 07 数据与防作弊 ============ -->
+  <section class="sec" id="data">
+    <div class="kicker"><i>07</i> 数据与防作弊</div>
+    <h2>四条服务端防线</h2>
+    <p class="lead">
+      一个「走到某地念句话就能加分」的玩法，天然存在三个作弊方向：不来、乱念、反复刷。
+      对应四道防线，全部在云函数里。
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:150px">防线</th><th style="width:230px">规则</th><th>为什么这么定</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>① 距离</strong></td>
+            <td>定位必须在点位 <b>300 米</b>内（haversine），且<b>先于</b>语音识别执行</td>
+            <td>手机 GPS 在校园里漂移 10~50 米很常见，点位半径一般 50~100 米，300 米既能容忍漂移又不至于在宿舍远程打卡。放在最前面还能省掉无效的讯飞调用。</td>
+          </tr>
+          <tr>
+            <td><strong>② 限次</strong></td>
+            <td>同日同点位最多 3 次；第 2、3 次按 <b>+2 分</b>计，任务打卡豁免</td>
+            <td>完全禁止重复会误伤「刚才没录好想再来一次」；完全放开又会被刷分。限次 + 打折是折中：允许练习，但不给刷分空间。</td>
+          </tr>
+          <tr>
+            <td><strong>③ 日切</strong></td>
+            <td><code>dayKey</code> 按 <b>UTC+8</b> 自然日手工构造</td>
+            <td>JS 的 <code>toISOString()</code> 是 UTC，北京时间 00:00~08:00 会被算成前一天。测试钉死了「UTC 16:30 → 北京次日」这条边界。</td>
+          </tr>
+          <tr>
+            <td><strong>④ 幂等</strong></td>
+            <td>记录 <code>_id</code> = <code>ck_{openid}_{pointId}_{dayKey}</code>，重复打卡追加 <code>_r_{seq}</code></td>
+            <td>弱网重试、用户连点都会让同一个请求发两次。确定性主键让第二次写库直接冲突失败，不会双写双计分。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>两条容易被忽略的正确性细节</h3>
+    <div class="grid-2">
+      <div class="card">
+        <strong style="font-size:14px">积分不落库，每次实时算</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          如果每次打卡去 <span class="mono">users.points += 10</span>，只要有一次写错、一次并发、一次回滚失败，
+          这个数字就永久失真，且没有任何办法恢复。现在的做法是按记录实时聚合：
+          10 × 首次次数 + 2 × 重复次数 + 20 × 完成任务 + 5 × 任务被完成 + 连击奖励 + 50 × 完成线路。
+          代价是每次多一次聚合查询，收益是「数字永远对得上」。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">边界值全部钉死</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          距离 <b>299.9 米通过 / 300.1 米拒绝</b>；相似度 0.79 与 0.80 分属两侧；
+          跨日边界用 UTC 16:30 验证；空定位单独测 ——
+          <span class="mono">isFinite(null)</span> 在 JS 里为 <span class="mono">true</span>，
+          不显式拦的话「没有定位」会被当成赤道坐标，距离算出来正好 0，直接判通过。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 08 工程质量 ============ -->
+  <section class="sec" id="quality">
+    <div class="kicker"><i>08</i> 工程质量</div>
+    <h2>1809 条断言，答辩现场可当场跑</h2>
+    <p class="lead">
+      没有用 Jest / Mocha，也没有一条 <span class="mono">npm install</span>。
+      30 个脚本全部是纯 Node，跑的是线上同一份 <span class="mono">lib/</span> 代码。
+      这意味着「测试通过」不是一句自我评价，而是可以现场敲命令验证的事实。
+    </p>
+
+    <div class="kpis" style="background:var(--line);border-color:var(--line);margin:26px 0">
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">30</b><span>测试脚本</span></div>
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">1809</b><span>断言</span></div>
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">0</b><span>第三方依赖</span></div>
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">5</b><span>一致性闸门</span></div>
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">962</b><span>双语键校验</span></div>
+      <div class="kpi" style="background:#fff"><b style="color:var(--brand)">100<span style="font-size:12px">%</span></b><span>当前通过率</span></div>
+    </div>
+
+    <h3>五道自动化闸门</h3>
+    <ol class="steps">
+      <li data-n="1"><strong>中英双语键一致性</strong><p>扫描 <span class="mono">utils/i18n.js</span> 的 zh / en 两棵树，键名与条数必须完全一致；同时扫描页面上可见的中文硬编码，防止「写了功能忘了文案」。</p></li>
+      <li data-n="2"><strong>前后端归一化逐字一致</strong><p>咒语归一化规则在前后端各有一份（云函数无法 require 前端文件），这条闸门校验两份实现逐字相同，否则会出现「前端算 6 个字合法、后端算 7 个字超限」。</p></li>
+      <li data-n="3"><strong>JSON 合法性</strong><p>全部 <span class="mono">app.json</span> / 页面 json / <span class="mono">project.config.json</span> 逐个 parse，防止一个逗号导致整包编译失败。</p></li>
+      <li data-n="4"><strong>云函数依赖路径</strong><p>遍历 38 个云函数的 <span class="mono">require()</span>，确认相对路径与 <span class="mono">package.json</span> 声明的依赖都存在 —— 云函数部署后才发现 <span class="mono">Cannot find module</span> 是最耗时的一类问题。</p></li>
+      <li data-n="5"><strong>明文密钥扫描</strong><p>全仓扫描讯飞密钥特征。密钥只走环境变量，代码里不留默认值：<b>明文一旦提交过就进了 git 历史，删代码也擦不掉</b>，只能去控制台吊销重办。</p></li>
+    </ol>
+
+    <h3 class="gold">测试怎么找到真问题</h3>
+    <p style="font-size:14px;color:var(--ink-2)">
+      以「带数字的图钉点不动」为例，这是一个只有真机才会暴露的问题。定位方法不是猜，而是按链路拆：
+    </p>
+    <div class="note jade">
+      <span class="t">问题拆解：用户点了 → 事件被谁吃了</span>
+      ① 热区太小？30px 在手机上约 2 毫米，手指落点稍偏就落空 → 放大到 44px。<br>
+      ② 浮层吃触摸？进度条与图例覆盖在地图上但没有设 <span class="mono">pointer-events: none</span> → 补上。<br>
+      ③ 重绘吞点击？每次 <span class="mono">setData</span> 重建 markers，重绘窗口内的点击丢失 → 减少全量重建。<br>
+      ④ 越界静默返回？坐标换算越界后直接 <span class="mono">return</span>，没有任何反馈 → 按坐标反查 + 震动反馈。<br>
+      四层修完还剩一类：<b>图钉上方的「N 人」标签是地图原生绘制的纯文本，不响应任何点击，且正好压在图标头顶</b>。
+      点数字等于点空气。这才是根因 —— 前三层是「可能的原因」，第四层是实测复现出来的原因。
+    </div>
+
+    <div class="note">
+      <span class="t">这套方法也解释了迭代日志里一个反常现象</span>
+      12 月的 31 项改动中，超过一半不是「加功能」，而是「失败被静默吞掉了」：
+      选图失败没提示、复制失败没提示、定位被拒显示成后台未声明、头像加载失败显示空白。
+      功能明明做了，用户却以为没做 —— 这类问题的修复价值，往往高于再做一个新页面。
+    </div>
+  </section>
+
+  <!-- ============ 09 迭代历程 ============ -->
+  <section class="sec" id="history">
+    <div class="kicker"><i>09</i> 迭代历程</div>
+    <h2>三个月，55 个功能编号</h2>
+    <p class="lead">
+      从 9 月 27 日的空仓库，到 12 月 5 日的 28 页 / 37 云函数。下面是按月的浓缩版，
+      完整记录（含上线前风险清单）在 PROJECT_LOG.md。
+    </p>
+
+    <div class="tl">
+      <div class="tl-month">2026 年 9 月 <span>2 条 · 起步</span></div>
+      <div class="tl-items">
+        <div class="tli"><i>09-27</i>初始化仓库与小程序基础工程</div>
+        <div class="tli"><i>09-28</i>登录界面与 login 云函数</div>
+      </div>
+
+      <div class="tl-month">2026 年 10 月 <span>8 条 · 主线成型</span></div>
+      <div class="tl-items">
+        <div class="tli"><i>F-01</i>打卡任务系统</div>
+        <div class="tli"><i>F-04</i>连续打卡与成就徽章</div>
+        <div class="tli"><i>F-05</i>用户自建打卡点与举报</div>
+        <div class="tli"><i>F-07~12</i>动效 / 地图 / 点位列表 / 分享 / 录音清理 / 关于页</div>
+        <div class="tli"><i>—</i>tabBar 图标与四 tab 插画背景统一</div>
+        <div class="tli"><i>—</i>热力图 / 点位详情 / 图钉 / 排行榜时间筛选</div>
+      </div>
+
+      <div class="tl-month">2026 年 11 月 <span>7 条 · 深度与质量</span></div>
+      <div class="tl-items">
+        <div class="tli"><i>F-19</i>消息页升级</div>
+        <div class="tli"><i>F-20</i>服务端防作弊 + i18n 硬编码清零</div>
+        <div class="tli"><i>F-21</i>评论回复 + 数据大屏</div>
+        <div class="tli"><i>F-23</i>单元测试补全 + 探索迷雾 + 架构图</div>
+        <div class="tli"><i>F-24</i>打卡并发幂等 + 讯飞链路加固 + 启动页隐私授权</div>
+        <div class="tli"><i>—</i>全项目代码审查（P0~P3 风险清单）</div>
+      </div>
+
+      <div class="tl-month">2026 年 12 月 <span>31 条 · 从能跑到好用</span></div>
+      <div class="tl-items">
+        <div class="tli"><i>F-25~29</i>UI 一致性、设计系统变量化、首页面板重排、全局按压反馈</div>
+        <div class="tli"><i>F-30~32</i>好友邀请链路修复、打卡海报、全局搜索</div>
+        <div class="tli"><i>F-33~35</i>点位收藏、积分商城与补签卡、组队打卡</div>
+        <div class="tli"><i>F-36~38</i>密钥改环境变量、商城称号、内容安全下沉服务端</div>
+        <div class="tli"><i>F-39~43</i>上线前兜底、动态流静默错误、骨架屏</div>
+        <div class="tli"><i>F-44~49</i>界面语义修正、消息页四处修复、任务闭环、好友申请制</div>
+        <div class="tli hi"><i>F-50</i>定位失败归因（后台没声明 ≠ 用户没同意）</div>
+        <div class="tli hi"><i>F-51</i>删掉锚点引导，三页玩法介绍重做</div>
+        <div class="tli hi"><i>F-52</i>头像空白：临时链接改到服务端换</div>
+        <div class="tli hi"><i>F-53</i>图钉点不动 + 同点当日重复打卡</div>
+        <div class="tli hi"><i>F-54</i>声控容灾 / 点位审核 + 举报复核 / uid 句柄</div>
+        <div class="tli hi"><i>F-55</i>九条体验缺陷收口（同音字 / 发图 / 统计口径）</div>
+      </div>
+    </div>
+
+    <div class="note gold">
+      <span class="t">最后 12 项（F-44~F-55）的共同点</span>
+      全部是「用户反馈 + 真机复现」驱动的修复，而不是功能规划驱动的开发。
+      其中至少 4 个问题的根因与最初的猜测完全不同 —— 定位失败不是后台声明问题，是提示文案把两种原因混成了一句；
+      头像空白不是上传失败，是临时链接在客户端换导致别人的文件取不到。
+      <b>这类问题只能靠「顺着链路找证据」解决，猜不出来。</b>
+    </div>
+  </section>
+
+  <!-- ============ 10 答辩演示动线 ============ -->
+  <section class="sec" id="demo">
+    <div class="kicker"><i>10</i> 答辩演示</div>
+    <h2>三分钟怎么讲，五分钟加什么</h2>
+    <p class="lead">
+      演示最容易踩的坑是「按页面顺序点一遍」—— 观众看到的是导航，不是产品。
+      建议按<b>一条主线</b>走：念一次咒语，把它点亮，再解释为什么它点得亮。
+    </p>
+
+    <div class="demo">
+      <div class="drow"><div class="t">0:00</div><div class="c"><strong>启动页 → 首页地图</strong><span>一句话定位：「走到点位，念出校史咒语，图钉点亮。」不要先讲技术栈，先让人看懂玩法。</span></div></div>
+      <div class="drow"><div class="t">0:20</div><div class="c"><strong>点开发光的图钉 → 看面板</strong><span>面板上同时出现：咒语、距我多少米、已有多少人打卡。指出「距离」这一栏，为后面的防作弊埋点。</span></div></div>
+      <div class="drow"><div class="t">0:35</div><div class="c"><strong>按住录音，念出咒语</strong><span>念的时候把手机屏幕朝向观众，让大家看到波形与「识别中」。这是全场的核心 15 秒，不要说话打断它。</span></div></div>
+      <div class="drow"><div class="t">1:00</div><div class="c"><strong>结果落地：星级 + 波纹 + 图钉变金</strong><span>念完之后先说结果，再说原因：「三星，相似度 96%」。然后补一句：这个判定在服务端，前端改参数没用。</span></div></div>
+      <div class="drow"><div class="t">1:20</div><div class="c"><strong>再念一次同一点位</strong><span>展示「重复打卡 +2」。借这个画面讲限次与打折：允许练习，但不给刷分空间。这是设计取舍，不是漏洞。</span></div></div>
+      <div class="drow"><div class="t">1:45</div><div class="c"><strong>打卡广场 → 任务动态</strong><span>点赞 + 评论一条，然后切到任务动态看通知。证明「社交不是摆设，通知真的会到」。</span></div></div>
+      <div class="drow"><div class="t">2:10</div><div class="c"><strong>排行榜 → 点位详情人墙 → 点他人头像</strong><span>展示跨用户主页。这里可以讲一句实现细节：前端拿到的是随机 uid，openid 全程不出服务端。</span></div></div>
+      <div class="drow"><div class="t">2:40</div><div class="c"><strong>数据大屏收尾</strong><span>30 秒自动刷新，一屏看到今日打卡、活跃、热度、实时流。用「这个项目现在有多少人在玩」作为结尾。</span></div></div>
+
+      <div class="drow ext"><div class="t">+1:00</div><div class="c"><strong>补充：自建点位 → 管理台通过</strong><span>创建点位后地图上不显示，只有创建者自己看到「审核中」；管理员在管理台一键通过，回来刷新就出现了。这段能直接证明 UGC 治理链路是通的。</span></div></div>
+      <div class="drow ext"><div class="t">+0:40</div><div class="c"><strong>补充：互派任务 → 去完成</strong><span>发一条任务给好友，对方接到通知，点「去完成」直接跳首页并选中该点位。</span></div></div>
+      <div class="drow ext"><div class="t">+0:40</div><div class="c"><strong>补充：组队 + 商城称号</strong><span>建队拿邀请码入队，商城买一个称号，回排行榜看称号已生效。</span></div></div>
+      <div class="drow ext"><div class="t">+0:30</div><div class="c"><strong>补充：设置里切英文 + 暗色 + 大字体</strong><span>三个开关一次切完，全站即时生效。这是最能体现工程完成度的一段，但不要放在开头。</span></div></div>
+    </div>
+
+    <h3 class="gold">现场风险与备用方案</h3>
+    <div class="grid-2">
+      <div class="card">
+        <strong style="font-size:14px">最可能出问题的三件事</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          <b>① 定位漂移。</b>室内 GPS 可能漂出 300 米，导致「太远」无法打卡。提前到点位踩点，或临时把该点位半径调大（并说明这是演示配置）。<br><br>
+          <b>② 讯飞额度。</b>免费额度按日计。答辩前确认余额；万一用尽，打开 <span class="mono">ASR_FALLBACK=1</span> 用文字兜底演示，但要主动说明「这是降级路径，正常流程是语音」。<br><br>
+          <b>③ 网络。</b>云开发必须联网。若现场网络不稳，先播 60 秒录屏兜底，再切真机。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">建议提前准备的三样东西</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          <b>① 一个已点亮 6~8 个点位的账号。</b>空白账号演示「点亮」，观众感受不到进度；有进度的账号，迷雾已经散开一部分，视觉上差别很大。<br><br>
+          <b>② 两条现成的动态 + 一条待审点位。</b>社交与治理两段就不需要现场造数据。<br><br>
+          <b>③ 本地跑测试的终端。</b><span class="mono">node tools/test-all.js</span>，10 秒出结果。被问到「你怎么保证质量」时，直接敲，比解释有力。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11 高频提问 ============ -->
+  <section class="sec" id="qa">
+    <div class="kicker"><i>11</i> 高频提问</div>
+    <h2>答辩最可能被问到的九个问题</h2>
+    <p class="lead">答案都对应到具体实现，不是泛泛而谈。点开可以看完整回答。</p>
+
+    <div class="qa">
+      <details open>
+        <summary><span class="q">Q1</span>为什么不用现成的语音评测接口，要自己做相似度？</summary>
+        <div class="ans">
+          <p>现成的「语音评测」类接口通常按发音打分，面向语言学习场景，价格高、返回结构重，而且它判断的是「发音像不像标准音」，不是「你念的是不是这个词」。这个项目需要的是<b>文本层面的容错判定</b>：识别出文本后，自己决定多相似算过。</p>
+          <p>自己做的好处是阈值完全可控 —— 什么时候放宽（同音字）、什么时候收紧（空结果必须拦），都可以按真机反馈调，不用等第三方改策略。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q2</span>相似度 0.8 这个阈值，会不会太松或者太严？</summary>
+        <div class="ans">
+          <p>0.8 是实测出来的，不是拍的。正常念四字咒语，识别结果相似度普遍在 0.9 以上；错一个字（如「明得精工」）大约落在 0.75~0.8 之间。</p>
+          <p>取 0.8 的含义是：<b>错一个字放行，错两个字不放行</b>。再配合「互为包含」和「同音放行」两层，实际体验是「念得差不多就过」，但换成另一个点位的咒语一定过不了 —— 文萃 vs 综教只有 0.33。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q3</span>同音放行，会不会有人随便念个谐音就蒙过去？</summary>
+        <div class="ans">
+          <p>不会，因为放行条件不是「谐音相近」，而是<b>拼音串相似度 ≥ 0.85</b>。也就是说整段读音必须基本一致，只是字写错了。「综教 / 宗教」拼音完全相同，属于 ASR 的常见同音错；「精国 / 精工」拼音只差一个韵母，0.78，仍然判失败。</p>
+          <p>而且这一层只在字面判定失败时才触发，触发后会在结果里标记 <span class="mono">homophone</span>，提示文案也明确写出「识别为宗教，同音不影响判定」—— 是承认 ASR 有误差，不是降低标准。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q4</span>300 米是怎么定的？能不能伪造定位？</summary>
+        <div class="ans">
+          <p>300 米是「GPS 漂移」与「远程打卡」之间的折中：校园内定位漂移通常 10~50 米，点位覆盖半径 50~100 米，300 米能容忍走偏和信号抖动，但不至于让人在宿舍点得到。</p>
+          <p>定位确实可以被工具伪造，这是所有 LBS 产品的共同问题，没有纯软件方案能彻底解决。这里做的是<b>提高成本</b>：坐标由前端上报，但距离判定、限次、日切、幂等全在服务端，改一个参数不会额外得分。真要防到底得配合蓝牙信标或现场二维码，超出课程项目范围。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q5</span>既然允许重复打卡，为什么不算刷分漏洞？</summary>
+        <div class="ans">
+          <p>因为<b>重复打卡只给 2 分，且当天最多 3 次</b>。同一位置一天的理论上限是 10 + 2 + 2 = 14 分，而首次打卡一个正常点位是 10 分。刷满一个点位，收益还不如去一个新点位。</p>
+          <p>更关键的是统计口径分开了：积分按「首次 10 / 重复 2」分别聚合，点位热度只算首次，排行榜的连击也按首次日计算。所以重复打卡不会污染任何一项指标。设计意图是允许「刚才没录好，再来一次」，不是允许刷分。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q6</span>为什么用云开发，而不是自己搭后端？</summary>
+        <div class="ans">
+          <p>三个现实原因：<b>没有服务器运维成本</b>（课程项目没有人 7×24 值班）；<b>鉴权天然打通</b>（云函数里 <span class="mono">getWXContext()</span> 直接拿到可信 openid，不需要自己做登录态与签名）；<b>调用链短</b>（小程序直连云函数，没有域名、备案、HTTPS 证书这一串前置工作）。</p>
+          <p>代价也要说清楚：云函数按目录独立打包，<b>不能互相 require</b>，所以公共逻辑只能复制或用单测钉住一致性；数据库是文档型，复杂聚合能力弱于 SQL，大屏那类多维统计只能逐段查询再拼。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q7</span>1809 条断言测的是什么？UI 测不到怎么办？</summary>
+        <div class="ans">
+          <p>测的是<b>判定与计算</b>：咒语相似度、积分与连击、徽章达成、点位校验、距离边界、幂等键、日切、WAV 剥头与分片、收藏与商城的 _id 幂等、好友申请合并与上限、失败归因分类。</p>
+          <p>UI 确实测不到，这部分靠真机走查 + 结构性校验补：i18n 键一致性、可见中文硬编码扫描、JSON 合法性、require 路径、密钥扫描。剩下的视觉与动效只能人工确认 —— 这部分我不假装有自动化覆盖。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q8</span>如果讯飞挂了，产品是不是就不能用了？</summary>
+        <div class="ans">
+          <p>核心玩法会受影响，但不会卡死。失败被分成四类（额度 / 格式 / 鉴权 / 超时），各给不同提示，用户不会陷入「反复重试同一个不可能成功的动作」。</p>
+          <p>另有可选兜底：环境变量 <span class="mono">ASR_FALLBACK=1</span> 打开后，识别失败可转文字输入。它<b>默认关闭</b>，因为文字输入绕过了「开口念」这个核心设计；打开时每条兜底记录都会写 <span class="mono">asrMode: 'text'</span>，事后能精确统计降级比例，不会和正常数据混在一起。</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="q">Q9</span>UGC 内容（点位、动态、评论）怎么防风险？</summary>
+        <div class="ans">
+          <p>三道：<b>入口校验</b>（咒语 2~8 字、必须含有意义字符、坐标与半径合法、每日数量上限）；<b>内容安全</b>（服务端调 <span class="mono">msgSecCheck</span>，并设计了降级放行策略 —— 安全接口本身故障时不能把正常用户全挡在门外）；<b>事后治理</b>（举报按对象聚合，达阈值自动隐藏，管理员可复核恢复误报）。</p>
+          <p>自建点位额外走「先审后发」：新点位状态是 <span class="mono">pending</span>，只有创建者自己看得见并标注「审核中」，管理员在管理台一键通过后才进公共地图。这样最坏情况也只是一个人看到自己的脏数据。</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ 12 边界与规划 ============ -->
+  <section class="sec" id="plan">
+    <div class="kicker"><i>12</i> 边界与规划</div>
+    <h2>已知的不足，和接下来要做的</h2>
+    <p class="lead">
+      答辩时主动说清楚边界，比被问出来好。下面这几条都是真实存在的，不是谦虚话。
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:210px">已知问题</th><th>现状与影响</th><th style="width:150px">计划</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>订阅消息配额</strong></td>
+            <td>一次订阅只能发一条消息。用户点过「允许」之后，第二条起会被静默拒绝，前端目前 <span class="mono">catch</span> 住不提示，所以「通知没来」时用户以为是自己没被回复。</td>
+            <td>补配额提示与降级文案，引导再次订阅</td>
+          </tr>
+          <tr>
+            <td><strong>剧本页衔接弱</strong></td>
+            <td>线路详情页可以走通，但完成一幕之后没有主动引导「下一幕去哪」，需要用户自己回列表。对完播率有影响。</td>
+            <td>完成后直接推下一幕点位</td>
+          </tr>
+          <tr>
+            <td><strong>历史遗留字段</strong></td>
+            <td><span class="mono">users.totalCheckins</span> 从早期版本就恒为 0，积分改为实时聚合后它彻底没有用途，但仍留在部分查询里。</td>
+            <td>清理字段与相关读逻辑</td>
+          </tr>
+          <tr>
+            <td><strong>网页版大屏依赖跨域</strong></td>
+            <td>GitHub Pages 上那份大屏需要腾讯云 HTTP 网关放通跨域才能读实时数据，否则只能展示演示数据。所以答辩建议用小程序内置大屏页。</td>
+            <td>加一层 Serverless 代理</td>
+          </tr>
+          <tr>
+            <td><strong>发音评分粒度粗</strong></td>
+            <td>现在的星级来自文本相似度，能反映「识别得多准」，但不等于「发音多标准」。环境噪音会拉低星级。</td>
+            <td>引入音素级评测，作为可选加分项</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="gold">下一步想做的四件事</h3>
+    <div class="grid-2">
+      <div class="card">
+        <strong style="font-size:14px">① 点位剧情音频</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          点亮之后播一段 30 秒的校史讲述。现在的点位故事是文字，读完就划走了；
+          声音能把「念咒语」和「听故事」串成同一个体验。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">② 院系 / 班级榜</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          个人榜已经有了，但校园场景里「我们班排第几」的驱动力远大于「我排第几」。
+          数据模型只需在 users 上加一个归属字段。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">③ 离线打卡上报</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          校园里总有信号死角。录音先落本地，联网后补传，服务端用幂等键避免重复入库 ——
+          幂等机制已经就位，缺的是本地队列。
+        </p>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px">④ 点位运营后台</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">
+          现在的管理台只做审核与复核。真正运营还需要「哪些点位没人去」「哪条线路卡住了」，
+          这些数据已经在库里，缺一个可视化视图。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <strong style="color:var(--ink-2)">依声游理 · 北理溯源</strong> —— 课程结课答辩 · 功能梳理<br>
+      <span class="mono">github.com/Hjhcom/mini-program-demo</span>
+    </div>
+    <div style="text-align:right">
+      页面 / 云函数 / 集合 / 断言 均为仓库实测<br>
+      数据截至 2026-12-05 · 迭代 F-01 ~ F-55
+    </div>
+  </footer>
+
+</main>
+
+<a href="#top" class="backtop" id="backtop" aria-label="回到顶部">↑</a>
+
+<script>
+(function(){
+  var pbar = document.getElementById('pbar');
+  var backtop = document.getElementById('backtop');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var y = window.scrollY || document.documentElement.scrollTop;
+    pbar.style.width = (h > 0 ? Math.min(100, y / h * 100) : 0) + '%';
+    backtop.classList.toggle('show', y > 600);
+
+    // 当前章节：最后一个「顶部已越过 120px」的 section
+    var cur = 0;
+    for (var i = 0; i < secs.length; i++){
+      if (secs[i] && secs[i].getBoundingClientRect().top <= 130) cur = i;
+    }
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); });
+  }
+
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // 侧栏点击后短暂锁定高亮，避免滚动动画过程中反复跳变
+  links.forEach(function(a){
+    a.addEventListener('click', function(){
+      links.forEach(function(x){ x.classList.remove('on'); });
+      a.classList.add('on');
+    });
+  });
+})();
+</script>
+</body>
+</html>

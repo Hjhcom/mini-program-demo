@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>演示视频分镜脚本 · 依声游理</title>
+<style>
+  :root{
+    --ink:#0d1b2a; --ink-2:#3b4d64; --muted:#7c8ba2;
+    --line:#e2e9f3; --bg:#f6f8fc; --card:#fff;
+    --brand:#2f6fb5; --brand-2:#4a90d9; --brand-pale:#eaf2fb;
+    --gold:#b8860b; --gold-pale:#fdf6e3;
+    --jade:#1f7a63; --jade-pale:#e8f5f1;
+    --red:#c0392b; --red-pale:#fdeeec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
+  .mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:12.5px}
+
+  header{background:linear-gradient(135deg,#0b1a2e,#173356 60%,#1d4a7c);color:#fff;padding:32px 0 26px}
+  h1{font-size:23px;font-weight:700;letter-spacing:.4px}
+  .sub{color:#a9c2de;font-size:13px;margin-top:6px}
+  .kpi{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .kpi div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    border-radius:8px;padding:7px 14px;font-size:12px;color:#cfe0f2}
+  .kpi b{color:#fff;font-size:16px;font-variant-numeric:tabular-nums;margin-right:4px}
+
+  h2{font-size:17px;margin:34px 0 12px;padding-left:11px;border-left:3px solid var(--brand-2);line-height:1.3}
+  h2 span{font-weight:400;font-size:12.5px;color:var(--muted);margin-left:8px}
+
+  .lead{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--brand-2);
+    border-radius:0 8px 8px 0;padding:14px 16px;font-size:13.5px;color:var(--ink-2);margin-top:16px}
+  .lead b{color:var(--ink)}
+  .lead code{background:var(--brand-pale);color:var(--brand);border-radius:4px;padding:1px 5px;font-size:12px}
+
+  /* 准备清单 */
+  .prep{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .prep .row{display:flex;gap:11px;padding:11px 15px;border-bottom:1px solid #eef3f9;font-size:13.5px}
+  .prep .row:last-child{border-bottom:none}
+  .prep .box{flex:none;width:15px;height:15px;border:1.5px solid #c3d3e6;border-radius:3px;margin-top:5px}
+  .prep .t{flex:1;color:var(--ink-2)}
+  .prep .t b{color:var(--ink);font-weight:600}
+  .prep .why{color:var(--muted);font-size:12.5px}
+
+  /* 分镜卡 */
+  .shot{background:var(--card);border:1px solid var(--line);border-radius:11px;
+    margin-bottom:13px;overflow:hidden;box-shadow:0 1px 2px rgba(13,27,42,.04)}
+  .shot.core{border-color:#cfe1f4;box-shadow:0 2px 10px rgba(47,111,181,.08)}
+  .sh-head{display:flex;align-items:center;gap:12px;padding:12px 16px;
+    background:#f7fafd;border-bottom:1px solid #eef3f9}
+  .sh-no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;
+    font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .shot.core .sh-no{background:var(--gold)}
+  .sh-name{flex:1;font-weight:600;font-size:14.5px}
+  .sh-time{flex:none;font-size:12.5px;color:var(--brand);background:var(--brand-pale);
+    border-radius:20px;padding:2px 10px;font-variant-numeric:tabular-nums}
+  .sh-dur{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+
+  .sh-body{padding:13px 16px 15px}
+  .lbl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:5px}
+  .scene{font-size:13.5px;color:var(--ink-2);margin-bottom:12px}
+  .steps{list-style:none;font-size:13.5px;color:var(--ink-2);margin-bottom:13px}
+  .steps li{position:relative;padding-left:20px;margin-bottom:5px}
+  .steps li::before{content:counter(s);counter-increment:s;position:absolute;left:0;top:1px;
+    width:15px;height:15px;border-radius:50%;background:#eef4fb;color:var(--brand);
+    font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .steps{counter-reset:s}
+  .steps .tap{color:var(--brand);font-weight:600}
+
+  .voice{background:var(--gold-pale);border-left:3px solid var(--gold);border-radius:0 7px 7px 0;
+    padding:10px 14px;margin-bottom:11px}
+  .voice .lbl{color:var(--gold);margin-bottom:3px}
+  .voice p{font-size:14.5px;color:#5c4708;line-height:1.75}
+  .voice p em{font-style:normal;background:rgba(184,134,11,.14);border-radius:3px;padding:0 3px}
+
+  .cap{font-size:12.5px;color:var(--ink-2);margin-bottom:10px}
+  .cap span{background:#f0f4fa;border:1px solid #e0e9f5;border-radius:5px;padding:2px 8px;display:inline-block}
+
+  .cover{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{font-size:11.5px;color:var(--brand);background:var(--brand-pale);border-radius:5px;padding:1px 7px}
+  .chip.gray{color:#8a9bb0;background:#f2f5f9}
+
+  /* 覆盖表 */
+  .cov{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .cov .hd,.cov .ln{display:grid;grid-template-columns:1.05fr 2.1fr 58px;gap:10px;padding:9px 15px;font-size:13px}
+  .cov .hd{background:#f0f5fb;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.6px}
+  .cov .ln{border-top:1px solid #f0f4f9;color:var(--ink-2)}
+  .cov .ln .n{color:var(--ink);font-weight:600}
+  .cov .ln .s{color:var(--brand);font-variant-numeric:tabular-nums;font-size:12px}
+  .cov .ln .s.none{color:#b0bccb}
+  .cov .ln.miss{background:#fffbf5}
+
+  /* 剪辑 & 风险 */
+  .card2{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 17px;font-size:13.5px;color:var(--ink-2)}
+  .card2 ol{padding-left:19px}
+  .card2 li{margin-bottom:6px}
+  .card2 b{color:var(--ink)}
+  .warn{background:var(--red-pale);border-left:3px solid var(--red);border-radius:0 8px 8px 0;
+    padding:13px 16px;font-size:13.5px;color:#7a2820;margin-top:14px}
+  .warn b{color:var(--red)}
+
+  footer{margin:30px 0 42px;color:var(--muted);font-size:12px;text-align:center}
+
+  @media print{
+    @page{size:A4;margin:11mm}
+    body{background:#fff;font-size:10.5px}
+    header{background:#fff;color:var(--ink);padding:0 0 8px;border-bottom:2px solid var(--brand)}
+    header .sub{color:var(--ink-2)} .kpi{display:none}
+    .shot,.prep,.cov,.card2{break-inside:avoid;box-shadow:none}
+    .wrap{max-width:none;padding:0}
+    h2{margin:14px 0 7px;font-size:13px}
+    .voice p{font-size:11px} .sh-body{padding:8px 11px 10px}
+    .steps li,.scene,.cap{font-size:10.5px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 13px}
+    h1{font-size:20px}
+    .sh-head{flex-wrap:wrap;gap:8px;padding:10px 13px}
+    .sh-name{flex:1 1 100%;order:3;font-size:14px}
+    .sh-body{padding:11px 13px 13px}
+    .cov .hd,.cov .ln{grid-template-columns:1fr 1.6fr 44px;padding:8px 11px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>演示视频分镜脚本</h1>
+    <p class="sub">依声游理·北理溯源 · 3 分钟 · 真人真机录屏 · 逐字口播</p>
+    <div class="kpi">
+      <div><b>3:00</b>总时长</div>
+      <div><b>15</b>个镜头</div>
+      <div><b>31</b>项功能出镜</div>
+      <div><b>≈520</b>字口播</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="lead">
+    <b>先说一个取舍</b>：62 项功能塞进 180 秒，平均每项不到 3 秒，逐项讲是不可能看清的。所以这条片子按「<b>一组做深、其余快切</b>」来排——前 78 秒把一次打卡从头到尾走完（这是作品的命），后面用滑动和跳转做功能巡览，每镜带过 3~5 个入口。快切镜头不要念功能名，让字幕承担，口播只给一句总括，否则听感会像报菜名。
+  </div>
+
+  <h2>开拍前必须做的 8 件事<span>少一件就得多录一遍</span></h2>
+  <div class="prep">
+    <div class="row"><div class="box"></div><div class="t"><b>站到点位 100 米内，先开一次小程序等定位收敛</b><div class="why">GPS 冷启动要 10~30 秒漂移，第一次打开往往显示几百米外。先开门店、等蓝点稳定再开录。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>确认那个点位的咒语是什么，先默念两遍</b><div class="why">演示点位必须是你数据库里真实存在、且你念得准的。念错一次就得重录整段。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>用有打卡记录、有积分的账号登录</b><div class="why">新号在积分榜和徽章页是空的，镜头拍出来很难看。至少要有 3 天记录、1 枚徽章。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>把手机时间/日期对准，检查是白天还是夜间</b><div class="why">夜猫子徽章的条件是 23 点后打卡。若在白天录，这枚章只会显示未解锁，别在口播里说「全都解锁了」。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>清缓存重进一次，确认首屏不卡</b><div class="why">录屏最怕首屏白屏 3 秒。提前跑一遍让云函数实例热起来。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>开勿扰模式、关通知横幅、亮度拉满、电量 50% 以上</b><div class="why">微信消息弹窗会毁掉整条片子；低电量模式会降帧，录出来发涩。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>用系统自带录屏，1080p / 60fps，横竖屏锁竖屏</b><div class="why">iPhone 在控制中心加「屏幕录制」；安卓用系统录屏。第三方便携录屏常掉帧。麦克风先关，口播后期配。</div></div></div>
+    <div class="row"><div class="box"></div><div class="t"><b>旁边放一台设备开秒表，或让助手报时间</b><div class="why">分镜标的是成片时间，不是录制时间。录的时候不用卡秒，剪的时候按镜头切。</div></div></div>
+  </div>
+
+  <h2>分镜表<span>按顺序录，一条过最好；错了只重录当前镜</span></h2>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">1</div><div class="sh-name">开场：地图全景</div>
+      <div class="sh-time">0:00</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">首页地图，能看到多个图钉和上方「N 人」气泡。手指缓慢拖动地图一次（从右下往左上），让图钉滑动起来，然后停住。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>进入首页，等地图完全加载（不要录到 loading）</li>
+        <li><span class="tap">单指拖动</span>地图约 1 秒，松手后静置 2 秒</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>这是我们做的「依声游理」。北理的每一栋楼，都藏着一段历史。你要做的，是走到它面前，把它念出来。</p></div>
+      <div class="cap"><span>字幕：走到楼前，念出它的名字</span></div>
+      <div class="cover"><span class="chip">地图点亮</span><span class="chip">图钉人数气泡</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">2</div><div class="sh-name">选中点位，面板展开</div>
+      <div class="sh-time">0:10</div><div class="sh-dur">12s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">点中图钉后，底部面板向上展开：点位名、咒语、已有多少人来打过卡、最近打卡人的头像一排。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">点图钉</span>（点图标本体，别点气泡），面板弹出</li>
+        <li>手指沿面板里的头像排轻轻划过，停 2 秒让人看清头像</li>
+        <li><span class="tap">点「🗺️ 点位详情」</span>（宫格里）进详情页，停留 3 秒看故事与咒语</li>
+        <li>返回首页，保持点位仍被选中</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>点开一个图钉，你会看到它的名字、咒语，还有已经来打过卡的人。每个点位背后都有一段校史，写在详情里。</p></div>
+      <div class="cap"><span>字幕：点位 · 咒语 · 打卡人墙</span></div>
+      <div class="cover"><span class="chip">点位详情</span><span class="chip">打卡人墙</span><span class="chip">图钉气泡</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">3</div><div class="sh-name">定位打卡：先算距离</div>
+      <div class="sh-time">0:22</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">底部「定位打卡」按钮 → 出现绿色提示「✅ 已在「××」范围内（12 米）！」→ 旁边多出一个「🎤 说咒语」按钮。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">点「定位打卡」</span>，等提示条变绿</li>
+        <li>停 2 秒，让「🎤 说咒语」按钮的出现被看清</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>点「定位打卡」，系统先算距离。三百米以内，才算你真的到了这儿。</p></div>
+      <div class="cap"><span>字幕：300 米内才可打卡</span></div>
+      <div class="cover"><span class="chip">距离校验</span><span class="chip">范围内提示</span></div>
+    </div>
+  </div>
+
+  <div class="shot core">
+    <div class="sh-head"><div class="sh-no">4</div><div class="sh-name">念咒语 → 识别 → 打卡成功</div>
+      <div class="sh-time">0:32</div><div class="sh-dur">28s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">录音中的红色波形/呼吸动画 → 停止 → 「识别中…」→ 整屏撒花 + 结果卡：✓、「打卡成功」、三颗星、「+10」。这是全片的高潮，给足时间。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">点「🎤 说咒语」</span>，按钮变成「● 录音中，点我停止」</li>
+        <li>对着手机<b>正常语速、清楚</b>念一遍咒语，约 2 秒；念完停半秒</li>
+        <li><span class="tap">再点一次按钮</span>停止录音</li>
+        <li>「识别中…」时<b>手不要动</b>，等结果卡弹出</li>
+        <li>结果卡停留 4 秒（撒花动画会自动收），再点掉</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>然后念出咒语——<em>「我爱综教」</em>。识别结果会和标准咒语比对：字面相似度八成以上，或者两者读音一致，都算通过。所以口音、同音字，都不会冤枉你。</p></div>
+      <div class="cap"><span>字幕：字面 0.8 / 包含 / 同音 0.85，三层判定</span></div>
+      <div class="cover"><span class="chip">语音打卡</span><span class="chip">三层判定</span><span class="chip">同音容错</span><span class="chip">星级</span><span class="chip">+10 分</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">5</div><div class="sh-name">记录与热力图</div>
+      <div class="sh-time">1:00</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">记录页：当天那条记录在最上面（点位名、时间、相似度），往下是日历格子的热力图，今天的格子刚亮。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">点首页宫格「📝 记录」</span>，或从「我的」进</li>
+        <li>先停 2 秒看最新记录，再<span class="tap">向下滑</span>露出热力图</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>每一次打卡都留一条记录，日历上亮一格。连了多少天，一眼看得出来。</p></div>
+      <div class="cap"><span>字幕：打卡流水 + 热力图</span></div>
+      <div class="cover"><span class="chip">打卡记录</span><span class="chip">热力图</span><span class="chip">照片补传</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">6</div><div class="sh-name">同一天再打一次</div>
+      <div class="sh-time">1:10</div><div class="sh-dur">8s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">结果卡这次写「✅ 又打上一次！」、「+2」而不是 +10。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>返回首页，点位还在选中状态</li>
+        <li>重复第 4 镜：说咒语 → 停止 → 等结果</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>同一天想再来一次也行，但每天最多三次，第二次只给两分。刷分没意义。</p></div>
+      <div class="cap"><span>字幕：每天最多 3 次，重复只给 2 分</span></div>
+      <div class="cover"><span class="chip">重复打卡限次</span><span class="chip">防刷分</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">7</div><div class="sh-name">打卡广场：点赞与评论</div>
+      <div class="sh-time">1:18</div><div class="sh-dur">14s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">切到 tab「打卡广场」，动态流里有别人的打卡（带点位名和咒语）。点一颗心让它变红，再展开评论写一句发出去。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">点底部「打卡广场」</span></li>
+        <li><span class="tap">点某条动态的心形</span>，看到数字 +1、图标变红</li>
+        <li><span class="tap">点评论图标</span> → 输入「这个我也打过」→ 发送</li>
+        <li>停 2 秒看评论出现在列表里</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>打卡广场里是所有人的动态，谁在哪栋楼念了什么，都在这儿。点赞、评论，都能直接互动。</p></div>
+      <div class="cap"><span>字幕：点赞 · 评论 · 回复</span></div>
+      <div class="cover"><span class="chip">打卡广场</span><span class="chip">点赞</span><span class="chip">评论回复</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">8</div><div class="sh-name">发一条自己的动态</div>
+      <div class="sh-time">1:32</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">发布页：输入一句话 → 点「+」从相册选一张校园照 → 缩略图出现 → 点「发布」→ 提示成功并回到广场看到自己那条。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>广场右上角<span class="tap">发布入口</span> → 进发布页</li>
+        <li>输入「综教楼的课，终于打卡了」</li>
+        <li><span class="tap">点「+」选图</span>，选一张提前存好的校园照（别现场拍，太慢）</li>
+        <li><span class="tap">点「发布」</span>，等提示</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>也可以发一条自己的，配一张图。内容会过一遍审核，不合规的发不出去。</p></div>
+      <div class="cap"><span>字幕：文字 + 单图，发布前审核</span></div>
+      <div class="cover"><span class="chip">发动态</span><span class="chip">配图</span><span class="chip">内容审核</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">9</div><div class="sh-name">积分榜 → 他人主页</div>
+      <div class="sh-time">1:42</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">排行榜 TOP 列表，自己的名次高亮；点某人的头像，进入他的主页（积分、徽章、公开打卡）。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>返回，<span class="tap">点宫格「🏆 排行榜」</span></li>
+        <li>停 2 秒看榜单，<span class="tap">点第二名的头像</span></li>
+        <li>进主页后停 3 秒，<span class="tap">点「加好友」</span>（可选，若已是好友则不点）</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>积分榜实时算，没有一分是写死在数据库里的。点头像能看别人的主页，直接加好友。</p></div>
+      <div class="cap"><span>字幕：实时积分 · 跨用户主页</span></div>
+      <div class="cover"><span class="chip">积分榜</span><span class="chip">他人主页</span><span class="chip">加好友</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">10</div><div class="sh-name">徽章墙</div>
+      <div class="sh-time">1:52</div><div class="sh-dur">8s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">八枚徽章成排，已解锁的是彩色、带获得时间，未解锁的是灰的、带进度条。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>返回 → <span class="tap">「我的」→「成就徽章」</span></li>
+        <li><span class="tap">慢慢向下滑</span>，让灰的和彩色的都过一遍</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>八枚徽章：连续打卡、跑遍点位、一键满星、夜里来打卡，各是各的条件。</p></div>
+      <div class="cap"><span>字幕：8 枚徽章，各有条件</span></div>
+      <div class="cover"><span class="chip">徽章墙</span><span class="chip">连续天数</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">11</div><div class="sh-name">「我的」页一屏巡览</div>
+      <div class="sh-time">2:00</div><div class="sh-dur">14s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">「我的」页从上往下匀速滑一遍，露出全部入口：打卡记录、收藏、积分商城、打卡海报、成就徽章、打卡任务、数据大屏、积分排行榜、好友 PK、组队打卡、创建打卡点、设置、关于。这一镜是全片信息密度最高的，别剪太快。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>停在「我的」页顶部，<b>匀速下滑到底</b>，用时约 5 秒（快了看不清）</li>
+        <li>滑到底后停 1 秒，再<span class="tap">点进「积分商城」</span>，停 3 秒看商品与余额</li>
+        <li>返回</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>其余功能都在「我的」里：收藏、商城、海报、PK、组队、创建点位。积分可以换补签卡和称号。</p></div>
+      <div class="cap"><span>字幕：收藏 / 商城 / 海报 / PK / 组队 / 建点</span></div>
+      <div class="cover"><span class="chip">收藏</span><span class="chip">积分商城</span><span class="chip">打卡海报</span><span class="chip">好友 PK</span><span class="chip">组队</span><span class="chip">创建点位</span><span class="chip">设置入口</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">12</div><div class="sh-name">任务：发布与接单</div>
+      <div class="sh-time">2:14</div><div class="sh-dur">12s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">任务页两个页签「我发布的 / 我接的」，卡片上有状态、期限、任务码；点卡片弹出「任务码已复制」。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">「我的」→「打卡任务」</span></li>
+        <li><span class="tap">切到「我发布的」</span>，停 2 秒</li>
+        <li><span class="tap">点一条待接受的卡片</span> → 提示任务码已复制</li>
+        <li>切到「我接的」，停 2 秒</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>任务可以自己发：选一个点位、定一句只有你们懂的暗号，生成任务码。别人输入码接单，念对了才算完成。</p></div>
+      <div class="cap"><span>字幕：自定义咒语 · 任务码 · 双向通知</span></div>
+      <div class="cover"><span class="chip">发布任务</span><span class="chip">任务列表</span><span class="chip">任务码</span><span class="chip">任务通知</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">13</div><div class="sh-name">剧本任务线</div>
+      <div class="sh-time">2:26</div><div class="sh-dur">10s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">首页点「📖 剧本任务线」，弹出一整屏浮层：封面、进度条、按幕排列的点位步骤，已完成的打勾。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li>返回首页，<span class="tap">点宫格第一格「📖 剧本任务线」</span></li>
+        <li>浮层弹出后停 2 秒，<span class="tap">在浮层内向下滑</span>，露出一幕幕的点位</li>
+        <li>点右上角 ✕ 关闭</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>剧本任务线把点位串成一条路线，按四幕推进，走完能拿到完成奖励。</p></div>
+      <div class="cap"><span>字幕：四幕路线 · 我的进度</span></div>
+      <div class="cover"><span class="chip">剧本任务线</span><span class="chip">路线进度</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">14</div><div class="sh-name">中英切换 / 深色 / 字号</div>
+      <div class="sh-time">2:36</div><div class="sh-dur">12s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">设置页：切「English」→ 返回看到界面变英文 → 再切回中文 → 打开深色模式 → 字号调到最大，界面文字明显变大。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">「我的」→「设置」</span></li>
+        <li><span class="tap">点 English</span> → 返回一屏（别走太远）让人看到英文界面</li>
+        <li>进设置<span class="tap">切回中文</span>，再<span class="tap">开深色模式</span>，返回一屏</li>
+        <li>再进设置<span class="tap">把字号调到最大</span>，返回一屏</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>整个小程序支持中英文切换，九百多条文案全是双份的。还有深色模式和字号调节，老花眼也能看清。</p></div>
+      <div class="cap"><span>字幕：中英双语 · 深色模式 · 字号三档</span></div>
+      <div class="cover"><span class="chip">中英双语</span><span class="chip">深色模式</span><span class="chip">字号调节</span><span class="chip">偏好设置</span></div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="sh-head"><div class="sh-no">15</div><div class="sh-name">数据大屏收尾</div>
+      <div class="sh-time">2:48</div><div class="sh-dur">12s</div></div>
+    <div class="sh-body">
+      <div class="lbl">画面</div>
+      <div class="scene">数据大屏：用户数、打卡数、点位数、路线数一屏聚合，数字在动。最后 3 秒切回首页地图全景，定格。</div>
+      <div class="lbl">操作</div>
+      <ul class="steps">
+        <li><span class="tap">「我的」→「数据大屏」</span>，停 6 秒</li>
+        <li>返回首页，地图上停住不操作，留 3 秒给片尾</li>
+      </ul>
+      <div class="voice"><div class="lbl">口播</div><p>后台能看到所有运营数据。到点位，念出来，就算到了——这是我们想让校史被记住的方式。</p></div>
+      <div class="cap"><span>字幕：到点位，念出来</span></div>
+      <div class="cover"><span class="chip">数据大屏</span><span class="chip">运营指标</span></div>
+    </div>
+  </div>
+
+  <h2>功能覆盖对照<span>31 项出镜，剩下 30 项为什么没拍</span></h2>
+  <div class="cov">
+    <div class="hd"><div>模块</div><div>出镜功能</div><div>镜号</div></div>
+    <div class="ln"><div class="n">声控打卡</div><div>念咒、三层判定、同音、空结果、重复限次、距离、任务咒语</div><div class="s">3·4·6</div></div>
+    <div class="ln"><div class="n">地图与点位</div><div>点亮、气泡、详情、人墙、收藏、自建、海报</div><div class="s">1·2·11</div></div>
+    <div class="ln"><div class="n">记录与成长</div><div>记录、热力图、积分榜、徽章、商城、PK、主页</div><div class="s">5·9·10·11</div></div>
+    <div class="ln"><div class="n">任务系统</div><div>发布、列表、任务码、通知</div><div class="s">12</div></div>
+    <div class="ln"><div class="n">组队</div><div>建队与加入、队伍管理（入口）</div><div class="s">11</div></div>
+    <div class="ln"><div class="n">动态广场</div><div>广场、点赞、评论、发动态、审核</div><div class="s">7·8</div></div>
+    <div class="ln"><div class="n">通知</div><div>六类通知、角标（tabBar 红点）</div><div class="s">7</div></div>
+    <div class="ln"><div class="n">好友与主页</div><div>加好友、他人主页、我的主页</div><div class="s">9·11</div></div>
+    <div class="ln"><div class="n">剧本路线</div><div>剧本任务线、路线进度</div><div class="s">13</div></div>
+    <div class="ln"><div class="n">治理</div><div>点位审核、举报（入口）</div><div class="s">2·11</div></div>
+    <div class="ln"><div class="n">数据大屏</div><div>运营指标</div><div class="s">15</div></div>
+    <div class="ln"><div class="n">系统与体验</div><div>启动页、登录、资料、设置、双语、深色、字号</div><div class="s">1·14</div></div>
+    <div class="ln miss"><div class="n">后台保障</div><div>幂等、日切、换链接——<b>没有画面，讲不出</b>，只在答辩口述</div><div class="s none">—</div></div>
+  </div>
+  <div class="warn">
+    <b>没拍到的 30 项分三类，答辩时别硬说「都演示了」：</b><br>
+    ① <b>需要第二个人配合</b>：好友申请、任务被接、组队入队、通知里的点赞提醒——除非你有两个微信号同时操作，否则拍不出来。<br>
+    ② <b>没有视觉</b>：幂等键、UTC+8 日切、服务端换临时链接、自动化测试——这些只能拿嘴讲，或者切到代码里给一眼。<br>
+    ③ <b>不值得占时间</b>：举报填单、点位审核驳回、补签卡使用——流程长、画面闷，剪进去会拉低节奏。
+  </div>
+
+  <h2>剪辑：剪映 6 步<span>素材录完照着做，约 40 分钟</span></h2>
+  <div class="card2">
+    <ol>
+      <li><b>导入并按镜切开</b>：15 段素材按顺序拖入，用「分割」掐掉每段开头的等待和结尾的犹豫。切点对齐手指抬起的那一帧，观感最顺。</li>
+      <li><b>变速</b>：第 11 镜（我的页滑动）如果录得慢，1.2 倍速；其余保持原速，打卡那镜千万别加速，会显得假。</li>
+      <li><b>配音</b>：把上面的口播词贴进「文本朗读」，选「纪录片男声/女声」，语速调到 1.0。生成后逐句对齐画面——第 4 镜的解说必须落在撒花出现之前。</li>
+      <li><b>字幕</b>：用「识别字幕」从配音生成，再按每镜的「字幕」行改短。字幕在安全区内，别贴到屏幕最底部（会被播放器控件盖住）。</li>
+      <li><b>音乐</b>：垫一首轻的钢琴或 lo-fi，音量压到 -22dB 左右，人声出来时不能盖住字。第 4 镜撒花处可以加一个短促的「叮」音效。</li>
+      <li><b>导出</b>：1080p / 30fps / 高码率，H.264。别导出 4K，答辩电脑播会卡。</li>
+    </ol>
+  </div>
+
+  <h2>三个会毁掉这条片子的坑</h2>
+  <div class="card2" style="margin-bottom:12px">
+    <b>1. 定位漂到 300 米外。</b>室内录最容易出。表现是点「定位打卡」提示「还差 ×× 米」，按钮出不来。对策：提前到窗边或楼下站 30 秒，等蓝点收敛；实在不行用开发者工具把经纬度改到点位坐标上录，画面上看不出来。
+  </div>
+  <div class="card2" style="margin-bottom:12px">
+    <b>2. 念错咒语，判失败。</b>结果卡变成「❌ 咒语没对上」，整段废。对策：录之前在那个点位先真打一次卡，确认念得准；录音时手机离嘴 15 厘米，别贴太近（喷麦会糊）。
+  </div>
+  <div class="card2">
+    <b>3. 语音服务额度用尽。</b>讯飞免费额度按日算，反复重录可能当天就用完，表现是「识别中…」后直接失败。对策：先在别的点位试一次确认服务正常，正式录制时一次过；备一个「文字口令」的镜头也行（但要说明这是兜底）。
+  </div>
+
+  <footer>依声游理·北理溯源 · 3 分钟演示片脚本 · 2026-12-05</footer>
+</main>
+
+</body>
+</html>

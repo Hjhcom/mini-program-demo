@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>依声游理 · 北理溯源 —— 答辩（10 分钟版）</title>
+<style>
+  :root{
+    --ink:#0d1b2a; --ink-2:#3b4d64; --muted:#7c8ba2;
+    --line:#e2e9f3; --bg:#f6f8fc; --card:#fff;
+    --brand:#2f6fb5; --brand-2:#4a90d9; --brand-pale:#eaf2fb;
+    --gold:#b8860b; --gold-pale:#fdf6e3;
+    --jade:#1f7a63; --jade-pale:#e8f5f1;
+    --navy:#0b1a2e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--bg);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+
+  /* ---------- 翻页容器 ---------- */
+  .deck{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+  .slide{
+    min-height:100vh;scroll-snap-align:start;scroll-snap-stop:always;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:5vh 6vw 7vh;position:relative;
+  }
+  .slide.inner{background:var(--bg);border-top:1px solid var(--line)}
+
+  /* ---------- 顶部进度 ---------- */
+  .pbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:rgba(0,0,0,.05)}
+  .pbar i{display:block;height:100%;width:12.5%;background:linear-gradient(90deg,var(--brand-2),var(--gold));transition:width .3s ease}
+
+  /* ---------- 页码 / 时间 ---------- */
+  .tagline{
+    position:absolute;top:3.4vh;left:6vw;right:6vw;
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;
+  }
+  .tagline b{font-weight:700;color:var(--brand);letter-spacing:2px}
+  .tagline .t{font-family:ui-monospace,Consolas,monospace;letter-spacing:0;font-size:12px}
+  .slide.dark .tagline{color:#8fa9c6}
+  .slide.dark .tagline b{color:#9fc4e8}
+
+  /* ---------- 标题 ---------- */
+  h2{
+    font-size:clamp(26px,3.1vw,42px);line-height:1.28;font-weight:780;
+    letter-spacing:-.6px;margin-bottom:1.8vh;max-width:24em;
+  }
+  h2 em{font-style:normal;color:var(--brand)}
+  .sub{font-size:clamp(14px,1.35vw,18px);color:var(--ink-2);line-height:1.7;max-width:52em;margin-bottom:3.2vh}
+
+  /* ---------- 封面 ---------- */
+  .cover{
+    background:
+      radial-gradient(900px 420px at 10% -8%,rgba(74,144,217,.36),transparent 70%),
+      radial-gradient(700px 340px at 92% 6%,rgba(184,134,11,.2),transparent 72%),
+      linear-gradient(160deg,#0b1a2e,#12283f 60%,#0e2036);
+    color:#eaf1fa;
+  }
+  .cover::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:radial-gradient(circle at 26% 26%,#000 18%,transparent 76%);
+    -webkit-mask-image:radial-gradient(circle at 26% 26%,#000 18%,transparent 76%);
+  }
+  .cover .kicker{
+    display:inline-flex;align-items:center;gap:8px;align-self:flex-start;
+    font-size:12px;letter-spacing:1.6px;color:#9fc0e4;
+    border:1px solid rgba(159,192,228,.34);padding:5px 12px;border-radius:999px;margin-bottom:3vh;
+  }
+  .cover h1{font-size:clamp(34px,4.6vw,60px);line-height:1.18;font-weight:800;letter-spacing:-1px;margin-bottom:1.6vh}
+  .cover h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,#8fc4ff,#e8c86a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .cover .one{font-size:clamp(16px,1.7vw,22px);color:#c7d9ee;margin-bottom:1vh;font-weight:500}
+  .cover .who{font-size:clamp(13px,1.2vw,15px);color:#8fa9c6;line-height:1.8}
+  .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:5vh;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;max-width:760px}
+  .nums div{background:rgba(11,26,46,.7);padding:14px 10px;text-align:center}
+  .nums b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:750;color:#fff;line-height:1.2}
+  .nums span{font-size:11.5px;color:#8fa9c6}
+  .budget{margin-top:3.4vh;font-size:12.5px;color:#8fa9c6;letter-spacing:.2px}
+  .budget b{color:#e8c86a;font-weight:700}
+
+  /* ---------- 五步 ---------- */
+  .flow{display:flex;gap:14px;align-items:stretch;margin:1vh 0 2.4vh}
+  .fstep{flex:1 1 0;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:16px 15px;box-shadow:0 1px 2px rgba(13,27,42,.05),0 10px 24px -16px rgba(13,27,42,.28);position:relative}
+  .fstep:not(:last-child)::after{
+    content:"";position:absolute;right:-11px;top:50%;width:8px;height:8px;
+    border-top:2px solid #c9d7e8;border-right:2px solid #c9d7e8;transform:translateY(-50%) rotate(45deg);
+  }
+  .fstep b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--brand);letter-spacing:1px;margin-bottom:6px}
+  .fstep strong{display:block;font-size:clamp(14px,1.3vw,17px);margin-bottom:5px}
+  .fstep span{font-size:clamp(12px,1.05vw,13.5px);color:var(--muted);line-height:1.6;display:block}
+
+  /* ---------- 三栏内容块 ---------- */
+  .cols{display:grid;gap:16px;margin:1vh 0 0}
+  .cols.c3{grid-template-columns:repeat(3,1fr)}
+  .cols.c4{grid-template-columns:repeat(4,1fr)}
+  .cols.c2{grid-template-columns:repeat(2,1fr)}
+  .blk{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+    box-shadow:0 1px 2px rgba(13,27,42,.05),0 10px 24px -18px rgba(13,27,42,.28);border-top:3px solid var(--brand-2)}
+  .blk.jade{border-top-color:var(--jade)}
+  .blk.gold{border-top-color:var(--gold)}
+  .blk.grey{border-top-color:#97a6bb}
+  .blk .lab{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .blk h3{font-size:clamp(14px,1.3vw,17px);font-weight:700;margin-bottom:6px;letter-spacing:-.1px}
+  .blk p{font-size:clamp(12px,1.08vw,13.5px);color:var(--ink-2);line-height:1.68}
+  .blk .fx{display:inline-block;max-width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--brand);
+    background:var(--brand-pale);padding:1px 6px;border-radius:4px;margin-top:7px;line-height:1.5}
+
+  /* ---------- 强调条 ---------- */
+  .strip{
+    margin-top:2.6vh;padding:13px 18px;border-radius:11px;
+    background:var(--brand-pale);border:1px solid #d3e4f7;color:#1e4a72;
+    font-size:clamp(13px,1.15vw,15px);line-height:1.7;
+  }
+  .strip b{color:#123a5c}
+  .strip.gold{background:var(--gold-pale);border-color:#eee0ba;color:#6f530b}
+  .strip.gold b{color:#523d05}
+  .strip.jade{background:var(--jade-pale);border-color:#cbe7dd;color:#155846}
+
+  /* ---------- 演示清单 ---------- */
+  .demo{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 20px;margin:1vh 0 2.4vh}
+  .d{display:flex;gap:12px;align-items:flex-start}
+  .d i{
+    flex:0 0 auto;width:24px;height:24px;border-radius:7px;background:var(--brand-pale);color:var(--brand);
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;
+    display:grid;place-items:center;font-style:normal;margin-top:1px;
+  }
+  .d b{display:block;font-size:clamp(13.5px,1.25vw,16px);font-weight:650;margin-bottom:2px}
+  .d span{font-size:clamp(12px,1.05vw,13.5px);color:var(--muted);line-height:1.6}
+
+  /* ---------- 数字条 ---------- */
+  .strip-nums{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-top:2.4vh}
+  .strip-nums div{background:#fff;padding:12px 8px;text-align:center}
+  .strip-nums b{display:block;font-size:clamp(18px,2vw,26px);font-weight:750;color:var(--brand);line-height:1.2}
+  .strip-nums span{font-size:11.5px;color:var(--muted)}
+
+  /* ---------- 备用 Q&A ---------- */
+  .qa{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 22px;margin-top:1vh}
+  .q{font-size:clamp(12px,1.08vw,13.5px);color:var(--ink-2);line-height:1.65;padding-left:14px;position:relative}
+  .q::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--brand-2)}
+  .q b{color:var(--ink);font-weight:650;display:block}
+
+  /* ---------- 不足清单 ---------- */
+  .gaps{display:grid;gap:9px;margin-top:.5vh}
+  .gap{display:flex;gap:12px;align-items:baseline;font-size:clamp(12.5px,1.12vw,14.5px);color:var(--ink-2);line-height:1.65}
+  .gap s{text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;flex:0 0 auto}
+
+  /* ---------- 导航 ---------- */
+  .nav{position:fixed;right:22px;bottom:20px;display:flex;align-items:center;gap:8px;z-index:40}
+  .nav button{
+    width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.92);
+    color:var(--ink-2);font-size:15px;cursor:pointer;display:grid;place-items:center;
+    backdrop-filter:blur(6px);transition:color .15s,border-color .15s;
+  }
+  .nav button:hover{color:var(--brand);border-color:#c3d8ee}
+  .nav .idx{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);
+    background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:9px;padding:6px 10px;backdrop-filter:blur(6px)}
+  .nav .idx b{color:var(--brand)}
+
+  /* ---------- 适配 ---------- */
+  @media (max-width:1024px){
+    .slide{padding:7vh 6vw 9vh}
+    .cols.c4{grid-template-columns:repeat(2,1fr)}
+    .flow{flex-wrap:wrap}
+    .fstep{flex:1 1 18%;min-width:0}
+    .fstep::after{display:none}
+    .demo{grid-template-columns:1fr;gap:10px}
+    .nums{grid-template-columns:repeat(2,1fr)}
+    .strip-nums{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (max-width:760px){
+    .slide{padding:8vh 7vw 10vh}
+    .cols.c3,.cols.c2,.cols.c4{grid-template-columns:1fr}
+    .fstep{flex:1 1 46%;min-width:140px}
+    .qa{grid-template-columns:1fr}
+    .tagline{top:2.6vh}
+  }
+  @media (max-width:520px){
+    .fstep{flex:1 1 100%}
+  }
+  @media (max-height:640px){
+    h2{margin-bottom:1.2vh}
+    .sub{margin-bottom:2vh}
+    .cover h1{margin-bottom:1vh}
+  }
+
+  /* ---------- 打印：每屏一页 ---------- */
+  @media print{
+    @page{size:landscape;margin:0}
+    html,body{height:auto;overflow:visible}
+    .deck{height:auto;overflow:visible}
+    .slide{min-height:100vh;height:auto;page-break-after:always;break-after:page;padding:10mm 12mm}
+    .nav,.pbar{display:none}
+    .cover::after{display:none}
+    .fstep,.blk,.d,.gap{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<div class="pbar"><i id="pb"></i></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1 封面 -->
+  <section class="slide cover dark">
+    <div class="kicker">课程结课答辩 · 10 分钟 · 含真机演示</div>
+    <h1>依声游理 · 北理溯源<br><em>走到点位，念出校史咒语</em></h1>
+    <div class="one">念对了，图钉点亮一格；集齐所有点位，整张地图被点亮。</div>
+    <div class="who">
+      微信小程序 + 微信云开发　·　面向北京理工大学良乡校区<br>
+      以「延安根、军工魂」等校史话术作为点位咒语，用语音替代扫码
+    </div>
+    <div class="nums">
+      <div><b>28</b><span>页面</span></div>
+      <div><b>37</b><span>云函数</span></div>
+      <div><b>19</b><span>数据集合</span></div>
+      <div><b>1809</b><span>自动化断言</span></div>
+    </div>
+    <div class="budget">时间安排：讲解 <b>6 分钟</b>　·　真机演示 <b>3 分半</b>　·　备用问答在第 8 屏</div>
+  </section>
+
+  <!-- 2 玩法 -->
+  <section class="slide inner">
+    <div class="tagline"><b>01 玩法</b><span class="t">0:00 – 1:10</span></div>
+    <h2>声音是<em>唯一的打卡凭证</em></h2>
+    <p class="sub">扫码能证明「你到了」，但证明不了「你记住了」。把校史话术设成咒语，想点亮明德楼，你得先知道它的校训是「明德精工」。</p>
+
+    <div class="flow">
+      <div class="fstep"><b>STEP 1</b><strong>进入地图</strong><span>点位图钉、点亮进度、探索迷雾</span></div>
+      <div class="fstep"><b>STEP 2</b><strong>走近点位</strong><span>300 米内才允许发起判定</span></div>
+      <div class="fstep"><b>STEP 3</b><strong>念出咒语</strong><span>按住录音，松手上传云端</span></div>
+      <div class="fstep"><b>STEP 4</b><strong>服务端判定</strong><span>防作弊 → 识别 → 比对 → 计分</span></div>
+      <div class="fstep"><b>STEP 5</b><strong>点亮反馈</strong><span>波纹扩散、图钉变金、进度前进</span></div>
+    </div>
+
+    <div class="strip">
+      <b>一条原则贯穿全部：</b>前端只做三件事 —— 录音、上传、播动画。距离、限次、相似度、积分全在云函数里算，改参数不会多给一分。
+    </div>
+  </section>
+
+  <!-- 3 判定 -->
+  <section class="slide inner">
+    <div class="tagline"><b>02 核心算法</b><span class="t">1:10 – 2:40</span></div>
+    <h2>同一句话，三次识别结果都不一样<br>所以判定必须<em>分层放宽</em></h2>
+
+    <div class="cols c3">
+      <div class="blk">
+        <div class="lab">第一层 · 字面</div>
+        <h3>归一化 + 编辑距离 ≥ 0.8</h3>
+        <p>全角转半角、去空白与中英标点、统一小写后算相似度。正常念咒语在 0.9 以上，错一个字落在 0.75~0.8。</p>
+        <div class="fx">明得精工 → 明德精工　通过</div>
+      </div>
+      <div class="blk jade">
+        <div class="lab">第二层 · 结构</div>
+        <h3>互为包含，且 ≥ 2 字</h3>
+        <p>说整句「我在明德精工楼下」算过，只念半句「精工」也算过；但一个字不算，否则咒语形同虚设。</p>
+        <div class="fx">含咒语整句 / 只念片段　通过</div>
+      </div>
+      <div class="blk gold">
+        <div class="lab">第三层 · 读音</div>
+        <h3>拼音相似度 ≥ 0.85</h3>
+        <p>「综教」被识别成「宗教」是 ASR 的同音错，用户念对了却判失败。这一层按读音再判一次，并标记同音。</p>
+        <div class="fx">宗 / 综　同音放行</div>
+      </div>
+    </div>
+
+    <div class="cols c2" style="margin-top:14px">
+      <div class="strip" style="margin-top:0">
+        <b>必须显式拦一条：</b>识别结果为空就是没听清，直接判不过 —— JS 里任何字符串都「包含」空串，不拦的话「什么都没说」会被判打卡成功。
+      </div>
+      <div class="strip gold" style="margin-top:0">
+        <b>阈值 0.8 的含义：</b>错一个字放行，错两个字不放行。反向仍然守得住 —— 文萃 / 综教 0.33，精国 / 精工 0.78，都判失败。
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 防作弊 -->
+  <section class="slide inner">
+    <div class="tagline"><b>03 防作弊</b><span class="t">2:40 – 3:50</span></div>
+    <h2>四种作弊方向，<em>四道服务端防线</em></h2>
+
+    <div class="cols c4">
+      <div class="blk">
+        <div class="lab">不来</div>
+        <h3>距离 300 米</h3>
+        <p>haversine 判定，且<b>先于</b>语音调用执行 —— 无效请求不该产生讯飞费用。</p>
+        <div class="fx">299.9 通过 / 300.1 拒绝</div>
+      </div>
+      <div class="blk jade">
+        <div class="lab">反复刷</div>
+        <h3>同日同点限 3 次</h3>
+        <p>第 2、3 次只给 2 分，首次仍是 10 分。允许「刚才没录好再来一次」，不给刷分空间。</p>
+        <div class="fx">一天上限 14 分 / 点位</div>
+      </div>
+      <div class="blk gold">
+        <div class="lab">跨天刷</div>
+        <h3>dayKey 按 UTC+8</h3>
+        <p>不用 toISOString。北京时间 00:00~08:00 用 UTC 会被算成前一天，连续天数直接错乱。</p>
+        <div class="fx">UTC 16:30 → 北京次日</div>
+      </div>
+      <div class="blk grey">
+        <div class="lab">重试双写</div>
+        <h3>确定性 _id 幂等</h3>
+        <p>记录主键由 openid + 点位 + 日期拼成，弱网重试第二次必然撞主键，不会双写双计分。</p>
+        <div class="fx">ck_&lt;openid&gt;_&lt;point&gt;_&lt;day&gt;</div>
+      </div>
+    </div>
+
+    <div class="strip jade">
+      <b>另一个关键取舍：积分不落库，每次实时算。</b>如果打卡时去 users.points += 10，只要有一次写错或并发失败，这个数字就永久失真且无法恢复。现在按记录聚合：首次 10 + 重复 2 + 任务 20 + 被完成 5 + 连击奖励 + 线路 50。
+    </div>
+  </section>
+
+  <!-- 5 架构与工程 -->
+  <section class="slide inner">
+    <div class="tagline"><b>04 实现</b><span class="t">3:50 – 4:50</span></div>
+    <h2>原生小程序 + 云开发<br><em>38 个云函数</em>按域拆分，不引第三方框架</h2>
+
+    <div class="cols c3">
+      <div class="blk">
+        <div class="lab">前端</div>
+        <h3>原生 WXML / WXSS / JS</h3>
+        <p>零第三方 UI 库，自研组件只有一个。11 个 CSS 变量管主题，暗色与大字体只改系数，不逐页适配。</p>
+      </div>
+      <div class="blk jade">
+        <div class="lab">后端</div>
+        <h3>云函数 + 文档库 + 存储</h3>
+        <p>免运维、鉴权天然打通（云函数直接拿到可信 openid）。代价是函数不能互相 require，公共常量只能复制。</p>
+      </div>
+      <div class="blk gold">
+        <div class="lab">语音</div>
+        <h3>讯飞听写 16k 流式</h3>
+        <p>WebSocket 推送裸音频，服务端做 WAV 剥头与分片。失败按额度 / 格式 / 鉴权 / 超时四类归因，各给不同出路。</p>
+      </div>
+    </div>
+
+    <div class="strip-nums">
+      <div><b>28</b><span>页面</span></div>
+      <div><b>37</b><span>云函数</span></div>
+      <div><b>19</b><span>集合</span></div>
+      <div><b>962</b><span>中英双语键</span></div>
+      <div><b>1809</b><span>断言 · 0 依赖</span></div>
+    </div>
+
+    <div class="strip">
+      <b>判定逻辑全部抽成 lib/ 纯函数，不依赖云 SDK。</b>所以本地 <code>node</code> 能直接跑同一份代码 —— 1809 条断言测的是线上那份逻辑，不是它的副本。五道一致性闸门另外守着：双语键、前后端归一化、JSON、require 路径、明文密钥。
+    </div>
+  </section>
+
+  <!-- 6 演示 -->
+  <section class="slide inner">
+    <div class="tagline"><b>05 真机演示</b><span class="t">4:50 – 8:20</span></div>
+    <h2>一条主线，六个动作</h2>
+    <p class="sub">今天不按页面顺序点，只走一条线：念一次咒语，把它点亮，再看点亮之后能做什么。</p>
+
+    <div class="demo">
+      <div class="d"><i>1</i><div><b>首页地图</b><span>点亮进度与探索迷雾，一句话交代玩法</span></div></div>
+      <div class="d"><i>2</i><div><b>点开图钉</b><span>咒语、距我多少米、已有多少人打卡</span></div></div>
+      <div class="d"><i>3</i><div><b>念出咒语</b><span>星级 + 波纹 + 图钉变金，全场核心 15 秒</span></div></div>
+      <div class="d"><i>4</i><div><b>同点位再念一次</b><span>「重复打卡 +2」，顺势讲限次与打折的取舍</span></div></div>
+      <div class="d"><i>5</i><div><b>广场点赞 → 任务动态</b><span>交互产生的通知真的会到</span></div></div>
+      <div class="d"><i>6</i><div><b>排行榜 → 他人主页</b><span>前端只拿随机 uid，openid 不出服务端</span></div></div>
+    </div>
+
+    <div class="strip gold">
+      <b>现场三件容易翻车的事：</b>室内 GPS 漂出 300 米打不了卡（提前踩点）　·　讯飞免费额度按日计（提前查余额）　·　云开发必须联网（备用录屏）。三样都准备好再上台。
+    </div>
+  </section>
+
+  <!-- 7 收尾 -->
+  <section class="slide inner">
+    <div class="tagline"><b>06 收尾</b><span class="t">8:20 – 9:30</span></div>
+    <h2>还剩什么没做好</h2>
+
+    <div class="gaps">
+      <div class="gap"><s>01</s><div><b>订阅消息配额。</b>一次订阅只能发一条，配额用尽后被静默拒绝，用户会以为「没被回复」。应补配额提示与再次订阅引导。</div></div>
+      <div class="gap"><s>02</s><div><b>剧本页衔接弱。</b>完成一幕之后没有主动引导下一幕，需要回列表自己找，对完播率有影响。</div></div>
+      <div class="gap"><s>03</s><div><b>星级是识别准度，不是发音标准。</b>环境噪音会拉低星级，这一层要更准只能上音素级评测。</div></div>
+      <div class="gap"><s>04</s><div><b>定位可被伪造。</b>所有 LBS 产品的共同问题，纯软件只能提高成本，防到底要配蓝牙信标或现场二维码。</div></div>
+    </div>
+
+    <div class="strip" style="margin-top:3vh">
+      <b>最后一句。</b>12 月这 31 项改动里，超过一半不是加功能，而是修「失败被静默吞掉」—— 选图没提示、复制没提示、头像加载失败显示空白。功能做了但用户以为没做，这类问题的价值往往高于再做一个新页面。
+    </div>
+  </section>
+
+  <!-- 8 备用 -->
+  <section class="slide inner">
+    <div class="tagline"><b>备用 · 被问到再翻</b><span class="t">不计时间内</span></div>
+    <h2>六个最可能被追问的点</h2>
+
+    <div class="qa">
+      <div class="q"><b>为什么不用现成的语音评测接口？</b>它按发音打分，面向语言学习；这里要的是文本层容错，阈值必须自己可控 —— 什么时候放宽、什么时候收紧，都能按真机反馈调。</div>
+      <div class="q"><b>同音放行会不会被蒙过去？</b>条件是拼音串 ≥ 0.85，不是「听着像」。宗 / 综 拼音完全相同才过，精国 / 精工 只有 0.78 仍判错，且结果里标记 homophone。</div>
+      <div class="q"><b>300 米怎么定的？</b>校园 GPS 漂移 10~50 米，点位覆盖半径 50~100 米。300 米能容忍走偏，但不至于让人在宿舍点到。</div>
+      <div class="q"><b>允许重复打卡算不算漏洞？</b>一天同点位上限 14 分，还不如去一个新点位（10 分起）。且热度只算首次，连击按首次日算，重复不污染任何指标。</div>
+      <div class="q"><b>云开发的代价是什么？</b>函数不能互相 require（积分常量只能复制 + 单测钉住一致）；文档库聚合弱于 SQL，大屏那种多维统计要逐段查再拼。</div>
+      <div class="q"><b>质量怎么保证？</b>1809 条纯 Node 断言 + 五道一致性闸门，现场可以 <code>node tools/test-all.js</code> 十秒出结果。UI 与动效确实测不到，这部分靠真机走查，不假装有覆盖。</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prev" aria-label="上一屏">↑</button>
+  <div class="idx"><b id="cur">1</b> / <span id="total">8</span></div>
+  <button id="next" aria-label="下一屏">↓</button>
+</div>
+
+<script>
+(function(){
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var cur = document.getElementById('cur');
+  var pb = document.getElementById('pb');
+  var total = slides.length;
+  document.getElementById('total').textContent = total;
+
+  function current(){
+    var y = deck.scrollTop, best = 0, min = Infinity;
+    for (var i = 0; i < total; i++){
+      var d = Math.abs(slides[i].offsetTop - y);
+      if (d < min){ min = d; best = i; }
+    }
+    return best;
+  }
+  function go(i){
+    i = Math.max(0, Math.min(total - 1, i));
+    deck.scrollTo({ top: slides[i].offsetTop, behavior: 'smooth' });
+  }
+  function sync(){
+    var i = current();
+    cur.textContent = i + 1;
+    pb.style.width = ((i + 1) / total * 100) + '%';
+  }
+
+  document.getElementById('next').addEventListener('click', function(){ go(current() + 1); });
+  document.getElementById('prev').addEventListener('click', function(){ go(current() - 1); });
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if (['ArrowDown','ArrowRight','PageDown',' ','Spacebar'].indexOf(k) >= 0){ e.preventDefault(); go(current() + 1); }
+    else if (['ArrowUp','ArrowLeft','PageUp'].indexOf(k) >= 0){ e.preventDefault(); go(current() - 1); }
+    else if (k === 'Home'){ e.preventDefault(); go(0); }
+    else if (k === 'End'){ e.preventDefault(); go(total - 1); }
+  });
+
+  deck.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  sync();
+})();
+</script>
+</body>
+</html>

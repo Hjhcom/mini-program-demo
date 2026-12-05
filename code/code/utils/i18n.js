@@ -718,7 +718,22 @@ const zh = {
     favDone: '已收藏，可在「我的收藏」查看',
     favCancel: '已取消收藏',
     favFail: '操作失败，请重试',
-    noProfile: '对方还没有主页，稍后再试'
+    noProfile: '对方还没有主页，稍后再试',
+    // F-56：删除自己创建的点位（只有创建者、且无人打卡时才出现按钮）
+    mineTag: '我创建的',
+    pendingTip: '审核中，仅你自己可见',
+    deletePoint: '删除这个点位',
+    deleteHint: '仅创建者可见 · 删除后无法恢复',
+    deleteTitle: '删除点位',
+    deleteConfirm: '确定删除「{name}」吗？删除后地图上不再显示，也无法恢复。',
+    deleteOk: '删除',
+    deleteDeleting: '删除中…',
+    deleteDone: '已删除',
+    deleteFail: '删除失败，请重试',
+    deleteHasCheckins: '已有 {n} 次打卡，不能删除',
+    deleteNotOwner: '只能删除自己创建的点位',
+    deleteOfficial: '官方点位不能删除',
+    deleteNotFound: '这个点位已经不存在了'
   },
   // ===== 我的收藏（F-33）=====
   favorites: {
@@ -1769,7 +1784,22 @@ const en = {
     favDone: 'Saved to My Favorites',
     favCancel: 'Removed from favorites',
     favFail: 'Something went wrong, try again',
-    noProfile: 'This player has no profile page yet'
+    noProfile: 'This player has no profile page yet',
+    // F-56: delete a spot you created
+    mineTag: 'Created by you',
+    pendingTip: 'Under review — only you can see it',
+    deletePoint: 'Delete this spot',
+    deleteHint: 'Creator only · cannot be undone',
+    deleteTitle: 'Delete spot',
+    deleteConfirm: 'Delete "{name}"? It will disappear from the map and cannot be restored.',
+    deleteOk: 'Delete',
+    deleteDeleting: 'Deleting…',
+    deleteDone: 'Deleted',
+    deleteFail: 'Delete failed, try again',
+    deleteHasCheckins: 'Cannot delete — {n} check-ins already',
+    deleteNotOwner: 'You can only delete spots you created',
+    deleteOfficial: 'Official spots cannot be deleted',
+    deleteNotFound: 'This spot no longer exists'
   },
   // ===== favorites =====
   favorites: {
