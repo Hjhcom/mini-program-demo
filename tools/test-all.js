@@ -36,6 +36,8 @@ const TESTS = [
   'test-repeat-checkin.js', // F-53 同日重复打卡：限次/打折/幂等 seq/榜单分桶/徽章不灌水
   'test-marker-tap.js',     // F-53 图钉点击：热区/浮层穿透/同点短路/震动与越界兜底
   'test-voice-fallback.js', // F-54 识别失败归因 + 文字口令兜底（默认关、有标记）
+  'test-homophone.js',      // F-55 同音容错：宗/综 放行、读音不同仍拦、装不上库退回原判定
+  'test-mediafail.js',      // F-55 选图失败归因：取消静默 / 后台没声明 / 权限被拒 三类不串味
   'test-admin.js'           // F-54 点位审核 / 举报复核 / uid 句柄：链路必须首尾相接
 ]
 

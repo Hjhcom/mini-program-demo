@@ -2,6 +2,7 @@
 // F4：图片大小/格式校验、文字草稿本地暂存、发布成功清草稿；L1：文案走语言包。
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const mediafail = require('../../utils/mediafail')
 
 const DRAFT_KEY = 'feed_draft'
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024 // 5MB
@@ -45,27 +46,76 @@ Page({
   },
 
   // 选图：校验大小与格式
+  // F-55：补 fail 分支。原来只写了 success —— 相册权限被拒 / 隐私指引没声明时
+  // chooseMedia 会直接失败且不弹任何东西，用户看到的就是「点了 + 号没反应」，
+  // 于是判定「这个版本不能发图」。失败必须说出来，还要说清是哪一类。
   onChoosePhoto() {
     const lang = this.data.lang.feedPublish
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const f = res.tempFiles && res.tempFiles[0]
-        if (!f) return
-        if (f.size > MAX_PHOTO_SIZE) {
-          wx.showToast({ title: lang.photoTooLarge, icon: 'none' })
-          return
-        }
-        const ext = (f.tempFilePath.split('.').pop() || '').toLowerCase()
-        if (!['jpg', 'jpeg', 'png'].includes(ext)) {
-          wx.showToast({ title: lang.photoBadFormat, icon: 'none' })
-          return
-        }
-        this.setData({ photoPath: f.tempFilePath })
-      }
-    })
+    const pick = () => {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['album', 'camera'],
+        success: (res) => {
+          const f = res.tempFiles && res.tempFiles[0]
+          if (!f) return
+          if (f.size > MAX_PHOTO_SIZE) {
+            wx.showToast({ title: lang.photoTooLarge, icon: 'none' })
+            return
+          }
+          const ext = (f.tempFilePath.split('.').pop() || '').toLowerCase()
+          if (!['jpg', 'jpeg', 'png'].includes(ext)) {
+            wx.showToast({ title: lang.photoBadFormat, icon: 'none' })
+            return
+          }
+          this.setData({ photoPath: f.tempFilePath })
+        },
+        fail: (err) => this.onPhotoFail(err)
+      })
+    }
+
+    // 先过隐私授权这一关：用户从没同意过隐私协议时，chooseMedia 会直接失败，
+    // 用户看到的就是「点了没反应」。主动调一次，让系统把授权弹窗弹出来。
+    // 低版本没有这个 API，直接走选图（老基础库的隐私拦截本来也不存在）。
+    if (typeof wx.requirePrivacyAuthorize === 'function') {
+      wx.requirePrivacyAuthorize({
+        success: pick,
+        fail: (err) => this.onPhotoFail(err)
+      })
+    } else {
+      pick()
+    }
+  },
+
+  // 选图失败：按原因给不同出路
+  onPhotoFail(err) {
+    const lang = this.data.lang.feedPublish
+    const errMsg = (err && err.errMsg) || ''
+    const code = mediafail.classifyMediaError(errMsg)
+    console.warn('选图失败：', code, errMsg)
+    if (!mediafail.shouldReport(code)) return
+
+    if (code === 'declared') {
+      // 后台隐私指引缺「选中的照片或视频信息」——用户自己怎么点都不会成功
+      wx.showModal({
+        title: lang.photoDenyTitle,
+        content: lang.photoDeclareHint,
+        showCancel: false,
+        confirmText: lang.gotIt
+      })
+      return
+    }
+    if (mediafail.needSetting(code)) {
+      wx.showModal({
+        title: lang.photoDenyTitle,
+        content: lang.photoDenyHint,
+        confirmText: lang.goSetting,
+        cancelText: this.data.lang.common.cancel,
+        success: (r) => { if (r.confirm) wx.openSetting({}) }
+      })
+      return
+    }
+    wx.showToast({ title: lang.photoPickFail, icon: 'none' })
   },
 
   onRemovePhoto() {

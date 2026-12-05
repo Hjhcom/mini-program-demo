@@ -1,6 +1,7 @@
 // pages/task-create/task-create.js —— 发布打卡任务
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const clipboard = require('../../utils/clipboard')
 // F-47：前端这份 spell 工具与云函数 createTask/lib/spell.js 规则一致
 //（长度上限不是审美问题，是讯飞识别准确率问题，两边必须同口径）
 const spellUtil = require('../../utils/spell')
@@ -188,9 +189,10 @@ Page({
 
   // 复制任务码
   copyCode: function () {
-    wx.setClipboardData({
-      data: this.data.inviteCode,
-      success: () => wx.showToast({ title: this.getLang().taskCreate.codeCopied, icon: 'success' })
+    const lang = this.getLang().taskCreate
+    clipboard.copyWithTip(this.data.inviteCode, {
+      copied: lang.codeCopied,
+      copyFail: lang.copyFail
     })
   },
 

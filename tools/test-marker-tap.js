@@ -34,8 +34,20 @@ const WXML = read('code/code/pages/index/index.wxml')
 console.log('\n【1】点击热区')
 const size = JS.match(/width:\s*(\d+),\s*\n\s*height:\s*(\d+),/)
 ok(size, 'markers 里能读到图标宽高')
-eq(size && Number(size[1]), 40, '图钉宽度 40px（30px 时手指落点稍偏就落空）')
-eq(size && Number(size[2]), 40, '图钉高度与宽度一致（避免宽扁热区）')
+eq(size && Number(size[1]), 44, '图钉宽度 44px（30/40px 时手指落点稍偏就落空）')
+eq(size && Number(size[2]), 44, '图钉高度与宽度一致（避免宽扁热区）')
+
+console.log('\n【1.1】人数 label 不能压在图标上（F-55）')
+// label 是原生绘制的纯文本，不响应任何点击。它一压到图标头上，
+// 用户点「数字」就等于点空气 —— 而且只有挂了数字的图钉会这样。
+const anchor = JS.match(/anchorY:\s*(-?\d+)/)
+ok(anchor, '能读到 label 的 anchorY')
+const iconH = size ? Number(size[2]) : 44
+const LABEL_H = 20 // 10px 字号 + 3px padding×2 ≈ 20px
+const gap = anchor ? -Number(anchor[1]) - iconH - LABEL_H : -1
+ok(gap >= 4, 'label 底边与图标顶部之间至少留 4px 空隙（实际 ' + gap + 'px）')
+ok(/anchorX:\s*-?\d+/.test(JS), 'label 横向有锚点偏移（不歪在图钉一侧）')
+ok(/bindcallouttap="onMarkerTap"/.test(WXML), '点气泡也能选中（callout 是地图原生气泡，有独立事件）')
 
 console.log('\n【2】地图上的纯展示浮层不能吃触摸')
 const legend = WXSS.match(/\.legend\s*\{[^}]*\}/)

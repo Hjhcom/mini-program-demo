@@ -330,6 +330,28 @@
 .btn-ghost[disabled] {
   opacity: 0.55;
 }
+/* F-55：组队之后的两条出口并排，主次分明 */
+.action-row {
+  display: flex;
+  margin-top: 28rpx;
+}
+.action-row .btn-primary,
+.action-row .btn-ghost {
+  margin-top: 0;
+  width: auto;
+  flex: 1;
+  line-height: 84rpx;
+  font-size: calc(28rpx * var(--fs));
+}
+.action-row .btn-primary { margin-right: 20rpx; }
+.how-it-works {
+  margin-top: 20rpx;
+  padding: 0 6rpx;
+  font-size: calc(24rpx * var(--fs));
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
 .share-btn {
   margin-top: 34rpx;
 }

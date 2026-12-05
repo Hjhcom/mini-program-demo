@@ -34,6 +34,9 @@
           <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="share-btn" wx:if="{{item.canCopyCode}}" open-type="share"
                   catchtap="noop"
                   data-code="{{item.inviteCode}}" data-title="{{item.title}}">{{lang.task.share}}</button>
+          <!-- F-55：队友看到任务却没法行动，这里给出口。catchtap 拦住冒泡，别连带弹详情 -->
+          <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="go-btn" wx:if="{{item.canGo}}"
+                  catchtap="onGoTask" data-index="{{index}}">{{lang.task.goDo}}</button>
         </view>
       </view>
     </view>

@@ -252,7 +252,12 @@ function testShownSpell() {
   const src = read('pages/index/index.js')
   ok('录音中的提示也用 shownSpell（说的就是这句）',
     /tipRecording, \{ spell: d\.shownSpell \|\| d\.selectedPoint\.spell \}/.test(src))
-  ok('待完成任务变化后会重算面板咒语', /if \(cur\) this\.setData\(this\.spellPatch\(cur\)\)/.test(src))
+  ok('待完成任务变化后会重算面板咒语',
+    /else if \(cur\) \{[\s\S]{0,240}?this\.setData\(this\.spellPatch\(cur\)\)/.test(src))
+  ok('任务页「去完成」带一次性任务 id 到首页',
+    /wx\.setStorageSync\('pendingTaskId'/.test(read('pages/task/task.js')))
+  ok('首页认这条意图，优先选中任务点位',
+    /wx\.getStorageSync\('pendingTaskId'\)/.test(src) && /byId \|\| hit \|\| valid\[0\]/.test(src))
 }
 
 // ============ 8. 任务创建页：输入框与提交 ============

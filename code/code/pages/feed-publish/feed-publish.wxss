@@ -51,23 +51,38 @@
 }
 
 .photo-add {
-  width: 240rpx;
-  height: 240rpx;
-  border: 2rpx dashed #ddd;
-  border-radius: 16rpx;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  padding: 28rpx 30rpx;
+  border: 2rpx dashed var(--border-strong, #ddd);
+  border-radius: 20rpx;
   color: var(--text-3);
 }
 .photo-add-icon {
-  font-size: 60rpx;
-  line-height: 1;
-  margin-bottom: 10rpx;
+  width: 64rpx;
+  height: 64rpx;
+  flex-shrink: 0;
+  margin-right: 20rpx;
+  border-radius: 16rpx;
+  background: var(--brand-weak, rgba(74,144,217,0.1));
+  color: var(--brand);
+  font-size: 40rpx;
+  line-height: 64rpx;
+  text-align: center;
 }
 .photo-add-text {
-  font-size: calc(24rpx * var(--fs));
+  font-size: calc(28rpx * var(--fs));
+  color: var(--text);
+}
+.photo-add-hint {
+  flex: 1;
+  margin-left: 12rpx;
+  font-size: calc(22rpx * var(--fs));
+  color: var(--text-3);
+}
+.photo-add-arrow {
+  font-size: calc(32rpx * var(--fs));
+  color: var(--text-3);
 }
 
 .publish-btn {

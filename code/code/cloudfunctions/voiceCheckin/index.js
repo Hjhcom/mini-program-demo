@@ -37,6 +37,20 @@ const XF_MISSING = !XF.ok
 // 每条兜底记录都会写 asrMode='text'，事后能查、能统计。
 const ASR_FALLBACK_ON = String(process.env.ASR_FALLBACK || '') === '1'
 
+// F-55：同音容错 —— 汉字串转无声调拼音，交给 lib/match.js 在字面判定不过时再判一次。
+// pinyin-pro 是**可选**依赖：没装 / 装失败就保持 null，打卡行为退回原来的纯字面判定。
+// 不能让一个辅助库把核心功能带下水。
+// 关掉它的方式：从 package.json 里移除 pinyin-pro，或环境变量 PINYIN_OFF=1（应急）。
+let toPinyin = null
+if (String(process.env.PINYIN_OFF || '') !== '1') {
+  try {
+    const { pinyin } = require('pinyin-pro')
+    toPinyin = (s) => pinyin(String(s == null ? '' : s), { toneType: 'none', type: 'array' }).join('')
+  } catch (e) {
+    console.warn('pinyin-pro 未安装，同音容错已关闭（打卡仍可用）：', e && e.message)
+  }
+}
+
 // 重复打卡得分（F-53）：首次 POINTS.checkin=10，当天第 2、3 次各 +2。
 // ⚠️ 这个数字必须与 getRanking/lib/points.js 的 POINTS.repeatCheckin 完全一致——
 //    积分是排行榜那边实时算的，这里只负责回给前端做提示。
@@ -373,13 +387,13 @@ exports.main = async (event, context) => {
   //    F-13 隐藏咒语：主咒语没念对时，若该点位配了 hiddenSpell，再比一次。
   //    念对隐藏咒语同样算打卡成功，但标记 isHidden（积分双倍 + 庆祝特效不同）。
   //    ⚠️ hiddenSpell 明文只存在服务端（getPoints 出参已剥掉），玩家只能靠 hiddenClue 线索去猜。
-  let judge = matchSpell(recognizedText, targetSpell)
+  let judge = matchSpell(recognizedText, targetSpell, { toPinyin })
   let matched = judge.matched
   let sim = judge.similarity
   let isHidden = false
   const hiddenSpell = point.hiddenSpell
   if (!matched && hiddenSpell) {
-    const hiddenJudge = matchSpell(recognizedText, hiddenSpell)
+    const hiddenJudge = matchSpell(recognizedText, hiddenSpell, { toPinyin })
     if (hiddenJudge.matched) {
       judge = hiddenJudge
       matched = true
@@ -528,6 +542,9 @@ exports.main = async (event, context) => {
     repeatScore: isRepeat ? REPEAT_SCORE : 0,
     // F-54：'xf' 正常语音识别 / 'text' 文字口令兜底（前端要明确标出来，不能装作是语音过的）
     asrMode: asrMode,
+    // F-55：读音一致但字面对不上（识别把同音字认错了）。
+    // 前端据此换一句文案，把「听成了什么」明确说出来，别让用户以为是咒语念错了。
+    homophone: !!judge.homophone,
     recordId: addRes._id,
     routeProgress: routeProgress         // F-17：线路推进结果（completed=true 表示整条线路完成）
   }

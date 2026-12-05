@@ -1,6 +1,7 @@
 // pages/mine/mine.js —— 我的页面：登录引导 / 用户信息 + 功能入口
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const clipboard = require('../../utils/clipboard')
 
 Page({
   data: {
@@ -296,15 +297,17 @@ Page({
   },
 
   // 复制我的邀请码
+  // F-55：走 clipboard 封装。原来只写 success —— 复制失败时页面毫无反应，
+  // 用户只能说「复制不了」，也没法判断是权限、空值还是机型问题。
   copyInvite: function () {
     const user = this.data.user || {}
     if (!user.inviteCode) {
       wx.showToast({ title: this.data.lang.mine.noInviteYet, icon: 'none' })
       return
     }
-    wx.setClipboardData({
-      data: user.inviteCode,
-      success: () => wx.showToast({ title: this.data.lang.mine.copied, icon: 'success' })
+    clipboard.copyWithTip(user.inviteCode, {
+      copied: this.data.lang.mine.copied,
+      copyFail: this.data.lang.mine.copyFail
     })
   },
 

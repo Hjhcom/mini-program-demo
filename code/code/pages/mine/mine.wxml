@@ -37,7 +37,8 @@
   <!-- 我的邀请码（仅云端用户；游客本地身份无邀请码） -->
   <view class="invite-card" wx:if="{{user && user.source != 'guest'}}">
     <text class="invite-label">{{lang.mine.myInvite}}</text>
-    <text class="invite-code">{{user.inviteCode || '——'}}</text>
+    <!-- F-55：码本身也能点、能长按选中。用户的本能是点那串数字，不该只能点右边的小按钮 -->
+    <text class="invite-code" bindtap="copyInvite" user-select="{{true}}">{{user.inviteCode || '——'}}</text>
     <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="invite-btn copy" bindtap="copyInvite">{{lang.mine.copy}}</button>
     <button hover-class="tap-active" hover-start-time="80" hover-stay-time="100" class="invite-btn share" open-type="share">{{lang.mine.inviteFriend}}</button>
   </view>

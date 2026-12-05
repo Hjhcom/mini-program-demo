@@ -2,6 +2,7 @@
 // 数据全部来自 team 云函数，前端不直连 teams / team_members 集合。
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const clipboard = require('../../utils/clipboard')
 
 Page({
   data: {
@@ -247,12 +248,30 @@ Page({
     this.setData({ preview: null })
   },
 
-  onCopyCode() {    const code = this.data.team && this.data.team.code
+  onCopyCode() {
+    const code = this.data.team && this.data.team.code
     if (!code) return
-    wx.setClipboardData({
-      data: code,
-      success: () => wx.showToast({ title: this.data.lang.team.copied, icon: 'none' })
+    // F-55：统一走 clipboard 封装 —— 原来只有 success，复制失败时一个字都不提示
+    clipboard.copyWithTip(code, {
+      copied: this.data.lang.team.copied,
+      copyFail: this.data.lang.team.copyFail
     })
+  },
+
+  // ---------- F-55：组队之后干什么 ----------
+
+  // 去打卡：组队本身不产生打卡，必须到点位念咒语。这里直接送到地图。
+  goCheckin() {
+    wx.switchTab({ url: '/pages/index/index' })
+  },
+
+  // 给队友派任务：跳到发布任务页，建好后把任务码发给队友
+  goAssignTask() {
+    if (!app.globalData.userInfo) {
+      wx.showToast({ title: this.data.lang.team.needLoginTitle, icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/task-create/task-create' })
   },
 
   // ---------- 输入 ----------

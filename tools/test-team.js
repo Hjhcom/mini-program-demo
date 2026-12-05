@@ -488,6 +488,8 @@ async function pageTests() {
   page.data.team = { code: 'ABC234' }
   toasts.length = 0
   page.onCopyCode()
+  // F-55：复制统一走 utils/clipboard（Promise），toast 在 then 里，等一个宏任务再断言
+  await new Promise(r => setTimeout(r, 0))
   eq(clipboard[clipboard.length - 1], 'ABC234', '复制的是队伍邀请码')
   eq(toasts[toasts.length - 1].title, t.copied, '复制后给出提示')
 }

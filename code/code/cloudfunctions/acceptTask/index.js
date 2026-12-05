@@ -22,6 +22,29 @@ exports.main = async (event) => {
     data: { assigneeOpenid: OPENID, status: 'accepted', acceptedAt: db.serverDate() }
   })
 
+  // F-55：告诉布置任务的人「有人接了」。
+  // 原来接任务这一步完全静默 —— 派任务的人只能自己反复去任务页刷，
+  // 而完成时却有通知（voiceCheckin 里写），中间这一环断了。
+  // 写通知失败不能让接任务失败（任务已经写进库了），所以整段吞异常。
+  if (task.creatorOpenid) {
+    try {
+      await db.collection('notifications').add({
+        data: {
+          toOpenid: task.creatorOpenid,
+          fromOpenid: OPENID,
+          type: 'taskAccepted',
+          pointId: task.pointId,
+          taskId: task._id,
+          text: task.title || '',
+          read: false,
+          createTime: db.serverDate()
+        }
+      })
+    } catch (e) {
+      console.error('写任务被接受通知失败（任务已创建，不影响结果）：', e)
+    }
+  }
+
   // ⚠️ 只回传白名单字段：绝不能把整个 task 丢给前端，
   //    里面带 creatorOpenid / assigneeOpenid，违背「不下发 openid」的约定。
   return {

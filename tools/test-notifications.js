@@ -481,13 +481,15 @@ async function testMute() {
 }
 
 // ============ 13. 复制邀请码 ============
-function testInvite() {
+async function testInvite() {
   console.log('\n[13] 复制邀请码')
   resetPage()
   storage.__clipboard = ''
   APP.globalData.userInfo = { inviteCode: 'B7K2QX' }
 
   pg.copyInvite()
+  // F-55：复制统一走 utils/clipboard（Promise），toast 在 then 里，等一个宏任务再断言
+  await new Promise(r => setTimeout(r, 0))
   ok('邀请码写进剪贴板', storage.__clipboard === 'B7K2QX')
   ok('提示「已复制」', toasts.indexOf(i18n.zh.notifications.inviteCopied) >= 0)
 
@@ -643,7 +645,7 @@ async function main() {
   testServerContract()
   await testPlusMenu()
   await testMute()
-  testInvite()
+  await testInvite()
   testMenuOnHide()
   testMenuMarkup()
   testUnreadChip()

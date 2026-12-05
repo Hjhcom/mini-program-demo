@@ -22,7 +22,8 @@
          markers="{{markers}}"
          language="{{mapLang}}"
          show-location
-         bindmarkertap="onMarkerTap"></map>
+         bindmarkertap="onMarkerTap"
+         bindcallouttap="onMarkerTap"></map>
 
     <!-- F-23 探索迷雾：边缘浓、中心淡的雾层；浓度随点亮进度递减，点亮瞬间自动散开 -->
     <view class="map-fog" style="opacity: {{fogOpacity}}"></view>

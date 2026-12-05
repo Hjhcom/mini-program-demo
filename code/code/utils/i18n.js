@@ -41,6 +41,10 @@ const zh = {
     tipSuccess: '🎉 打卡成功！你说的是「{text}」，相似度 {sim}%',
     // F-53：当天同一点位的重复打卡，文案别说成「成功点亮」
     tipSuccessRepeat: '✅ 又打上一次！你说的是「{text}」，相似度 {sim}%',
+    // F-55：读音一致但识别成了别的字（综教 → 宗教）。明确说出「听成了什么」，
+    // 否则用户会以为是咒语记错了。
+    tipSuccessHomophone: '🎉 打卡成功！读音对上了（识别为「{text}」，同音字不影响判定）',
+    tipSuccessHomoRepeat: '✅ 又打上一次！读音对上了（识别为「{text}」）',
     tipMismatch: '❌ 咒语没对上（听到：「{text}」），再试一次',
     spellLabel: '咒语：',
     taskBarTitle: '📌 你有 1 个任务待完成',
@@ -196,6 +200,7 @@ const zh = {
     loginFirst: '请先登录',
     guestNoPk: '游客身份暂不支持好友功能，请用微信/手机号登录',
     copied: '邀请码已复制',
+    copyFail: '复制失败，长按邀请码手动复制',
     noInviteYet: '邀请码生成中，请稍后再试',
     logoutConfirm: '确定要退出登录吗？',
     logoutDone: '已退出登录',
@@ -323,6 +328,8 @@ const zh = {
     spellPrefix: '咒语：',
     deadlinePrefix: '截止 ',
     codeHint: '任务码 {code} · 点击复制',
+    goDo: '去完成',
+    goFail: '打不开地图，请从「首页」进入',
     emptyCreated: '还没有发布过任务',
     emptyAssigned: '还没有接到任务',
     createTask: '发布一个任务',
@@ -333,6 +340,7 @@ const zh = {
     statusUnknown: '未知',
     loadFail: '加载失败，请检查 listTasks 云函数',
     codeCopied: '任务码已复制',
+    copyFail: '复制失败，长按任务码手动复制',
     detailPoint: '点位：',
     detailSpell: '咒语：',
     detailDeadline: '截止：',
@@ -386,7 +394,8 @@ const zh = {
     publishFail: '发布失败',
     retryLater: '请稍后重试',
     publishFailCloud: '发布失败，请检查 createTask 云函数',
-    codeCopied: '任务码已复制'
+    codeCopied: '任务码已复制',
+    copyFail: '复制失败，长按任务码手动复制'
   },
   pointCreate: {
     navTitle: '创建打卡点',
@@ -660,6 +669,7 @@ const zh = {
     actionFriendAccepted: '通过了你的好友申请',
     actionFriendRequest: '请求加你为好友',
     actionTask: '完成了你布置的任务',
+    actionTaskAccepted: '接下了你布置的任务',
     loadFail: '加载失败，请稍后重试',
     loadFailSub: '检查一下网络，或者稍后再来',
     retryLoad: '重新加载',
@@ -685,6 +695,7 @@ const zh = {
     menuOn: '开',
     menuOff: '关',
     inviteCopied: '邀请码已复制',
+    copyFail: '复制失败，长按邀请码手动复制',
     noInviteYet: '邀请码还没生成，稍后再试',
     muteOnDone: '已开启免打扰，不再显示红点',
     muteOffDone: '已关闭免打扰'
@@ -833,7 +844,12 @@ const zh = {
     // 分享
     shareTitle: '来「{name}」一起打卡',
     shareTitleBare: '组队打卡，一起溯源北理',
-    copied: '邀请码已复制'
+    copied: '邀请码已复制',
+    copyFail: '复制失败，长按队伍码手动复制',
+    // F-55：组队之后的两条出口
+    goCheckin: '去打卡',
+    assignTask: '给队友派任务',
+    teamHowTo: '组队不会自动打卡：各自走到点位念出咒语才算。想让队友跑一趟，就派一个任务给他。'
   },
   // ===== 动态流（F1/F3/F4） =====
   routes: {
@@ -923,6 +939,7 @@ const zh = {
     navTitle: '发动态',
     placeholder: '分享此刻的心情...',
     addPhoto: '添加图片',
+    addPhotoHint: '选填 · 5MB 以内',
     publish: '发布',
     publishing: '发布中...',
     contentRequired: '写点什么再发吧',
@@ -932,6 +949,13 @@ const zh = {
     photoUploadFail: '图片上传失败',
     photoTooLarge: '图片过大，请选择 5MB 以内的图片',
     photoBadFormat: '图片格式不支持，请选择 JPG 或 PNG 图片',
+    // F-55：选图失败的三类原因，说法必须能落地，不能只说「失败了」
+    photoPickFail: '打不开相册，请稍后重试',
+    photoDenyTitle: '无法访问相册',
+    photoDenyHint: '你之前拒绝了相册权限。去「设置」里打开「照片」访问后，就能添加图片了。',
+    photoDeclareHint: '小程序的《用户隐私保护指引》还没声明「选中的照片或视频信息」，系统会拦下选图。请在小程序管理后台补上这一项后再试。',
+    goSetting: '去设置',
+    gotIt: '知道了',
     draftSaved: '草稿已保存',
     contentLimit: '内容不能超过 200 字',
     contentRejected: '内容未通过审核，请修改后重试'
@@ -1076,6 +1100,8 @@ const en = {
     tipRecognizing: 'Recognizing…',
     tipSuccess: '🎉 Check-in success! You said "{text}", similarity {sim}%',
     tipSuccessRepeat: '✅ Checked in again! You said "{text}", similarity {sim}%',
+    tipSuccessHomophone: '🎉 Check-in success! The sound matched (heard "{text}", homophones are accepted)',
+    tipSuccessHomoRepeat: '✅ Checked in again! The sound matched (heard "{text}")',
     tipMismatch: '❌ Spell mismatch (heard: "{text}"), try again',
     spellLabel: 'Spell: ',
     taskBarTitle: '📌 You have 1 task to complete',
@@ -1226,6 +1252,7 @@ const en = {
     loginFirst: 'Please log in first',
     guestNoPk: 'Guest mode does not support friend features. Log in with WeChat or phone',
     copied: 'Invite code copied',
+    copyFail: 'Copy failed — long-press the code to copy manually',
     noInviteYet: 'Invite code is being generated, try again later',
     logoutConfirm: 'Are you sure to log out?',
     logoutDone: 'Logged out',
@@ -1352,6 +1379,8 @@ const en = {
     spellPrefix: 'Spell: ',
     deadlinePrefix: 'Due ',
     codeHint: 'Code {code} · tap to copy',
+    goDo: 'Go',
+    goFail: 'Cannot open the map, enter from Home',
     emptyCreated: 'No tasks created yet',
     emptyAssigned: 'No tasks accepted yet',
     createTask: 'Create a task',
@@ -1362,6 +1391,7 @@ const en = {
     statusUnknown: 'Unknown',
     loadFail: 'Failed to load, check the listTasks cloud function',
     codeCopied: 'Task code copied',
+    copyFail: 'Copy failed — long-press the code to copy manually',
     detailPoint: 'Spot: ',
     detailSpell: 'Spell: ',
     detailDeadline: 'Due: ',
@@ -1415,7 +1445,8 @@ const en = {
     publishFail: 'Failed to create',
     retryLater: 'Please try again later',
     publishFailCloud: 'Failed to create, check the createTask cloud function',
-    codeCopied: 'Task code copied'
+    codeCopied: 'Task code copied',
+    copyFail: 'Copy failed — long-press the code to copy manually'
   },
   pointCreate: {
     navTitle: 'Create a spot',
@@ -1689,6 +1720,7 @@ const en = {
     actionFriendAccepted: 'accepted your friend request',
     actionFriendRequest: 'wants to add you as a friend',
     actionTask: 'completed your task',
+    actionTaskAccepted: 'accepted your task',
     loadFail: 'Failed to load, please retry later',
     loadFailSub: 'Check your connection or try again later',
     retryLoad: 'Reload',
@@ -1714,6 +1746,7 @@ const en = {
     menuOn: 'ON',
     menuOff: 'OFF',
     inviteCopied: 'Invite code copied',
+    copyFail: 'Copy failed — long-press the code to copy manually',
     noInviteYet: 'Invite code not ready yet',
     muteOnDone: 'Muted, badge hidden',
     muteOffDone: 'Badge enabled again'
@@ -1858,7 +1891,11 @@ const en = {
     inOtherMsg: 'You are in another team. Leave it first.',
     shareTitle: 'Join \u201c{name}\u201d for check-ins',
     shareTitleBare: 'Team up and trace BIT together',
-    copied: 'Code copied'
+    copied: 'Code copied',
+    copyFail: 'Copy failed — long-press the code to copy manually',
+    goCheckin: 'Check in',
+    assignTask: 'Assign a task',
+    teamHowTo: 'Joining a team does not check you in. Each member must walk to a spot and say the spell. To send a teammate somewhere, assign them a task.'
   },
   // ===== feed =====
   routes: {
@@ -1946,6 +1983,7 @@ const en = {
     navTitle: 'Post feed',
     placeholder: 'Share a moment...',
     addPhoto: 'Add photo',
+    addPhotoHint: 'Optional · under 5MB',
     publish: 'Post',
     publishing: 'Posting...',
     contentRequired: 'Write something before posting',
@@ -1955,6 +1993,12 @@ const en = {
     photoUploadFail: 'Photo upload failed',
     photoTooLarge: 'Photo too large — please choose one under 5MB',
     photoBadFormat: 'Unsupported format — choose a JPG or PNG image',
+    photoPickFail: 'Cannot open the album, please try again later',
+    photoDenyTitle: 'No access to photos',
+    photoDenyHint: 'You denied photo access earlier. Allow photos in Settings to add an image.',
+    photoDeclareHint: 'The privacy guideline has not declared photo/video selection yet, so the system blocks it. Ask the admin to add that item in the mini program console.',
+    goSetting: 'Settings',
+    gotIt: 'Got it',
     draftSaved: 'Draft saved',
     contentLimit: 'Content cannot exceed 200 characters',
     contentRejected: 'Content rejected by moderation, please revise and retry'

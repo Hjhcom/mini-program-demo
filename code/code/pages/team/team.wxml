@@ -65,6 +65,14 @@
       </view>
     </view>
 
+    <!-- F-55：组完队之后没有任何下一步 —— 用户看着队伍卡和成员榜，不知道要干什么。
+         这里给出两条真实可走的路：自己去打卡 / 给队友派任务。 -->
+    <view class="action-row">
+      <button class="btn-primary act-main" bindtap="goCheckin" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.team.goCheckin}}</button>
+      <button class="btn-ghost act-sub" bindtap="goAssignTask" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">{{lang.team.assignTask}}</button>
+    </view>
+    <view class="how-it-works">{{lang.team.teamHowTo}}</view>
+
     <view class="group-title">{{lang.team.memberTitle}}</view>
     <view class="member-list">
       <view class="member" wx:for="{{team.members}}" wx:key="memberId">

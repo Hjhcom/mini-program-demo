@@ -1,6 +1,7 @@
 // pages/task/task.js —— 打卡任务：我发布的 / 我接的
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const clipboard = require('../../utils/clipboard')
 
 // 任务状态 → 文案键 + 徽标样式（与云函数里 status 的 4 个取值一一对应）
 const STATUS_KEY = {
@@ -96,6 +97,8 @@ Page({
   decorate: function (t) {
     const lang = this.getLang()
     const st = STATUS_KEY[t.status]
+    const isAssigned = this.data.tab === 'assigned'
+    const notExpired = t.deadline && new Date(t.deadline) > new Date()
     return {
       ...t,
       statusText: st ? lang.task[st.key] : (t.status || lang.task.statusUnknown),
@@ -104,8 +107,27 @@ Page({
       // 「任务码 123456 · 点击复制」——wxml 不能调函数，这里先拼好
       codeText: i18n.format(lang.task.codeHint, { code: t.inviteCode || '' }),
       // 我发布的、且还没人接受 → 点卡片可复制任务码
-      canCopyCode: t.status === 'pending' && this.data.tab === 'created'
+      canCopyCode: t.status === 'pending' && this.data.tab === 'created',
+      // F-55：队友视角最缺的东西 —— 看得见任务，却没有「去完成」的入口。
+      // 只有「我接的 + 已接受 + 没过期」才给按钮，其余状态点了也没有意义。
+      canGo: isAssigned && t.status === 'accepted' && !!notExpired
     }
+  },
+
+  // 「去完成」：把目标任务带到首页，让地图直接选中任务点位。
+  // switchTab 不能带参数（tabBar 页之间只能切），所以用 storage 传一次性意图。
+  // 首页 loadPendingTask 会优先认这条，选中对应点位并把它挂在打卡上。
+  onGoTask: function (e) {
+    const t = this.data.tasks[e.currentTarget.dataset.index]
+    if (!t) return
+    try { wx.setStorageSync('pendingTaskId', t._id) } catch (err) {}
+    wx.switchTab({
+      url: '/pages/index/index',
+      fail: () => {
+        // 极端情况下 switchTab 失败（页面栈异常），至少别让用户干等着
+        wx.showToast({ title: this.getLang().task.goFail, icon: 'none' })
+      }
+    })
   },
 
   // 云数据库时间 → 本地时间字符串
@@ -124,9 +146,9 @@ Page({
     const lang = this.getLang()
     // 待接受 → 复制任务码，方便发给好友
     if (t.canCopyCode) {
-      wx.setClipboardData({
-        data: t.inviteCode,
-        success: () => wx.showToast({ title: lang.task.codeCopied, icon: 'success' })
+      clipboard.copyWithTip(t.inviteCode, {
+        copied: lang.task.codeCopied,
+        copyFail: lang.task.copyFail
       })
       return
     }

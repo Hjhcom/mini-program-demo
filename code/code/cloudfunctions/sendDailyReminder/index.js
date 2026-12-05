@@ -5,6 +5,14 @@ const db = cloud.database()
 
 const TEMPLATE_ID = 'rkifRfeYEoXnC6dV4ay-meqVpu2VbSTsNZfk8iUfqbk'
 
+// 打卡口径：排除 type='text' 的心情动态；早期打卡记录没有 type 字段，一并保留。
+// 与 getHeatmap / getRecords / getRanking 保持同一口径，避免「发条心情 = 今天已打卡」
+// 让这个用户收不到提醒。
+const nonTextType = db.command.or([
+  db.command.exists(false),
+  db.command.neq('text')
+])
+
 // UTC+8 日期工具
 function dayKeyOf(d) {
   const dt = new Date(d.getTime() + 8 * 3600 * 1000)
@@ -21,14 +29,14 @@ exports.main = async () => {
 
   // 1) 昨天有打卡的用户
   const yesterdayRes = await db.collection('records')
-    .where({ dayKey: yesterday, matched: true })
+    .where({ dayKey: yesterday, matched: true, type: nonTextType })
     .field({ openid: true })
     .get()
   const yesterdayUsers = new Set(yesterdayRes.data.map(r => r.openid))
 
   // 2) 今天已经打卡的用户
   const todayRes = await db.collection('records')
-    .where({ dayKey: today, matched: true })
+    .where({ dayKey: today, matched: true, type: nonTextType })
     .field({ openid: true })
     .get()
   const todayUsers = new Set(todayRes.data.map(r => r.openid))

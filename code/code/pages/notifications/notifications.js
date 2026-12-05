@@ -15,6 +15,7 @@
 //  4. 下拉刷新 / 删除后重拉会整屏 loading 白屏。现在已有数据时走静默刷新。
 const app = getApp()
 const i18n = require('../../utils/i18n')
+const clipboard = require('../../utils/clipboard')
 
 // 红点停留时间：短于 0.8s 来不及扫一眼，长于 2s 会让人觉得「怎么还没消」
 const MARK_READ_DELAY = 1200
@@ -128,6 +129,8 @@ Page({
     }
     if (n.type === 'friendRequest') return lang.actionFriendRequest
     if (n.type === 'task') return lang.actionTask
+    // F-55：有人接了你派的任务 —— 和「完成任务」是两件事，文案不能共用
+    if (n.type === 'taskAccepted') return lang.actionTaskAccepted
     return ''
   },
 
@@ -370,7 +373,8 @@ Page({
 
     // F-47：任务完成通知 → 直接进任务页（默认落在「我发布的」，正好能看到已完成）
     // 不能走下面的动态流高亮：打卡记录在动态流里不一定存在，跳过去多半是空的
-    if (item.type === 'task') {
+    // F-55：任务被接受同理，也落在「我发布的」
+    if (item.type === 'task' || item.type === 'taskAccepted') {
       wx.navigateTo({ url: '/pages/task/task' })
       return
     }
@@ -562,9 +566,9 @@ Page({
       wx.showToast({ title: lang.noInviteYet, icon: 'none' })
       return
     }
-    wx.setClipboardData({
-      data: user.inviteCode,
-      success: () => wx.showToast({ title: lang.inviteCopied, icon: 'none' })
+    clipboard.copyWithTip(user.inviteCode, {
+      copied: lang.inviteCopied,
+      copyFail: lang.copyFail
     })
   },
 

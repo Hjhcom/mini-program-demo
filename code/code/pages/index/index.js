@@ -234,18 +234,35 @@ Page({
       const list = (res.result && res.result.tasks) || []
       const now = new Date()
       const valid = list.filter(t => t.status === 'accepted' && new Date(t.deadline) > now)
+
+      // F-55：任务页点了「去完成」，会把这个任务 id 塞进来。
+      // switchTab 不能带参数，所以用一次性 storage 传递意图：
+      // 认到就优先选它并跳到对应点位，认不到（任务已被删/被接手）就退回原来的就近逻辑。
+      let wantId = ''
+      try {
+        wantId = wx.getStorageSync('pendingTaskId') || ''
+        if (wantId) wx.removeStorageSync('pendingTaskId')
+      } catch (e) {}
+      const byId = wantId ? valid.find(t => t._id === wantId) : null
+
       // 若当前已选中某个点位，优先展示该点位上的任务
       const cur = this.data.selectedPoint
       const hit = cur ? valid.find(t => t.pointId === cur._id) : null
-      const pendingTask = hit || valid[0] || null
+      const pendingTask = byId || hit || valid[0] || null
       this.setData({
         pendingTask: pendingTask,
         taskBarDesc: pendingTask
           ? i18n.format(this.data.lang.index.taskBarDesc, { name: pendingTask.pointName, spell: pendingTask.spell })
           : ''
       })
-      // F-47：任务变了，面板上显示的咒语可能也要跟着换（自定义任务咒语优先于点位咒语）
-      if (cur) this.setData(this.spellPatch(cur))
+      // 指定了任务的点位，且当前没选它 → 主动选中，用户落地就能看到咒语
+      if (byId && (!cur || cur._id !== byId.pointId)) {
+        const idx = this.data.points.findIndex(p => p._id === byId.pointId)
+        if (idx >= 0) this.selectPointAt(idx)
+      } else if (cur) {
+        // F-47：任务变了，面板上显示的咒语可能也要跟着换（自定义任务咒语优先于点位咒语）
+        this.setData(this.spellPatch(cur))
+      }
       console.log('待完成任务：', pendingTask)
     }).catch(err => {
       console.error('加载待完成任务失败：', err)
@@ -360,10 +377,12 @@ Page({
         longitude: p.longitude,
         latitude: p.latitude,
         title: p.name,
-        // F-53：30px 在手机上只有约 2mm，手指落点稍偏就落空，体感就是「点了没反应」。
-        // 40px 是触控比较舒服的尺寸，图标源图本身是 80x80，放大后不糊。
-        width: 40,
-        height: 40,
+        // F-53 / F-55：热区尺寸。
+        // F-53 把 30 提到 40，但用户反馈「带数字的图标尤其点不动」——
+        // 真正吃点击的不是图标本身，而是下面那个 label（见 label 注释）。
+        // 这里再把图标抬到 44，并让 label 离开图标，两块叠加后命中率才够。
+        width: 44,
+        height: 44,
         // 点亮地图：已打卡过的点用金色图标，未打卡的按官方/自建区分
         iconPath: p.hasVisited ? MARKER_LIT : (p.isOfficial ? MARKER_OFFICIAL : MARKER_CUSTOM),
         callout: {
@@ -382,6 +401,14 @@ Page({
       // 为什么不写进 callout —— callout 默认 BYCLICK，不点根本看不见，
       // 而「地图上看得到每个地点有多少人」要的就是不点也能看见。
       // 0 人的点位不挂 label：满屏「0人」既没信息量，又像是加载失败了。
+      //
+      // ⚠️ F-55：label 是地图原生绘制的**纯文本**，它不响应任何点击事件。
+      //    原来 anchorY 写 -46（44 高的图标正好顶到 label 底边），数字气泡压在图标头上，
+      //    用户本能去点数字 → 事件被 label 吃掉 → 表现为「点了没反应」，
+      //    而且只有挂了数字的图钉会这样，正好对上用户说的「尤其是上面有数字的图标」。
+      //    现在把 label 抬到图标上方留出 6px 空隙（44 + 20 + 6 = 70），
+      //    让「点数字」和「点图钉」在视觉与热区上都分开；
+      //    label 区域仍不可点，但 wxml 上补了 bindcallouttap，误点弹出的气泡也能接住。
       if (n > 0) {
         marker.label = {
           content: i18n.format(lang.index.markerUsers, { n }),
@@ -390,9 +417,9 @@ Page({
           bgColor: p.hasVisited ? '#d4a017' : (p.isOfficial ? '#4A90D9' : '#e8842c'),
           padding: 3,
           borderRadius: 8,
-          // 原点在图钉尖（经纬度点），负 Y 往上抬到图标上方，负 X 让文字居中
-          anchorX: -13,
-          anchorY: -46,
+          // 原点在图钉尖（经纬度点），负 Y 抬到图标上方，负 X 让文字居中
+          anchorX: -14,
+          anchorY: -70,
           textAlign: 'center'
         }
       }
@@ -1179,9 +1206,12 @@ Page({
       if (r.matched) {
         const repeat = !!r.isRepeat
         // F-54：兜底进来的那条要自己说清楚是「文字口令」，不能冒充语音成果
-        const okKey = r.asrMode === 'text'
-          ? lang.index.tipSuccessText
-          : (repeat ? lang.index.tipSuccessRepeat : lang.index.tipSuccess)
+        // F-55：同音放行的那条也要说清楚 —— 用户听到「我念的是综教，你怎么说是宗教」，
+        //       不解释的话他会以为是咒语记错了，下次照样念，照样一头雾水。
+        let okKey
+        if (r.asrMode === 'text') okKey = lang.index.tipSuccessText
+        else if (r.homophone) okKey = repeat ? lang.index.tipSuccessHomoRepeat : lang.index.tipSuccessHomophone
+        else okKey = repeat ? lang.index.tipSuccessRepeat : lang.index.tipSuccess
         this.setData({
           tip: i18n.format(okKey, { text: r.recognizedText, sim: Math.round(r.similarity * 100) })
         })

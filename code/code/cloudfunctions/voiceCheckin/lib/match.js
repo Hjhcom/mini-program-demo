@@ -11,6 +11,9 @@
 
 // 编辑距离相似度阈值：≥ 0.8 判通过（与文档 3.1 的设计一致）
 const SIM_THRESHOLD = 0.8
+// 拼音层阈值：字面没过时再按读音判一次。比字面高一点（0.85）——
+// 拼音串更长，同样的容错空间在字母层面更宽松，阈值不抬高会放进太多噪音。
+const PY_THRESHOLD = 0.85
 // 「互为包含」时，较短一方要求的最小有效字数（归一化后）。见 matchSpell 里的说明。
 const MIN_CONTAIN_LEN = 2
 
@@ -27,6 +30,7 @@ function starsOf(sim) {
 const REASON = {
   SIMILAR: 'similar',            // 相似度达标
   CONTAINED: 'contained',        // 互为包含（较短一方 ≥ 2 字）
+  HOMOPHONE: 'homophone',        // 字面不符，但读音一致（同音字被判对，F-55）
   MISMATCH: 'mismatch',          // 确实说了话，但跟咒语对不上 → 写一条 matched:false 的记录
   NO_SPEECH: 'noSpeech',         // 没听清（识别结果归一化后为空）→ 不算一次打卡尝试，不写记录
   INVALID_SPELL: 'invalidSpell'  // 咒语本身是脏数据（归一化后为空）→ 报错，不写记录
@@ -76,7 +80,19 @@ function similarity(a, b) {
 // 判定一次识别结果：返回 { matched, similarity, gotLen, targetLen, reason }
 //   recognizedText：讯飞识别出的原文（可能是空串）
 //   targetSpell   ：目标咒语（点位咒语，任务打卡时是任务里的咒语）
-function matchSpell(recognizedText, targetSpell) {
+//   opts.toPinyin ：可选的「汉字串 → 无声调拼音串」函数（F-55）
+//
+// 为什么要有拼音层：
+//   语音识别把同音字认错是常态 —— 用户站在综教楼念「我爱综教」，讯飞很可能回「我爱宗教」。
+//   原来只按字形算编辑距离，「宗教」vs「综教」错一个字就是 0.75 < 0.8，用户念对了却判失败，
+//   而且失败提示写的是「听到的是：我爱宗教」，用户只会觉得「我明明念的就是综教」。
+//   所以字面判定不过时，再按读音判一次：拼音一致就算会念这个咒语。
+//   反过来「我爱文萃」和「我爱综教」拼音差得远，照样拦得住，不会变成「随便念都能过」。
+//
+// ⚠️ toPinyin 由调用方注入而不是在这里 require 拼音库：
+//   本文件要能被 tools/test-voice-match.js 直接跑（不装任何依赖），
+//   而云函数里的拼音库是可选的（装不上就跳过这一层，退回原来的字面判定）。
+function matchSpell(recognizedText, targetSpell, opts) {
   const target = normalize(targetSpell)
   const got = normalize(recognizedText)
   const targetLen = charLen(target)
@@ -106,17 +122,58 @@ function matchSpell(recognizedText, targetSpell) {
   const contained = Math.min(gotLen, targetLen) >= MIN_CONTAIN_LEN &&
     (got.includes(target) || target.includes(got))
 
+  if (simOk || contained) {
+    return {
+      matched: true,
+      similarity: Math.round(sim * 100) / 100,
+      gotLen: gotLen,
+      targetLen: targetLen,
+      reason: simOk ? REASON.SIMILAR : REASON.CONTAINED
+    }
+  }
+
+  // ③ 字面没过 → 按读音再判一次（同音字放行）
+  const toPinyin = opts && typeof opts.toPinyin === 'function' ? opts.toPinyin : null
+  if (toPinyin) {
+    let pyGot = ''
+    let pyTarget = ''
+    try {
+      pyGot = String(toPinyin(got) || '')
+      pyTarget = String(toPinyin(target) || '')
+    } catch (e) {
+      pyGot = ''
+      pyTarget = ''
+    }
+    // 拼音串拿不到（库异常 / 全是符号）就当这层不存在，不因为辅助能力坏掉而影响打卡
+    if (pyGot && pyTarget) {
+      const pySim = similarity(pyGot, pyTarget)
+      if (pySim >= PY_THRESHOLD) {
+        console.log('同音放行：', got, '≈', target, '拼音相似度', pySim.toFixed(2))
+        return {
+          matched: true,
+          // 对外仍报字面相似度：前端展示的是「念得像不像」，拼音层的值会让人误以为字也对上了
+          similarity: Math.round(sim * 100) / 100,
+          gotLen: gotLen,
+          targetLen: targetLen,
+          reason: REASON.HOMOPHONE,
+          homophone: true
+        }
+      }
+    }
+  }
+
   return {
-    matched: simOk || contained,
+    matched: false,
     similarity: Math.round(sim * 100) / 100,
     gotLen: gotLen,
     targetLen: targetLen,
-    reason: simOk ? REASON.SIMILAR : contained ? REASON.CONTAINED : REASON.MISMATCH
+    reason: REASON.MISMATCH
   }
 }
 
 module.exports = {
   SIM_THRESHOLD,
+  PY_THRESHOLD,
   MIN_CONTAIN_LEN,
   REASON,
   normalize,

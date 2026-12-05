@@ -1,8 +1,9 @@
 <!-- pages/feed-publish/feed-publish.wxml -->
 <view class="page {{dark ? 'dark' : ''}} {{fontScale == 'lg' ? 'font-lg' : fontScale == 'xl' ? 'font-xl' : ''}}">
-  <!-- 文字输入 -->
+  <!-- 文字输入。F-55：去掉 auto-focus —— 进页面就弹键盘会把下面的选图区挤出可视区，
+       用户根本看不到「添加图片」，直接得出「这个版本不能发图」。 -->
   <textarea class="content-input" placeholder="{{lang.feedPublish.placeholder}}" maxlength="200"
-            value="{{content}}" bindinput="onInput" auto-focus />
+            value="{{content}}" bindinput="onInput" />
   <view class="word-count">{{content.length}}/200</view>
 
   <!-- 选图区 -->
@@ -12,8 +13,10 @@
       <view class="photo-remove" bindtap="onRemovePhoto" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">✕</view>
     </view>
     <view class="photo-add" wx:else bindtap="onChoosePhoto" hover-class="tap-active" hover-start-time="80" hover-stay-time="100">
-      <text class="photo-add-icon">+</text>
-      <text class="photo-add-text">{{lang.feedPublish.addPhoto}}</text>
+      <view class="photo-add-icon">＋</view>
+      <view class="photo-add-text">{{lang.feedPublish.addPhoto}}</view>
+      <view class="photo-add-hint">{{lang.feedPublish.addPhotoHint}}</view>
+      <view class="photo-add-arrow">›</view>
     </view>
   </view>
 

@@ -5,6 +5,7 @@
   "main": "index.js",
   "dependencies": {
     "wx-server-sdk": "~2.6.3",
-    "ws": "^8.13.0"
+    "ws": "^8.13.0",
+    "pinyin-pro": "^3.26.0"
   }
 }

@@ -40,9 +40,11 @@ const SPELL = '明德精工' // 4 个字的咒语，够短，边界好算
 console.log('— 常量 —')
 eq(V.SIM_THRESHOLD, 0.8, '相似度阈值 0.8')
 eq(V.MIN_CONTAIN_LEN, 2, '互为包含时较短一方下限 2 字')
-eq(Object.keys(R).sort(), ['CONTAINED', 'INVALID_SPELL', 'MISMATCH', 'NO_SPEECH', 'SIMILAR'], 'REASON 五个原因齐全')
-eq([R.SIMILAR, R.CONTAINED, R.MISMATCH, R.NO_SPEECH, R.INVALID_SPELL],
-  ['similar', 'contained', 'mismatch', 'noSpeech', 'invalidSpell'], 'REASON 取值（前端按字符串判断）')
+// F-55 加了 HOMOPHONE（读音对、字不对）。原因从 5 个变 6 个是刻意的：
+// 前端要靠它区分「念错了」和「听成别的字了」，两者给用户的下一步动作完全不同。
+eq(Object.keys(R).sort(), ['CONTAINED', 'HOMOPHONE', 'INVALID_SPELL', 'MISMATCH', 'NO_SPEECH', 'SIMILAR'], 'REASON 六个原因齐全')
+eq([R.SIMILAR, R.CONTAINED, R.MISMATCH, R.NO_SPEECH, R.INVALID_SPELL, R.HOMOPHONE],
+  ['similar', 'contained', 'mismatch', 'noSpeech', 'invalidSpell', 'homophone'], 'REASON 取值（前端按字符串判断）')
 
 console.log('— normalize（与前端 utils/spell.js 的 normalizeSpell 一致）—')
 eq(V.normalize('明德精工，创新包容'), '明德精工创新包容', '中文逗号被去掉')

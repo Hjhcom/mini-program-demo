@@ -3,6 +3,14 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
+// 打卡口径：排除 type='text' 的心情动态；早期打卡记录没有 type 字段，一并保留。
+// 少了这一条，用户在打卡广场发一条心情就会在热力图上点亮当天 —— 那不是打卡，
+// 却和真打卡长得一模一样，连续天数、日历格子全被它带偏。
+const nonTextType = db.command.or([
+  db.command.exists(false),
+  db.command.neq('text')
+])
+
 function dayKeyOf(d) {
   const dt = new Date(d.getTime() + 8 * 3600 * 1000)
   const y = dt.getUTCFullYear()
@@ -19,11 +27,12 @@ exports.main = async (event) => {
   const now = new Date()
   const since = new Date(now.getTime() - weeks * 7 * 24 * 3600 * 1000)
 
-  // 拉这段时间内所有成功打卡记录
+  // 拉这段时间内所有成功打卡记录（不含心情动态）
   const res = await db.collection('records')
     .where({
       openid: OPENID,
       matched: true,
+      type: nonTextType,
       createTime: db.command.gte(since)
     })
     .field({ dayKey: true, createTime: true })
